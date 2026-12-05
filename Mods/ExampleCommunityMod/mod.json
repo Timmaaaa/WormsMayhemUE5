@@ -1,0 +1,30 @@
+{
+  "modId": "community.heavy_gravity_pack",
+  "displayName": "Heavy Gravity & Cluster Madness",
+  "version": "1.0.0",
+  "author": "CommunityCreator",
+  "loadOrder": 100,
+  "schemes": [
+    {
+      "schemeId": "scheme.hyper_cluster",
+      "displayName": "Hyper Cluster Mayhem",
+      "turnTimeSeconds": 35.0,
+      "retreatTimeSeconds": 5.0,
+      "gravityScale": 1.35,
+      "fallDamageMultiplier": 1.5
+    }
+  ],
+  "weapons": [
+    {
+      "weaponId": "weapon.mega_cluster_bomb",
+      "displayName": "Mega Cluster Bomb",
+      "baseWeaponAsset": "/WormsBaseGame/Weapons/DA_Weapon_ClusterBomb.DA_Weapon_ClusterBomb",
+      "windInfluence": 0.4,
+      "payloadOverrides": {
+        "craterRadius": 320.0,
+        "maxDamage": 85.0,
+        "clusterCount": 7
+      }
+    }
+  ]
+}

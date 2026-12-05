@@ -1,0 +1,36 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.5",
+  "Category": "Games",
+  "Description": "Modular 3D Artillery & Destructible Voxel Game with Full Community Modding Support",
+  "Modules": [
+    {
+      "Name": "WormsMayhem",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "WormsCore",
+      "Type": "Runtime",
+      "LoadingPhase": "PreDefault"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "GeometryScripting",
+      "Enabled": true
+    },
+    {
+      "Name": "StructUtils",
+      "Enabled": true
+    },
+    {
+      "Name": "WormsBaseGame",
+      "Enabled": true
+    },
+    {
+      "Name": "WormsModSDK",
+      "Enabled": true
+    }
+  ]
+}

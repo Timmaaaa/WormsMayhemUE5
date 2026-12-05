@@ -1,0 +1,11 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0.0",
+  "FriendlyName": "Worms Base Game Content",
+  "Description": "Official base weapons, maps, voxel materials, and game schemes (serves as reference mod).",
+  "Category": "Game Features",
+  "CanContainContent": true,
+  "IsBetaVersion": false,
+  "Installed": false
+}

@@ -1,0 +1,30 @@
+# Unreal Engine 5 Build & Cache Artefakte
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/*
+!Saved/Mods/
+Saved/Mods/*
+!Saved/Mods/.gitkeep
+
+# IDE & Projektdateien
+.vs/
+.vscode/
+.idea/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.code-workspace
+.p4config
+*.opensdf
+*.sdf
+*.suo
+*.user
+*.pdb
+*.obj
+
+# Gepackte lokale Test-Mods (außer Beispiel-Manifest)
+Mods/*.pak
+Mods/*.utoc
+Mods/*.ucas

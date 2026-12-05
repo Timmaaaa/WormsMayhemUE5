@@ -1,0 +1,18 @@
+# WormsMayhemUE5 — Projekt- & Architekturregeln
+
+## Engine & Struktur
+- **Engine:** Unreal Engine 5.5+ (`DefaultBuildSettings = BuildSettingsVersion.V5`, `IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_5`)
+- **Module:** `WormsMayhem` (Game-Einstieg), `WormsCore` (C++ Kernlogik)
+- **Plugins:** `WormsBaseGame` (Standardinhalte), `WormsModSDK` (Community-Mod-Loader für JSON & `.pak`)
+
+## Architektur-Vorgaben
+1. **Voxel-Terrain (`WormsCore/.../Voxel/`):** 16x16x16 SDF-Chunks (`UWormVoxelChunkComponent` auf Basis von `UDynamicMeshComponent`), Spatial-Hash in `AWormVoxelWorld`, asynchrones Meshing über `FNonAbandonableTask` + `AsyncTask(ENamedThreads::GameThread, ...)`.
+2. **Runden-State-Machine (`WormsCore/.../Turn/`):** State-Pattern über `UWormTurnStateBase` mit `FGameplayTag` und `IWormSimulationBlocker`-Interface für `PostActionResolve`.
+3. **Ninja-Seil (`WormsCore/.../Movement/`):** Analytischer Wrapping-Pendel-Solver in `UWormRopeComponent` + `UWormMovementComponent::PhysCustom` (kein `UPhysicsConstraintComponent`).
+4. **Ballistik & Waffen (`WormsCore/.../Weapons/`):** Deterministische `1/120s` Substeps in `UWormBallisticsComponent` sowie modulare Treffer-Payloads via `FInstancedStruct` (`FWormPayloadEffect`).
+5. **Community-Modding (`Plugins/WormsModSDK/`):** `UWormModManagerSubsystem` (`UGameInstanceSubsystem`) lädt `Mods/*/mod.json` und mountet externe `.pak`-Dateien über `FPakPlatformFile` + `UAssetManager`.
+
+## Coding-Regeln
+- Schreibe Dateien immer direkt über die File-Tools auf die Festplatte (keine reinen Chat-Codeblöcke, wenn Dateierstellung gefragt ist).
+- Verwende ausschließlich gültige UE 5.5 Include-Pfade und vollständige, kompilierbare Implementierungen ohne `// TODO`-Platzhalter.
+- Erstelle bei großen Multi-File-Aufgaben jeweils 4–6 Dateien pro Schritt, damit kein Output-Limit erreicht wird.
