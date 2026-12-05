@@ -1,0 +1,24 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "WormSchemeAsset.generated.h"
+
+UCLASS(Blueprintable, BlueprintType)
+class WORMSCORE_API UWormSchemeAsset : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Turn")
+	float TurnTimeSeconds = 45.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Turn")
+	float RetreatTimeSeconds = 10.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Physics")
+	float GravityScale = 1.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Damage")
+	float FallDamageMultiplier = 1.0f;
+};

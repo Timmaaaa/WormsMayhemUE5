@@ -1,6 +1,6 @@
 {
   "FileVersion": 3,
-  "EngineAssociation": "5.5",
+  "EngineAssociation": "5.8",
   "Category": "Games",
   "Description": "Modular 3D Artillery & Destructible Voxel Game with Full Community Modding Support",
   "Modules": [
@@ -18,6 +18,10 @@
   "Plugins": [
     {
       "Name": "GeometryScripting",
+      "Enabled": true
+    },
+    {
+      "Name": "GeometryProcessing",
       "Enabled": true
     },
     {
