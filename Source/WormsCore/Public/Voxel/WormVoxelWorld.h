@@ -19,6 +19,10 @@ class WORMSCORE_API AWormVoxelWorld : public AActor
 public:
 	AWormVoxelWorld();
 
+	/** Anzahl Chunks des Rasters in X/Y/Z; das Raster ist um den Actor zentriert. */
+	UPROPERTY(EditAnywhere, Category = "Voxel")
+	FIntVector ChunkGridDimensions = FIntVector(8, 8, 6);
+
 	/** Initialisiert die Welt mit einer Dichte-Funktion (pro Chunk). */
 	void InitializeWorld(const TFunctionRef<void(const FIntVector&, UWormVoxelChunkComponent&)>& ChunkInitializer);
 

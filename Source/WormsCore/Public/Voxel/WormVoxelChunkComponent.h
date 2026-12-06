@@ -74,6 +74,9 @@ public:
 	/** Chunks-Weltursprung (untere, hintere, linke Ecke). */
 	FVector GetChunkOrigin() const;
 
+	/** Füllt das SDF-Feld mit Nullen und cached den Chunk-Origin (vor jedem Sampling aufrufen). */
+	void InitEmptyField();
+
 	/** Füllt den Chunk initial mit einer Dichte-Funktion (Weltkoordinaten -> Dichte 0..1). */
 	void InitializeFromDensityFunction(const TFunctionRef<float(const FVector&)>& DensityFunc);
 

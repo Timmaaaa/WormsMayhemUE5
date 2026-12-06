@@ -1,0 +1,103 @@
+#include "Voxel/WormIslandGenerator.h"
+#include "Voxel/WormVoxelWorld.h"
+#include "Voxel/WormVoxelChunkComponent.h"
+#include "Misc/AutomationTest.h"
+#include "Engine/World.h"
+
+#if !UE_BUILD_SHIPPING
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormIslandGeneratorSignsTest,
+	"Worms.Voxel.Island.Generator.Signs",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormIslandGeneratorSignsTest::RunTest(const FString& Parameters)
+{
+	const WormsIsland::FWormIslandParams Params;
+
+	TestTrue(TEXT("Unter der Spitze: fest (Dichte negativ)"),
+		WormsIsland::EvalIslandDensity(FVector(0.0, 0.0, 0.0), Params) < 0.0f);
+
+	TestTrue(TEXT("Weit ueber der Spitze: leer (Dichte positiv)"),
+		WormsIsland::EvalIslandDensity(FVector(0.0, 0.0, 2000.0f), Params) > 0.0f);
+
+	TestTrue(TEXT("Weit ausserhalb des Radius: leer"),
+		WormsIsland::EvalIslandDensity(FVector(Params.IslandRadius * 2.0f, 0.0, 0.0), Params) > 0.0f);
+
+	const FVector Sample(123.0f, -456.0f, 78.0f);
+	TestEqual(TEXT("Deterministisch: gleicher Punkt, gleiche Dichte"),
+		WormsIsland::EvalIslandDensity(Sample, Params),
+		WormsIsland::EvalIslandDensity(Sample, Params));
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormVoxelWorldInitializeTest,
+	"Worms.Voxel.World.Initialize",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormVoxelWorldInitializeTest::RunTest(const FString& Parameters)
+{
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false);
+	if (!TestTrue(TEXT("Test-Welt erzeugt"), TestWorld != nullptr))
+	{
+		return false;
+	}
+
+	AWormVoxelWorld* VoxelWorld = TestWorld->SpawnActor<AWormVoxelWorld>();
+	if (!TestTrue(TEXT("Voxel-Welt gespawnt"), VoxelWorld != nullptr))
+	{
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+
+	// Kleines Raster halten, damit der Test schnell bleibt
+	VoxelWorld->ChunkGridDimensions = FIntVector(2, 2, 1);
+
+	const FIntVector Dims = VoxelWorld->ChunkGridDimensions;
+	VoxelWorld->InitializeWorld([](const FIntVector& /*ChunkIndex*/, UWormVoxelChunkComponent& Chunk)
+	{
+		Chunk.InitializeFromDensityFunction([](const FVector& WorldPos)
+		{
+			return WormsIsland::EvalIslandDensity(WorldPos, WormsIsland::FWormIslandParams());
+		});
+	});
+
+	int32 CreatedChunks = 0;
+	const FIntVector Half(Dims.X / 2, Dims.Y / 2, Dims.Z / 2);
+	for (int32 Z = 0; Z < Dims.Z; ++Z)
+	{
+		for (int32 Y = 0; Y < Dims.Y; ++Y)
+		{
+			for (int32 X = 0; X < Dims.X; ++X)
+			{
+				if (VoxelWorld->GetChunkAtIndex(FIntVector(X - Half.X, Y - Half.Y, Z - Half.Z)) != nullptr)
+				{
+					++CreatedChunks;
+				}
+			}
+		}
+	}
+	TestEqual(TEXT("Alle Chunks des Rasters erzeugt"), CreatedChunks, Dims.X * Dims.Y * Dims.Z);
+
+	UWormVoxelChunkComponent* CenterChunk = VoxelWorld->GetChunkAtIndex(FIntVector::ZeroValue);
+	if (!TestTrue(TEXT("Zentraler Chunk vorhanden"), CenterChunk != nullptr))
+	{
+		VoxelWorld->Destroy();
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+
+	float Density = 0.0f;
+	int32 MaterialId = 0;
+	TestTrue(TEXT("Unterer zentraler Voxel vorhanden"), CenterChunk->GetVoxelDensity(8, 8, 0, Density, MaterialId));
+	TestTrue(TEXT("Untergrund am Inselkern: fest"), Density < 0.0f);
+	TestEqual(TEXT("Material-Default gesetzt"), MaterialId, 1);
+
+	TestTrue(TEXT("Rebuilds fuer alle Chunks ausstehend"), VoxelWorld->HasPendingChunkRebuilds());
+
+	VoxelWorld->Destroy();
+	TestWorld->DestroyWorld(false);
+	return true;
+}
+
+#endif // !UE_BUILD_SHIPPING

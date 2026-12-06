@@ -31,6 +31,10 @@
     {
       "Name": "WormsModSDK",
       "Enabled": true
+    },
+    {
+      "Name": "PythonScriptPlugin",
+      "Enabled": true
     }
   ]
 }

@@ -1,0 +1,76 @@
+#include "Voxel/WormIslandGenerator.h"
+#include "Voxel/WormVoxelChunkComponent.h"
+
+namespace WormsIsland
+{
+	namespace
+	{
+		uint32 HashCoord(int32 X, int32 Y, int32 Z, int32 Seed)
+		{
+			uint32 H = static_cast<uint32>(X) * 1973u
+				+ static_cast<uint32>(Y) * 9277u
+				+ static_cast<uint32>(Z) * 26699u
+				+ static_cast<uint32>(Seed) * 7919u;
+			H ^= H >> 13;
+			H *= 1274126177u;
+			H ^= H >> 16;
+			return H;
+		}
+
+		float NoiseCorner(int32 X, int32 Y, int32 Z, int32 Seed)
+		{
+			return static_cast<float>(HashCoord(X, Y, Z, Seed)) / 4294967295.0f;
+		}
+
+		float SmoothStep(float T)
+		{
+			return T * T * (3.0f - 2.0f * T);
+		}
+
+		/** Trilineares Value-Noise; liefert Werte in 0..1. */
+		float ValueNoise(const FVector& P, float Frequency, int32 Seed)
+		{
+			const FVector Scaled = P * Frequency;
+			const int32 BX = FMath::FloorToInt(Scaled.X);
+			const int32 BY = FMath::FloorToInt(Scaled.Y);
+			const int32 BZ = FMath::FloorToInt(Scaled.Z);
+			const float FX = SmoothStep(Scaled.X - BX);
+			const float FY = SmoothStep(Scaled.Y - BY);
+			const float FZ = SmoothStep(Scaled.Z - BZ);
+
+			const float C000 = NoiseCorner(BX, BY, BZ, Seed);
+			const float C100 = NoiseCorner(BX + 1, BY, BZ, Seed);
+			const float C010 = NoiseCorner(BX, BY + 1, BZ, Seed);
+			const float C110 = NoiseCorner(BX + 1, BY + 1, BZ, Seed);
+			const float C001 = NoiseCorner(BX, BY, BZ + 1, Seed);
+			const float C101 = NoiseCorner(BX + 1, BY, BZ + 1, Seed);
+			const float C011 = NoiseCorner(BX, BY + 1, BZ + 1, Seed);
+			const float C111 = NoiseCorner(BX + 1, BY + 1, BZ + 1, Seed);
+
+			const float XY0 = FMath::Lerp(FMath::Lerp(C000, C100, FX), FMath::Lerp(C010, C110, FX), FY);
+			const float XY1 = FMath::Lerp(FMath::Lerp(C001, C101, FX), FMath::Lerp(C011, C111, FX), FY);
+			return FMath::Lerp(XY0, XY1, FZ);
+		}
+	}
+
+	float EvalIslandDensity(const FVector& WorldPos, const FWormIslandParams& Params)
+	{
+		const float Radial = FMath::Sqrt(
+			WorldPos.X * WorldPos.X + WorldPos.Y * WorldPos.Y) / FMath::Max(1.0f, Params.IslandRadius);
+		// 1 im Zentrum, 0 am und jenseits des Radius
+		const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
+
+		// Zwei Oktaven, normalisiert auf -1..1
+		float Noise = ValueNoise(WorldPos, Params.NoiseFrequency, Params.Seed)
+			+ 0.5f * ValueNoise(WorldPos, Params.NoiseFrequency * 2.13f, Params.Seed + 101);
+		Noise = (Noise / 1.5f - 0.5f) * 2.0f;
+
+		float Height = Params.PeakHeight * Falloff + Params.NoiseAmplitude * Noise * Falloff;
+
+		// Ausserhalb des Radius absinken lassen, damit Chunks dort leer bleiben
+		const float Edge = 1.0f - Falloff;
+		Height -= Edge * Edge * Params.EdgeSinkDepth;
+
+		return (WorldPos.Z - Height) / WormsVoxel::VoxelSize;
+	}
+}

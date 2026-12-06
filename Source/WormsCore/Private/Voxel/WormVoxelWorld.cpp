@@ -6,11 +6,50 @@
 AWormVoxelWorld::AWormVoxelWorld()
 {
 	PrimaryActorTick.bCanEverTick = false;
+
+	// Chunk-Komponenten hängen an dieser Root (5.8: AttachToActor gibt es nicht mehr)
+	USceneComponent* SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
+	SetRootComponent(SceneRoot);
 }
 
 void AWormVoxelWorld::InitializeWorld(const TFunctionRef<void(const FIntVector&, UWormVoxelChunkComponent&)>& ChunkInitializer)
 {
-	// TODO: Iterate over chunk grid and initialize each chunk
+	const float ChunkWorldSize = VoxelSize * ChunkSize;
+	const FIntVector Half(
+		ChunkGridDimensions.X / 2,
+		ChunkGridDimensions.Y / 2,
+		ChunkGridDimensions.Z / 2);
+
+	for (int32 Z = 0; Z < ChunkGridDimensions.Z; ++Z)
+	{
+		for (int32 Y = 0; Y < ChunkGridDimensions.Y; ++Y)
+		{
+			for (int32 X = 0; X < ChunkGridDimensions.X; ++X)
+			{
+				const FIntVector ChunkIdx(X - Half.X, Y - Half.Y, Z - Half.Z);
+				if (GetChunkAtIndex(ChunkIdx) != nullptr)
+				{
+					continue;
+				}
+
+				UWormVoxelChunkComponent* Chunk = NewObject<UWormVoxelChunkComponent>(this, TEXT("VoxelChunk"));
+				Chunk->ChunkIndex = ChunkIdx;
+				Chunk->OwningWorldActor = this;
+				Chunk->RegisterComponent();
+				Chunk->AttachToComponent(GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+				Chunk->SetRelativeLocation(FVector(ChunkIdx) * ChunkWorldSize);
+				// Mesh als Kollision (Complex-as-Simple); SetMesh refresht automatisch
+				Chunk->SetComplexAsSimpleCollisionEnabled(true, false);
+				Chunk->InitEmptyField();
+
+				ChunkSpatialHash.Add(ChunkIdx, Chunk);
+				ChunkInitializer(ChunkIdx, *Chunk);
+				Chunk->MarkChunkDirty();
+			}
+		}
+	}
+
+	ProcessPendingRebuilds();
 }
 
 void AWormVoxelWorld::ApplySphericalCrater(const FVector& WorldCenter, float WorldRadius, float FalloffSharpness,

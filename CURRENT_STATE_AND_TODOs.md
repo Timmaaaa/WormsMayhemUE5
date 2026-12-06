@@ -16,7 +16,7 @@
 
 ### Module
 - **WormsMayhem**: Mini-Modul (`.h`/`.cpp`/`Build.cs`, Dependency WormsCore). Keine Game-Logik
-- **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, `InitializeWorld`-Callback, `ApplySphericalCrater`), `UWormVoxelChunkComponent` (16³ SDF auf DynamicMesh, `RebuildMeshSync`), `FWormChunkMesherTask` (async), `UWormVoxelMaterialAsset`. Automation-Tests `Worms.Voxel.Mesher.*`. Fehlt: Insel-Generator, Chunk-Kollision (kein Collision-/BodyInstance-Setup gefunden)
+- **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, `InitializeWorld` implementiert inkl. `ChunkGridDimensions`, `ApplySphericalCrater`), `UWormVoxelChunkComponent` (16³ SDF auf DynamicMesh, `RebuildMeshSync`, Complex-as-Simple-Collision), `FWormChunkMesherTask` (async), `WormsIsland::EvalIslandDensity` (Generator), `UWormVoxelMaterialAsset`. Automation-Tests `Worms.Voxel.*` (5/5 grün, inkl. `Island.Generator.Signs`, `World.Initialize`). Fix: `InitializeFromDensityFunction` cacheOrigin jetzt vor Sampling
 - **WormsCore/Turn**: `UWormTurnStateBase`, `UWormTurnStateMachine`, `UWormSchemeAsset`, `IWormSimulationBlocker`. Fehlt: konkrete States — keine abgeleitete Klasse vorhanden
 - **WormsCore/Movement**: `AWormCharacter` (Health/TeamIndex/EquipWeapon), `UWormMovementComponent` (`CMOVE_NinjaRope`=100, Jetpack, Parachute, `PhysCustom`), `UWormRopeComponent` (`FireRope`, Multi-Bounce-Trace, `WrapPoints`, Pendel-Constraint). Fehlt: Camera/Aim — null Code im Modul
 - **WormsCore/Weapons**: `FWormPayloadEffect` + Substructs Crater/Knockback/Cluster/Status via `FInstancedStruct`, `UWormWeaponDefinition`, `UWormBallisticsComponent` (`SubstepDeltaTime = 1/120s`), `AWormWeaponToolBase`, `AWormProjectileBase`. Fehlt: Weapon-DAs (Content leer)
@@ -24,7 +24,9 @@
 - **WormsModSDK**: `UWormModManagerSubsystem` (scannt `Mods/*/mod.json`, mountet `.pak` via `FPakPlatformFile` + AssetManager), `FWormModManifest`. Build.cs: PakFile/Json/JsonUtilities/AssetRegistry/WormsCore ✓
 - **WormsBaseGame**: Content-only-Plugin (kein C++-Modul). `Content/{Maps,Schemes,VoxelMaterials,Weapons}` alle leer
 - **Mods/ExampleCommunityMod**: `mod.json` valide (Scheme `scheme.hyper_cluster`, Waffe `weapon.mega_cluster_bomb`), `ExampleMod.pak`, `TestAsset.txt`. Referenz `/WormsBaseGame/Weapons/DA_Weapon_ClusterBomb` dangling
-- **Content/**: leer (nur `Collections`, `Developers`). Keine Map, keine Assets
+- **Content/**: `Maps/TestIsland.umap` (PlayerStart @ Z=110, headless erzeugt). `Collections`, `Developers`
+- **Tools/**: `CodeGraphMCP/` (MCP-Server + `update_code_graph.py` + post-commit-Hook-Template, Hook in `.git/hooks/post-commit` installiert), `Scripts/create_test_map.py`
+- **Config/DefaultEngine.ini**: GlobalDefaultGameMode `/Script/WormsCore.AWormGameMode`, EditorStartupMap + GameDefaultMap `/Game/Maps/TestIsland`
 
 ## P0 – Immediate Next Steps
 Ziel: erster fehlerfreier UE-5.8-Headless-Build.
@@ -34,10 +36,10 @@ Ziel: erster fehlerfreier UE-5.8-Headless-Build.
 - [x] ~~StructUtils in Build.cs~~ — obsolet: Header lebt in CoreUObject, Plugin deprecated. Expliziter Entry würde nur Deprecation-Warning erzeugen
 
 ## P1 – Core Prototype
-- [ ] Test-Map `Content/Maps/TestIsland.umap` anlegen + PlayerStart
-- [ ] `AWormGameMode` als GlobalDefaultGameMode + EditorStartupMap in `DefaultEngine.ini` setzen
-- [ ] Prozedurale Voxel-Testinsel: `AWormVoxelWorld::InitializeWorld`-Callback mit SDF-Generator füllen (Generator existiert nicht)
-- [ ] Chunk-Kollision einrichten (DynamicMesh → Collision), damit Character/Projektile landen
+- [x] Test-Map `Content/Maps/TestIsland.umap` + PlayerStart — headless via `Tools/Scripts/create_test_map.py` (PythonScriptPlugin)
+- [x] `AWormGameMode` als GlobalDefaultGameMode + EditorStartupMap/GameDefaultMap in `DefaultEngine.ini` gesetzt
+- [x] Prozedurale Voxel-Testinsel: `WormsIsland::EvalIslandDensity` (deterministisches Value-Noise-SDF) + `InitializeWorld`-Implementierung (Chunk-Raster `ChunkGridDimensions`, Spatial-Hash, Async-Rebuild)
+- [x] Chunk-Kollision: Complex-as-Simple pro Chunk in `InitializeWorld` (Achtung: `SetComplexAsSimpleCollisionEnabled` intern `NewObject` ohne Name — im Konstruktur/CDO fatal, daher nicht im Constructor)
 - [ ] `AWormCharacter`-Spawn + Possess
 - [ ] Kamera-Wechsel 3rd-Person ↔ Aim: kompletter Neubau (SpringArm + Camera-Code fehlt gänzlich)
 - [ ] Bazooka-Krater-Test: `UWormWeaponDefinition`-DA + Projectile → `ApplySphericalCrater`

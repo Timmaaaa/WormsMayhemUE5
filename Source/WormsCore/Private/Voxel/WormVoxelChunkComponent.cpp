@@ -7,6 +7,12 @@
 UWormVoxelChunkComponent::UWormVoxelChunkComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+
+	// Complex-as-Simple wird NICHT hier gesetzt: SetComplexAsSimpleCollisionEnabled
+	// intern NewObject ohne Name, was im Konstruktur (CDO) fatal ist.
+	// Setting passiert in AWormVoxelWorld::InitializeWorld nach RegisterComponent.
+	SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	SetCollisionObjectType(ECC_WorldStatic);
 }
 
 void UWormVoxelChunkComponent::SetVoxelDensity(int32 LocalX, int32 LocalY, int32 LocalZ, float Density, int32 MaterialId)
@@ -150,10 +156,21 @@ FVector UWormVoxelChunkComponent::GetChunkOrigin() const
 	return CachedChunkOrigin;
 }
 
-void UWormVoxelChunkComponent::InitializeFromDensityFunction(const TFunctionRef<float(const FVector&)>& DensityFunc)
+void UWormVoxelChunkComponent::InitEmptyField()
 {
 	DensityField.SetNumZeroed(WormsVoxel::ChunkSize * WormsVoxel::ChunkSize * WormsVoxel::ChunkSize);
 	MaterialIdField.SetNumZeroed(DensityField.Num());
+
+	const AActor* OwnerActor = GetOwner();
+	CachedChunkOrigin = OwnerActor != nullptr
+		? OwnerActor->GetActorLocation() + GetRelativeLocation()
+		: FVector::ZeroVector;
+}
+
+void UWormVoxelChunkComponent::InitializeFromDensityFunction(const TFunctionRef<float(const FVector&)>& DensityFunc)
+{
+	// Origin muss vor dem Sampling stehen: LocalVoxelToWorld hängt daran.
+	InitEmptyField();
 
 	for (int32 Z = 0; Z < WormsVoxel::ChunkSize; ++Z)
 	{
@@ -168,6 +185,4 @@ void UWormVoxelChunkComponent::InitializeFromDensityFunction(const TFunctionRef<
 			}
 		}
 	}
-
-	CachedChunkOrigin = GetOwner()->GetActorLocation() + GetRelativeLocation();
 }
