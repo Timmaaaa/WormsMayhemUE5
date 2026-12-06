@@ -8,6 +8,8 @@
 #include "Serialization/JsonSerializer.h"
 #include "IPlatformFilePak.h"
 #include "WormModManifest.h"
+#include "Weapons/WormWeaponDefinition.h"
+#include "UObject/SavePackage.h"
 
 void UWormModManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -15,12 +17,55 @@ void UWormModManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	AssetManager = UAssetManager::GetIfInitialized();
 
-	ScanAndLoadMods();
+	LoadMods();
 }
 
 void UWormModManagerSubsystem::Deinitialize()
 {
 	Super::Deinitialize();
+
+	WeaponDefinitions.Empty();
+	ModWeapons.Empty();
+}
+
+void UWormModManagerSubsystem::LoadMods()
+{
+	ScanAndLoadMods();
+}
+
+UWormWeaponDefinition* UWormModManagerSubsystem::GetWeaponDefinition(const FString& WeaponId) const
+{
+	UWormWeaponDefinition* const* Found = WeaponDefinitions.Find(WeaponId);
+	if (Found)
+	{
+		return *Found;
+	}
+	return nullptr;
+}
+
+TArray<UWormWeaponDefinition*> UWormModManagerSubsystem::GetAllWeaponDefinitions() const
+{
+	TArray<UWormWeaponDefinition*> Result;
+	WeaponDefinitions.GenerateValueArray(Result);
+	return Result;
+}
+
+void UWormModManagerSubsystem::ParseWeaponManifest(const TSharedPtr<FJsonObject>& WeaponObj)
+{
+	FString WeaponId;
+	FString DisplayName;
+	FString BaseWeaponAsset;
+	double WindInfluence = 1.0;
+
+	WeaponObj->TryGetStringField(TEXT("weaponId"), WeaponId);
+	WeaponObj->TryGetStringField(TEXT("displayName"), DisplayName);
+	WeaponObj->TryGetStringField(TEXT("baseWeaponAsset"), BaseWeaponAsset);
+	WeaponObj->TryGetNumberField(TEXT("windInfluence"), WindInfluence);
+
+	UE_LOG(LogTemp, Log, TEXT("Parsing weapon manifest: %s (base: %s)"), *WeaponId, *BaseWeaponAsset);
+
+	// TODO: Load base weapon asset and apply payload overrides
+	// For now, just log that we would create the weapon definition
 }
 
 void UWormModManagerSubsystem::ScanAndLoadMods()
@@ -69,6 +114,20 @@ void UWormModManagerSubsystem::ScanAndLoadMods()
 			ManifestObj->TryGetNumberField(TEXT("loadOrder"), Manifest.LoadOrder);
 
 			UE_LOG(LogTemp, Log, TEXT("Loaded Mod: %s v%s"), *Manifest.DisplayName, *Manifest.Version);
+
+			// Parse weapons array if present
+			const TArray<TSharedPtr<FJsonValue>>* WeaponsArray;
+			if (ManifestObj->TryGetArrayField(TEXT("weapons"), WeaponsArray))
+			{
+				for (const TSharedPtr<FJsonValue>& WeaponValue : *WeaponsArray)
+				{
+					const TSharedPtr<FJsonObject>* WeaponObj;
+					if (WeaponValue->TryGetObject(WeaponObj))
+					{
+						ParseWeaponManifest(*WeaponObj);
+					}
+				}
+			}
 		}
 		else
 		{
