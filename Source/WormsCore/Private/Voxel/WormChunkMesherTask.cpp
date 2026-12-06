@@ -19,10 +19,20 @@ FWormChunkMesherTask::FWormChunkMesherTask(
 {
 }
 
-void FWormChunkMesherTask::DoWork()
+void FWormChunkMesherTask::DoWork(bool bApplyOnCallingThread)
 {
 	ResultMesh = MakeUnique<UE::Geometry::FDynamicMesh3>();
 	BuildSurfaceNetsMesh(DensityField, VoxelSize, *ResultMesh);
+
+	if (bApplyOnCallingThread)
+	{
+		if (UWormVoxelChunkComponent* Chunk = ChunkComponent.Get())
+		{
+			Chunk->SetMesh(MoveTemp(*ResultMesh));
+			Chunk->FinishAsyncRebuild();
+		}
+		return;
+	}
 
 	TUniquePtr<UE::Geometry::FDynamicMesh3> MeshToMove = MoveTemp(ResultMesh);
 	TWeakObjectPtr<UWormVoxelChunkComponent> ChunkRef = ChunkComponent;

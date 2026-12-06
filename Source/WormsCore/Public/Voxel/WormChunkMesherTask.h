@@ -24,7 +24,12 @@ public:
 		TMap<int32, FColor> InMaterialColors,
 		float InVoxelSize);
 
-	void DoWork();
+	/**
+	 * Baut das Netz aus dem SDF-Feld.
+	 * @param bApplyOnCallingThread true: SetMesh sofort auf dem aufrufenden Thread
+	 *        (deterministisch, z.B. fuer Tests); false: Apply via AsyncTask auf dem GameThread.
+	 */
+	void DoWork(bool bApplyOnCallingThread = false);
 
 	/** Worker-Thread-Affinität: klassischer Background-Task. */
 	FORCEINLINE TStatId GetStatId() const

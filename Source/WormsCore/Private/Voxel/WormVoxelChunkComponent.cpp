@@ -13,6 +13,8 @@ UWormVoxelChunkComponent::UWormVoxelChunkComponent()
 	// Setting passiert in AWormVoxelWorld::InitializeWorld nach RegisterComponent.
 	SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	SetCollisionObjectType(ECC_WorldStatic);
+	// Default-Response ist Ignore: Ballistik/Seil tracen ECC_Visibility — Terrain muss blocken
+	SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 }
 
 void UWormVoxelChunkComponent::SetVoxelDensity(int32 LocalX, int32 LocalY, int32 LocalZ, float Density, int32 MaterialId)
@@ -120,13 +122,17 @@ void UWormVoxelChunkComponent::TriggerAsyncRebuild()
 void UWormVoxelChunkComponent::RebuildMeshSync()
 {
 	FWormChunkMesherTask Task(this, ChunkIndex, DensityField, MaterialIdField, {}, WormsVoxel::VoxelSize);
-	Task.DoWork();
+	Task.DoWork(true);
 	bBuildInProgress = false;
+	// SetMesh defered die Kollision; fuer Traces sofort aufbauen
+	UpdateCollision(false);
 }
 
 void UWormVoxelChunkComponent::FinishAsyncRebuild()
 {
 	bBuildInProgress = false;
+	// SetMesh hat die Kollision nur als Pending markiert; jetzt aufbauen
+	UpdateCollision(false);
 	if (bDirtyDuringBuild)
 	{
 		bDirtyDuringBuild = false;
