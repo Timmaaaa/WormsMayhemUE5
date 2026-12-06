@@ -16,3 +16,9 @@
 - Schreibe Dateien immer direkt über die File-Tools auf die Festplatte (keine reinen Chat-Codeblöcke, wenn Dateierstellung gefragt ist).
 - Verwende ausschließlich gültige UE 5.5 Include-Pfade und vollständige, kompilierbare Implementierungen ohne `// TODO`-Platzhalter.
 - Erstelle bei großen Multi-File-Aufgaben jeweils 4–6 Dateien pro Schritt, damit kein Output-Limit erreicht wird.
+
+## Living Project State
+- `CURRENT_STATE_AND_TODOs.md` (Repo-Root) ist die maßgebliche Projektstatus-Datei.
+- Lies `CURRENT_STATE_AND_TODOs.md` automatisch zu Beginn jeder Session, bevor du mit einer Aufgabe startest.
+- Aktualisiere `CURRENT_STATE_AND_TODOs.md` (Status, erledigte `[x]`-Checkboxen, neue Erkenntnisse/Blocker und `Last Updated`) zwingend nach jedem abgeschlossenen Arbeitspaket, nach jedem erfolgreichen Build-Fix und vor jedem `git commit`.
+- Halte `CURRENT_STATE_AND_TODOs.md` strikt im kompakten Caveman-Format, um Input-Tokens zu sparen.
