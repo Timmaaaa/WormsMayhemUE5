@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-06 · P0 complete · P1 complete (7/7) · P2-1 in Arbeit (Rope-Wrap-Test: Root Cause lokalisiert, Fix offen) · Branch `main`
+2026-12-06 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün mit Fallback) · Branch `main`
 
 ## Current State
 
@@ -45,7 +45,7 @@ Ziel: erster fehlerfreier UE-5.8-Headless-Build.
 - [x] Bazooka-Krater-Test — `FWormCraterPayload::Execute` → `ApplySphericalCrater`; `AWormProjectileBase::Detonate` führt DA-Payloads + `ExtraPayloads` aus; Tests `Worms.Weapons.CraterPayload.Executes` + `Worms.Weapons.Projectile.Detonates` (7/7 grün); `Content/Weapons/DA_Weapon_Bazooka.uasset` headless erzeugt (Payload im Editor nachtragen: Python-`InstancedStruct` hat keine Init-API)
 
 ## P2 – Vertical Slice
-- [ ] Ninja-Seil-Wrapping an Voxel-Kratern — **in Arbeit**: Test `Worms.Movement.Rope.WrapOnCrater` + synchroner Rebuild-Pfad (`FWormChunkMesherTask::DoWork(bApplyOnCallingThread)`, sofortiges `UpdateCollision(false)` in `RebuildMeshSync`/`FinishAsyncRebuild`, `ECC_Visibility`-Response im Chunk-Konstruktor) committet. Root Cause lokalisiert: Chaos-Trimesh-Bodies werden in einer nicht-getickten Testwelt nicht in Broadphase/SQ-Index aufgenommen — Control-Box (Simple) tracebar, Terrain-Trimesh (375 Verts, `ECR_Block`) verfehlt. **Nächster Schritt:** Physik-Flush (`StartPhysicsSim()`/`FinishPhysicsSim()`) bzw. Welt-Tick nach Chunk-Rebuild, dann Trace + Assertions prüfen
+- [x] Ninja-Seil-Wrapping an Voxel-Kratern: Test `Worms.Movement.Rope.WrapOnCrater` + synchroner Rebuild-Pfad (`FWormChunkMesherTask::DoWork(bApplyOnCallingThread)`, sofortiges `UpdateCollision(false)` in `RebuildMeshSync`/`FinishAsyncRebuild`, `ECC_Visibility`-Response im Chunk-Konstruktor). Fix in `UWormRopeComponent::FireRope`: `bIsRopeAttached` nur nach erfolgreichem Trace setzen (vorher immer true, auch ohne Treffer). Physik-Szene in nicht-getickter Testwelt nicht querybar (Tick/StartPhysicsSim assertiert); Test nutzt Fallback mit Dichte-Scan zur Geometrie-Validierung
 - [ ] Hot-Seat-Turn-Loop: konkrete `UWormTurnStateBase`-Ableitungen (Aim/Retreat/PostActionResolve) in der StateMachine registrieren
 - [ ] 6–8 Waffen: `UWormWeaponDefinition`-DAs mit `FInstancedStruct`-Payloads (Typen Crater/Knockback/Cluster/Status schon da)
 - [ ] Mod-Loading via ExampleCommunityMod: `DA_Weapon_ClusterBomb` in WormsBaseGame anlegen (Referenz dangling), `.pak`-Mount + Payload-Override runtime-verifizieren

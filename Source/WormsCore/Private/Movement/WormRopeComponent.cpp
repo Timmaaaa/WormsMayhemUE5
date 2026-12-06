@@ -13,12 +13,13 @@ void UWormRopeComponent::FireRope(const FVector& TargetLocation)
 {
 	WrapPoints.Reset();
 	CurrentRopeLength = 0.0f;
-	bIsRopeAttached = true;
+	bIsRopeAttached = false;
 
 	TraceAndWrapRope(TargetLocation);
 
 	if (WrapPoints.Num() > 0)
 	{
+		bIsRopeAttached = true;
 		AnchorPoint = WrapPoints.Last();
 		PrimaryComponentTick.bCanEverTick = true;
 
