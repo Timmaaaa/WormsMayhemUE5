@@ -24,6 +24,10 @@ Saved/Mods/*
 *.pdb
 *.obj
 
+# Python
+__pycache__/
+*.pyc
+
 # Gepackte lokale Test-Mods (außer Beispiel-Manifest)
 Mods/*.pak
 Mods/*.utoc
