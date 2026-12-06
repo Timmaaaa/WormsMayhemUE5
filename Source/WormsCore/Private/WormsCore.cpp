@@ -1,5 +1,6 @@
 #include "WormsCore.h"
 #include "Modules/ModuleManager.h"
+#include "GameplayTagsManager.h"
 
 DEFINE_LOG_CATEGORY(LogWormsCore);
 
@@ -8,6 +9,11 @@ class FWormsCoreModule : public IModuleInterface
 public:
 	virtual void StartupModule() override
 	{
+		UGameplayTagsManager& TagManager = UGameplayTagsManager::Get();
+		TagManager.AddNativeGameplayTag(FName("Worms.Turn.Aim"));
+		TagManager.AddNativeGameplayTag(FName("Worms.Turn.Retreat"));
+		TagManager.AddNativeGameplayTag(FName("Worms.Turn.PostActionResolve"));
+
 		UE_LOG(LogWormsCore, Log, TEXT("WormsCore module started."));
 	}
 
