@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$EngineDir = "D:\Epic Games\UE_5.5",
+    [string]$EngineDir = "D:\Epic Games\UE_5.8\UE_5.8",
     [string]$Configuration = "Development"
 )
 
@@ -7,7 +7,7 @@ $UBT = Join-Path $EngineDir "Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildT
 $ProjectFile = Join-Path $PSScriptRoot "WormsMayhem.uproject"
 
 if (-not (Test-Path $UBT)) {
-    Write-Error "UnrealBuildTool.exe nicht gefunden unter: $UBT (Ist UE 5.5 fertig installiert?)"
+    Write-Error "UnrealBuildTool.exe nicht gefunden unter: $UBT (Ist UE 5.8 fertig installiert?)"
     exit 1
 }
 

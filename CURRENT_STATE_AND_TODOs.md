@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-06 · Commit `7a4bc04` (docs: add comprehensive README) · Branch `main`
+2026-12-06 · P0 complete (UE-5.8 Editor- + Game-Builds grün, Code-Graph-Hook aktiv) · Branch `main`
 
 ## Current State
 
@@ -9,9 +9,9 @@
 - `.uproject`: EngineAssociation `5.8` ✓. Plugins: GeometryScripting, GeometryProcessing, WormsBaseGame, WormsModSDK
 - `Source/WormsMayhem.Target.cs` + `WormsMayhemEditor.Target.cs`: `BuildSettingsVersion.V7`, `EngineIncludeOrderVersion.Unreal5_8` ✓
 - QWEN.md veraltet: nennt weiterhin UE 5.5 / `BuildSettingsVersion.V5` / `Unreal5_5`
-- `build_ue5.ps1`: Default-EngineDir `D:\Epic Games\UE_5.5` — Pfad existiert nicht. UE 5.8 liegt unter `D:\Epic Games\UE_5.8`
-- StructUtils: Include `StructUtils/InstancedStruct.h` in `WormWeaponDefinition.h:5` + `WormPayloadEffect.h:5`. Kein Dependency-Eintrag in `WormsCore.Build.cs`. Löst über Default-Plugin auf, kompiliert
-- `Binaries/Win64`: nur Editor-DLLs (`UnrealEditor-WormsCore.dll`, `UnrealEditor-WormsMayhem.dll`, 06.12. 02:05). Game-Target-Build nicht nachgewiesen
+- `build_ue5.ps1`: behoben — Default-EngineDir `D:\Epic Games\UE_5.8\UE_5.8` (Launcher installiert verschachtelt), Error-Text auf 5.8
+- StructUtils: `StructUtils/InstancedStruct.h` liegt in UE 5.5+ in CoreUObject (`Engine/Source/Runtime/CoreUObject/Public/StructUtils/`). Plugin ist deprecated/entfernt — **kein** Dependency-Eintrag nötig oder sinnvoll; Include läuft über CoreUObject (bereits gelistet)
+- `Binaries/Win64`: Editor-DLLs + `WormsMayhem.exe` (Game-Target Development Win64, Build 06.12. verifiziert)
 - `Config/DefaultEngine.ini`: nur AndroidFileServer-Eintrag. Kein GlobalDefaultGameMode, keine Default-Map
 
 ### Module
@@ -28,10 +28,10 @@
 
 ## P0 – Immediate Next Steps
 Ziel: erster fehlerfreier UE-5.8-Headless-Build.
-- [ ] `build_ue5.ps1`: Default-EngineDir → `D:\Epic Games\UE_5.8`; Error-Text „UE 5.5" korrigieren
-- [ ] Headless-Build verifizieren: `powershell -ExecutionPolicy Bypass -File build_ue5.ps1` → Exit 0
-- [ ] Game-Target bauen: `UnrealBuildTool WormsMayhem Win64 Development -Project="WormsMayhem.uproject"` (bisher nur Editor-DLLs)
-- [ ] `WormsCore.Build.cs`: `"StructUtils"` explizit in `PublicDependencyModuleNames` ergänzen
+- [x] `build_ue5.ps1`: Default-EngineDir → `D:\Epic Games\UE_5.8\UE_5.8` (verschachtelter Launcher-Pfad); Error-Text „UE 5.8"
+- [x] Headless-Build verifiziert: `build_ue5.ps1` → Result: Succeeded, Exit 0
+- [x] Game-Target gebaut: `UnrealBuildTool WormsMayhem Win64 Development` → `Binaries/Win64/WormsMayhem.exe`
+- [x] ~~StructUtils in Build.cs~~ — obsolet: Header lebt in CoreUObject, Plugin deprecated. Expliziter Entry würde nur Deprecation-Warning erzeugen
 
 ## P1 – Core Prototype
 - [ ] Test-Map `Content/Maps/TestIsland.umap` anlegen + PlayerStart
