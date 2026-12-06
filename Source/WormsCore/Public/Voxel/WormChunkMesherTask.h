@@ -32,13 +32,17 @@ public:
 		RETURN_QUICK_DECLARE_CYCLE_STAT(FWormChunkMesherTask, STATGROUP_ThreadPoolAsyncTasks);
 	}
 
+	/**
+	 * Pure Surface-Nets-Erzeugung: SDF-Dichtfeld -> dreieckiges Oberflächennetz.
+	 * Statisch und ohne UObject-Abhängigkeit, damit sie in Automationstests
+	 * direkt mit synthetischen Feldern geprüft werden kann.
+	 */
+	static void BuildSurfaceNetsMesh(
+		const TArray<float>& InDensityField,
+		float InVoxelSize,
+		UE::Geometry::FDynamicMesh3& OutMesh);
+
 private:
-	/** Surface-Nets-Erzeugung auf dem Worker-Thread. */
-	void BuildSurfaceNetsMesh();
-
-	/** GameThread-Callback: Mesh + Kollision auf die Component anwenden. */
-	void ApplyMeshToComponentGameThread(TUniquePtr<UE::Geometry::FDynamicMesh3> InMesh);
-
 	TWeakObjectPtr<UWormVoxelChunkComponent> ChunkComponent;
 
 	FIntVector ChunkIndex;

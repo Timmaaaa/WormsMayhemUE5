@@ -7,6 +7,8 @@
 
 class UWormBallisticsComponent;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProjectileLanded, const FVector&, LandLocation);
+
 UCLASS()
 class WORMSCORE_API AWormProjectileBase : public AActor, public IWormSimulationBlocker
 {
@@ -15,11 +17,21 @@ class WORMSCORE_API AWormProjectileBase : public AActor, public IWormSimulationB
 public:
 	AWormProjectileBase();
 
-	virtual bool IsSimulationSettled_Implementation() const;
+	virtual bool IsSimulationSettled_Implementation() const override;
+
+	UFUNCTION(BlueprintCallable, Category = "Ballistics")
+	void LaunchProjectile(const FVector& InitialVelocity);
+
+	UPROPERTY(BlueprintAssignable, Category = "Ballistics")
+	FOnProjectileLanded OnProjectileLanded;
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ballistics")
 	TObjectPtr<UWormBallisticsComponent> BallisticsComponent;
 
 	virtual void BeginPlay() override;
+
+private:
+	UFUNCTION()
+	void HandleHit(const FVector& HitLocation, AActor* HitActor);
 };

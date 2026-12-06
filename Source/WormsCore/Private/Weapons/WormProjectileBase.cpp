@@ -10,9 +10,31 @@ AWormProjectileBase::AWormProjectileBase()
 void AWormProjectileBase::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (BallisticsComponent)
+	{
+		BallisticsComponent->OnProjectileHit.AddDynamic(this, &AWormProjectileBase::HandleHit);
+	}
+}
+
+void AWormProjectileBase::LaunchProjectile(const FVector& InitialVelocity)
+{
+	if (BallisticsComponent)
+	{
+		BallisticsComponent->Launch(InitialVelocity);
+	}
 }
 
 bool AWormProjectileBase::IsSimulationSettled_Implementation() const
 {
-	return false; // Projectile is still in flight
+	if (BallisticsComponent)
+	{
+		return !BallisticsComponent->IsInFlight();
+	}
+	return true;
+}
+
+void AWormProjectileBase::HandleHit(const FVector& HitLocation, AActor* /*HitActor*/)
+{
+	OnProjectileLanded.Broadcast(HitLocation);
 }

@@ -99,8 +99,10 @@ void UWormModManagerSubsystem::MountPakFiles(const FString& ModPath)
 
 		if (PakPlatformFile->Mount(*PakFilePath, 0, *ModPath))
 		{
-			FPlatformFileManager::Get().InsertPlatformFile(PakPlatformFile);
-			UE_LOG(LogTemp, Log, TEXT("Mounted Pak File: %s"), *PakFilePath);
+			const bool bInserted = FPlatformFileManager::Get().InsertPlatformFile(PakPlatformFile);
+			const bool bTopmostIsPak = (&FPlatformFileManager::Get().GetPlatformFile()) == PakPlatformFile;
+			UE_LOG(LogTemp, Log, TEXT("Mounted Pak File: %s (Inserted=%d, TopmostIsPak=%d)"),
+				*PakFilePath, bInserted ? 1 : 0, bTopmostIsPak ? 1 : 0);
 		}
 		else
 		{

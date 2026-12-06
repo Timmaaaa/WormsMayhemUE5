@@ -6,6 +6,10 @@
 
 class UWormMovementComponent;
 class UWormRopeComponent;
+class UWormWeaponToolBase;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDamageTaken, float, DamageAmount, AActor*, DamageCauser);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnDeath);
 
 UCLASS()
 class WORMSCORE_API AWormCharacter : public ACharacter
@@ -18,19 +22,41 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
 	float Health = 100.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
+	float MaxHealth = 100.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Team")
 	int32 TeamIndex = 0;
 
+	UPROPERTY(BlueprintAssignable, Category = "Worms|Health")
+	FOnDamageTaken OnDamageTaken;
+
+	UPROPERTY(BlueprintAssignable, Category = "Worms|Health")
+	FOnDeath OnDeath;
+
+	UFUNCTION(BlueprintCallable, Category = "Worms|Health")
+	void ApplyDamage(float Damage, AActor* DamageCauser = nullptr);
+
 	void EquipWeapon(AActor* WeaponActor);
+
+	UFUNCTION(BlueprintPure, Category = "Worms")
+	AActor* GetEquippedWeapon() const { return EquippedWeapon; }
 
 protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
 	TObjectPtr<UWormRopeComponent> RopeComponent;
 
 private:
+	void ProcessFallDamage();
+	void Die(AActor* DamageCauser);
+
+	UPROPERTY()
+	TObjectPtr<AActor> EquippedWeapon;
+
 	float FallDamageMultiplier = 1.0f;
 	float LastFallZ = 0.0f;
+	float FallStartZ = 0.0f;
+	bool bFalling = false;
 };

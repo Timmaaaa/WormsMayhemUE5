@@ -16,6 +16,15 @@ public:
 	void DetachRope();
 	void AdjustLength(float NewLength);
 
+	UFUNCTION(BlueprintPure, Category = "Worms|Rope")
+	bool IsRopeAttached() const { return bIsRopeAttached; }
+
+	UFUNCTION(BlueprintPure, Category = "Worms|Rope")
+	float GetRopeLength() const { return CurrentRopeLength; }
+
+	UFUNCTION(BlueprintPure, Category = "Worms|Rope")
+	FVector GetAnchorPoint() const { return AnchorPoint; }
+
 protected:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
@@ -23,8 +32,12 @@ private:
 	UPROPERTY(Transient)
 	TArray<FVector> WrapPoints;
 
+	FVector AnchorPoint = FVector::ZeroVector;
 	float CurrentRopeLength = 0.0f;
 	bool bIsRopeAttached = false;
+
+	float RopeStiffness = 0.85f;
+	float RopeDamping = 0.15f;
 
 	void TraceAndWrapRope(const FVector& TargetLocation);
 	void SolvePendulumConstraint(float DeltaTime);

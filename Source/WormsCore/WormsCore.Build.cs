@@ -17,8 +17,7 @@ public class WormsCore : ModuleRules
 			"GameplayTags",
 			"GeometryCore",
 			"GeometryFramework",
-			"DynamicMesh",
-			"StructUtils"
+			"DynamicMesh"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

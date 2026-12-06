@@ -1,5 +1,7 @@
 #include "Movement/WormRopeComponent.h"
+#include "Movement/WormMovementComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "GameFramework/Character.h"
 #include "Engine/World.h"
 
 UWormRopeComponent::UWormRopeComponent()
@@ -17,7 +19,16 @@ void UWormRopeComponent::FireRope(const FVector& TargetLocation)
 
 	if (WrapPoints.Num() > 0)
 	{
+		AnchorPoint = WrapPoints.Last();
 		PrimaryComponentTick.bCanEverTick = true;
+
+		if (ACharacter* CharOwner = Cast<ACharacter>(GetOwner()))
+		{
+			if (UWormMovementComponent* MoveComp = Cast<UWormMovementComponent>(CharOwner->GetCharacterMovement()))
+			{
+				MoveComp->SetMovementMode(MOVE_Custom, 100);
+			}
+		}
 	}
 }
 
@@ -27,6 +38,14 @@ void UWormRopeComponent::DetachRope()
 	WrapPoints.Reset();
 	CurrentRopeLength = 0.0f;
 	PrimaryComponentTick.bCanEverTick = false;
+
+	if (ACharacter* CharOwner = Cast<ACharacter>(GetOwner()))
+	{
+		if (UWormMovementComponent* MoveComp = Cast<UWormMovementComponent>(CharOwner->GetCharacterMovement()))
+		{
+			MoveComp->SetMovementMode(MOVE_Falling);
+		}
+	}
 }
 
 void UWormRopeComponent::AdjustLength(float NewLength)
@@ -47,25 +66,121 @@ void UWormRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 void UWormRopeComponent::TraceAndWrapRope(const FVector& TargetLocation)
 {
 	const AActor* OwnerActor = GetOwner();
-	FVector TraceStart = OwnerActor ? OwnerActor->GetActorLocation() : FVector::ZeroVector;
-	FVector TraceDir = (TargetLocation - TraceStart).GetSafeNormal();
-	float TracedDist = 0.0f;
+	if (!OwnerActor || !GetWorld())
+	{
+		return;
+	}
 
-	FHitResult Hit;
+	FVector TraceStart = OwnerActor->GetActorLocation();
+	FVector TraceDir = (TargetLocation - TraceStart).GetSafeNormal();
+	if (TraceDir.IsNearlyZero())
+	{
+		return;
+	}
+
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(GetOwner());
 
-	bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, TraceStart, TraceStart + TraceDir * 5000.0f, ECC_Visibility, QueryParams);
-	if (bHit)
+	// Multi-bounce trace to find wrap points
+	FVector CurrentStart = TraceStart;
+	const FVector MaxReach = TraceDir * 5000.0f;
+	float RemainingDist = (MaxReach - TraceStart).Size();
+
+	for (int32 Bounce = 0; Bounce < 8; ++Bounce)
 	{
+		FHitResult Hit;
+		bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, CurrentStart, CurrentStart + TraceDir * RemainingDist, ECC_Visibility, QueryParams);
+		if (!bHit)
+		{
+			break;
+		}
+
 		WrapPoints.Add(Hit.ImpactPoint);
-		TracedDist = FVector::Dist(TraceStart, Hit.ImpactPoint);
+		RemainingDist -= FVector::Dist(CurrentStart, Hit.ImpactPoint);
+
+		// Reflect direction off surface normal for wrap tracing
+		const FVector Normal = Hit.ImpactNormal;
+		TraceDir = (TraceDir - (2.0f * FVector::DotProduct(TraceDir, Normal) * Normal)).GetSafeNormal();
+		CurrentStart = Hit.ImpactPoint + TraceDir * KINDA_SMALL_NUMBER;
+
+		if (RemainingDist <= 0.0f)
+		{
+			break;
+		}
 	}
 
-	CurrentRopeLength = TracedDist;
+	if (WrapPoints.Num() > 0)
+	{
+		// Total rope length = sum of all segments
+		float TotalLength = FVector::Dist(TraceStart, WrapPoints[0]);
+		for (int32 i = 1; i < WrapPoints.Num(); ++i)
+		{
+			TotalLength += FVector::Dist(WrapPoints[i - 1], WrapPoints[i]);
+		}
+		CurrentRopeLength = TotalLength;
+		AnchorPoint = WrapPoints.Last();
+	}
 }
 
-void UWormRopeComponent::SolvePendulumConstraint(float /*DeltaTime*/)
+void UWormRopeComponent::SolvePendulumConstraint(float DeltaTime)
 {
-	// Analytical wrapping pendulum constraint applied to owner movement
+	if (DeltaTime <= 0.0f || !GetOwner())
+	{
+		return;
+	}
+
+	const FVector CurrentPos = GetOwner()->GetActorLocation();
+	const FVector ToAnchor = AnchorPoint - CurrentPos;
+	const float DistToAnchor = ToAnchor.Size();
+
+	if (DistToAnchor <= CurrentRopeLength)
+	{
+		return;
+	}
+
+	// Pendulum constraint: project velocity onto sphere surface, keep radial component inward
+	const FVector RopeDir = ToAnchor / DistToAnchor;
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	ACharacter* CharOwner = Cast<ACharacter>(GetOwner());
+	if (!CharOwner)
+	{
+		return;
+	}
+
+	UCharacterMovementComponent* MoveComp = CharOwner->GetCharacterMovement();
+	if (!MoveComp)
+	{
+		return;
+	}
+
+	FVector Vel = MoveComp->Velocity;
+
+	// Decompose velocity into radial and tangential components
+	const float RadialSpeed = FVector::DotProduct(Vel, RopeDir);
+	const FVector TangentialVel = Vel - (RopeDir * RadialSpeed);
+
+	// If moving outward, cancel radial component (with damping)
+	if (RadialSpeed > 0.0f)
+	{
+		Vel = TangentialVel + (RopeDir * RadialSpeed * (1.0f - RopeStiffness));
+	}
+	else
+	{
+		Vel = TangentialVel;
+	}
+
+	// Apply damping
+	Vel *= (1.0f - RopeDamping * DeltaTime);
+
+	MoveComp->Velocity = Vel;
+
+	// Clamp position to rope sphere
+	const FVector ConstrainedPos = AnchorPoint - (RopeDir * CurrentRopeLength);
+	CharOwner->SetActorLocation(ConstrainedPos, false, nullptr, ETeleportType::TeleportPhysics);
 }

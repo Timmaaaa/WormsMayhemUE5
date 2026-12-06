@@ -21,47 +21,44 @@ FWormChunkMesherTask::FWormChunkMesherTask(
 
 void FWormChunkMesherTask::DoWork()
 {
-	BuildSurfaceNetsMesh();
-	if (ResultMesh.IsValid())
+	ResultMesh = MakeUnique<UE::Geometry::FDynamicMesh3>();
+	BuildSurfaceNetsMesh(DensityField, VoxelSize, *ResultMesh);
+
+	TUniquePtr<UE::Geometry::FDynamicMesh3> MeshToMove = MoveTemp(ResultMesh);
+	TWeakObjectPtr<UWormVoxelChunkComponent> ChunkRef = ChunkComponent;
+	AsyncTask(ENamedThreads::GameThread, [ChunkRef, MeshToMove = MoveTemp(MeshToMove)]() mutable
 	{
-		TUniquePtr<UE::Geometry::FDynamicMesh3> MeshToMove = MoveTemp(ResultMesh);
-		TWeakObjectPtr<UWormVoxelChunkComponent> ChunkRef = ChunkComponent;
-		AsyncTask(ENamedThreads::GameThread, [ChunkRef, MeshToMove = MoveTemp(MeshToMove)]() mutable
+		if (UWormVoxelChunkComponent* Chunk = ChunkRef.Get())
 		{
-			if (UWormVoxelChunkComponent* Chunk = ChunkRef.Get())
-			{
-				Chunk->SetMesh(MoveTemp(*MeshToMove));
-				Chunk->FinishAsyncRebuild();
-			}
-		});
-	}
+			Chunk->SetMesh(MoveTemp(*MeshToMove));
+			Chunk->FinishAsyncRebuild();
+		}
+	});
 }
 
-void FWormChunkMesherTask::BuildSurfaceNetsMesh()
+void FWormChunkMesherTask::BuildSurfaceNetsMesh(
+	const TArray<float>& InDensityField,
+	float InVoxelSize,
+	UE::Geometry::FDynamicMesh3& OutMesh)
 {
-	constexpr int32 GridSize = WormsVoxel::ChunkSize + 1; // 17^3 corner grid
-	const int32 FieldStride = WormsVoxel::ChunkSize;
+	constexpr int32 ChunkSize = WormsVoxel::ChunkSize;
+	constexpr float SolidThreshold = WormsVoxel::DensitySolidThreshold;
 
-	auto FieldIndexLocal = [](int32 X, int32 Y, int32 Z) -> int32
+	auto FieldIndex = [](int32 X, int32 Y, int32 Z) -> int32
 	{
-		return (Z * FieldStride * FieldStride) + (Y * FieldStride) + X;
+		return (Z * ChunkSize * ChunkSize) + (Y * ChunkSize) + X;
 	};
 
 	auto SampleDensity = [&](int32 X, int32 Y, int32 Z) -> float
 	{
-		if (X < 0 || X >= FieldStride || Y < 0 || Y >= FieldStride || Z < 0 || Z >= FieldStride)
+		if (X < 0 || X >= ChunkSize || Y < 0 || Y >= ChunkSize || Z < 0 || Z >= ChunkSize)
 		{
 			return 1.0f; // Outside = empty
 		}
-		return DensityField[FieldIndexLocal(X, Y, Z)];
+		return InDensityField[FieldIndex(X, Y, Z)];
 	};
 
-	auto IsSolid = [&](int32 X, int32 Y, int32 Z) -> bool
-	{
-		return SampleDensity(X, Y, Z) < WormsVoxel::DensitySolidThreshold;
-	};
-
-	// Edge table: cube edge pairs for surface nets
+	// Cube-Kanten über die 8 Ecken einer Zelle (Bit 0/1/2 = X/Y/Z-Offset der Ecke)
 	static const int32 CubeEdges[12][2] = {
 		{0, 1}, {1, 2}, {2, 3}, {3, 0}, // Bottom face
 		{4, 5}, {5, 6}, {6, 7}, {7, 4}, // Top face
@@ -77,87 +74,166 @@ void FWormChunkMesherTask::BuildSurfaceNetsMesh()
 		);
 	};
 
-	// Allocate mesh
-	ResultMesh = MakeUnique<UE::Geometry::FDynamicMesh3>();
-	UE::Geometry::FDynamicMesh3& Mesh = *ResultMesh;
+	// Phase 1: Pro Zelle mit Vorzeichenwechsel genau ein Vertex; Position =
+	// Mittel aller interpolierten Kanten-Schnittpunkte der Zelle.
+	TArray<int32> CellVertexIndices;
+	CellVertexIndices.Init(INDEX_NONE, ChunkSize * ChunkSize * ChunkSize);
 
-	// Process each cell (16^3)
-	for (int32 Z = 0; Z < WormsVoxel::ChunkSize; ++Z)
+	for (int32 Z = 0; Z < ChunkSize; ++Z)
 	{
-		for (int32 Y = 0; Y < WormsVoxel::ChunkSize; ++Y)
+		for (int32 Y = 0; Y < ChunkSize; ++Y)
 		{
-			for (int32 X = 0; X < WormsVoxel::ChunkSize; ++X)
+			for (int32 X = 0; X < ChunkSize; ++X)
 			{
-				// Sample 8 corners of this cell
 				float CornerDensities[8];
 				for (int32 i = 0; i < 8; ++i)
 				{
-					FIntVector Offset = CornerOffset(i);
+					const FIntVector Offset = CornerOffset(i);
 					CornerDensities[i] = SampleDensity(X + Offset.X, Y + Offset.Y, Z + Offset.Z);
 				}
 
-				// Count sign changes on edges
-				int32 SignChangeCount = 0;
-				FVector EdgeIntersectionPoints[12];
-				int32 EdgeIntersectionMask = 0;
+				FVector IntersectionSum = FVector::ZeroVector;
+				int32 IntersectionCount = 0;
 
 				for (int32 e = 0; e < 12; ++e)
 				{
-					int32 v0 = CubeEdges[e][0];
-					int32 v1 = CubeEdges[e][1];
-					float d0 = CornerDensities[v0];
-					float d1 = CornerDensities[v1];
+					const float D0 = CornerDensities[CubeEdges[e][0]];
+					const float D1 = CornerDensities[CubeEdges[e][1]];
 
-					// Check if edge crosses isosurface
-					if ((d0 < WormsVoxel::DensitySolidThreshold) != (d1 < WormsVoxel::DensitySolidThreshold))
+					if ((D0 < SolidThreshold) == (D1 < SolidThreshold))
 					{
-						// Linear interpolation
-						float t = 0.5f;
-						if (FMath::IsNearlyZero(d0 - d1))
-						{
-							t = 0.5f;
-						}
-						else
-						{
-							t = (WormsVoxel::DensitySolidThreshold - d0) / (d1 - d0);
-						}
-
-						// Interpolate position
-						FIntVector Off0 = CornerOffset(v0);
-						FIntVector Off1 = CornerOffset(v1);
-						FVector P0 = FVector(X + Off0.X, Y + Off0.Y, Z + Off0.Z) * VoxelSize;
-						FVector P1 = FVector(X + Off1.X, Y + Off1.Y, Z + Off1.Z) * VoxelSize;
-						EdgeIntersectionPoints[e] = FMath::Lerp(P0, P1, t);
-						EdgeIntersectionMask |= (1 << e);
-						++SignChangeCount;
+						continue;
 					}
+
+					// Vorzeichenwechsel schließt D0 != D1 aus, Division ist safe
+					const float T = (SolidThreshold - D0) / (D1 - D0);
+
+					const FIntVector Off0 = CornerOffset(CubeEdges[e][0]);
+					const FIntVector Off1 = CornerOffset(CubeEdges[e][1]);
+					const FVector P0(X + Off0.X, Y + Off0.Y, Z + Off0.Z);
+					const FVector P1(X + Off1.X, Y + Off1.Y, Z + Off1.Z);
+
+					IntersectionSum += FMath::Lerp(P0, P1, T);
+					++IntersectionCount;
 				}
 
-				// If exactly 2 edges intersect, create a quad (surface net vertex)
-				if (SignChangeCount == 2)
+				if (IntersectionCount > 0)
 				{
-					// Find the two edges
-					int32 EdgeIndices[2];
-					int32 Count = 0;
-					for (int32 e = 0; e < 12; ++e)
-					{
-						if (EdgeIntersectionMask & (1 << e))
-						{
-							EdgeIndices[Count++] = e;
-							if (Count == 2) break;
-						}
-					}
-
-					// Average the two intersection points
-					FVector VertexPos = (EdgeIntersectionPoints[EdgeIndices[0]] + EdgeIntersectionPoints[EdgeIndices[1]]) * 0.5f;
-
-					// Add vertex (color/vertex-attribute API does not exist on FDynamicMesh3 in 5.8;
-					// material colors will be applied per-face once triangle connectivity is implemented)
-					Mesh.AppendVertex(VertexPos);
+					const FVector VertexPos = (IntersectionSum / static_cast<double>(IntersectionCount)) * InVoxelSize;
+					CellVertexIndices[FieldIndex(X, Y, Z)] = OutMesh.AppendVertex(VertexPos);
 				}
 			}
 		}
 	}
 
-	// TODO: Connect vertices into triangles (not implemented - needs edge adjacency)
+	// Phase 2: Jede Gitterkante mit Vorzeichenwechsel bekommt ein Quad durch die
+	// vier umgebenden Zell-Vertices, aufgeteilt in zwei Dreiecke. Die Windung
+	// folgt der Festkörper-Seite: liegt fest auf der niedrigen Kanten-Ecke,
+	// zeigt die Oberflächennormale in Kantenrichtung (nach außen).
+	auto GetCellVertex = [&](int32 CX, int32 CY, int32 CZ) -> int32
+	{
+		if (CX < 0 || CX >= ChunkSize || CY < 0 || CY >= ChunkSize || CZ < 0 || CZ >= ChunkSize)
+		{
+			return INDEX_NONE;
+		}
+		return CellVertexIndices[FieldIndex(CX, CY, CZ)];
+	};
+
+	auto AddQuad = [&](int32 V0, int32 V1, int32 V2, int32 V3, bool bFlipWinding)
+	{
+		if (!bFlipWinding)
+		{
+			OutMesh.AppendTriangle(V0, V1, V2);
+			OutMesh.AppendTriangle(V0, V2, V3);
+		}
+		else
+		{
+			OutMesh.AppendTriangle(V0, V2, V1);
+			OutMesh.AppendTriangle(V0, V3, V2);
+		}
+	};
+
+	// Kanten parallel zu X
+	for (int32 GX = 0; GX < ChunkSize; ++GX)
+	{
+		for (int32 GY = 0; GY <= ChunkSize; ++GY)
+		{
+			for (int32 GZ = 0; GZ <= ChunkSize; ++GZ)
+			{
+				const float D0 = SampleDensity(GX, GY, GZ);
+				const float D1 = SampleDensity(GX + 1, GY, GZ);
+				if ((D0 < SolidThreshold) == (D1 < SolidThreshold))
+				{
+					continue;
+				}
+
+				const int32 V00 = GetCellVertex(GX, GY, GZ);
+				const int32 Vm1_0 = GetCellVertex(GX, GY - 1, GZ);
+				const int32 Vm1_m1 = GetCellVertex(GX, GY - 1, GZ - 1);
+				const int32 V0_m1 = GetCellVertex(GX, GY, GZ - 1);
+				if (V00 == INDEX_NONE || Vm1_0 == INDEX_NONE || Vm1_m1 == INDEX_NONE || V0_m1 == INDEX_NONE)
+				{
+					continue;
+				}
+
+				AddQuad(V00, Vm1_0, Vm1_m1, V0_m1, D0 >= SolidThreshold);
+			}
+		}
+	}
+
+	// Kanten parallel zu Y
+	for (int32 GX = 0; GX <= ChunkSize; ++GX)
+	{
+		for (int32 GY = 0; GY < ChunkSize; ++GY)
+		{
+			for (int32 GZ = 0; GZ <= ChunkSize; ++GZ)
+			{
+				const float D0 = SampleDensity(GX, GY, GZ);
+				const float D1 = SampleDensity(GX, GY + 1, GZ);
+				if ((D0 < SolidThreshold) == (D1 < SolidThreshold))
+				{
+					continue;
+				}
+
+				const int32 V00 = GetCellVertex(GX, GY, GZ);
+				const int32 V0_m1 = GetCellVertex(GX, GY, GZ - 1);
+				const int32 Vm1_m1 = GetCellVertex(GX - 1, GY, GZ - 1);
+				const int32 Vm1_0 = GetCellVertex(GX - 1, GY, GZ);
+				if (V00 == INDEX_NONE || V0_m1 == INDEX_NONE || Vm1_m1 == INDEX_NONE || Vm1_0 == INDEX_NONE)
+				{
+					continue;
+				}
+
+				AddQuad(V00, V0_m1, Vm1_m1, Vm1_0, D0 >= SolidThreshold);
+			}
+		}
+	}
+
+	// Kanten parallel zu Z
+	for (int32 GX = 0; GX <= ChunkSize; ++GX)
+	{
+		for (int32 GY = 0; GY <= ChunkSize; ++GY)
+		{
+			for (int32 GZ = 0; GZ < ChunkSize; ++GZ)
+			{
+				const float D0 = SampleDensity(GX, GY, GZ);
+				const float D1 = SampleDensity(GX, GY, GZ + 1);
+				if ((D0 < SolidThreshold) == (D1 < SolidThreshold))
+				{
+					continue;
+				}
+
+				const int32 V00 = GetCellVertex(GX, GY, GZ);
+				const int32 Vm1_0 = GetCellVertex(GX - 1, GY, GZ);
+				const int32 Vm1_m1 = GetCellVertex(GX - 1, GY - 1, GZ);
+				const int32 V0_m1 = GetCellVertex(GX, GY - 1, GZ);
+				if (V00 == INDEX_NONE || Vm1_0 == INDEX_NONE || Vm1_m1 == INDEX_NONE || V0_m1 == INDEX_NONE)
+				{
+					continue;
+				}
+
+				AddQuad(V00, Vm1_0, Vm1_m1, V0_m1, D0 >= SolidThreshold);
+			}
+		}
+	}
 }
