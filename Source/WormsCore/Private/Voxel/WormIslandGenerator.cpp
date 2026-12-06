@@ -53,16 +53,16 @@ namespace WormsIsland
 		}
 	}
 
-	float EvalIslandDensity(const FVector& WorldPos, const FWormIslandParams& Params)
+	float EvalIslandSurfaceHeight(float WorldX, float WorldY, const FWormIslandParams& Params)
 	{
-		const float Radial = FMath::Sqrt(
-			WorldPos.X * WorldPos.X + WorldPos.Y * WorldPos.Y) / FMath::Max(1.0f, Params.IslandRadius);
+		const float Radial = FMath::Sqrt(WorldX * WorldX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
 		// 1 im Zentrum, 0 am und jenseits des Radius
 		const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
 
 		// Zwei Oktaven, normalisiert auf -1..1
-		float Noise = ValueNoise(WorldPos, Params.NoiseFrequency, Params.Seed)
-			+ 0.5f * ValueNoise(WorldPos, Params.NoiseFrequency * 2.13f, Params.Seed + 101);
+		const FVector SamplePos(WorldX, WorldY, 0.0);
+		float Noise = ValueNoise(SamplePos, Params.NoiseFrequency, Params.Seed)
+			+ 0.5f * ValueNoise(SamplePos, Params.NoiseFrequency * 2.13f, Params.Seed + 101);
 		Noise = (Noise / 1.5f - 0.5f) * 2.0f;
 
 		float Height = Params.PeakHeight * Falloff + Params.NoiseAmplitude * Noise * Falloff;
@@ -71,6 +71,12 @@ namespace WormsIsland
 		const float Edge = 1.0f - Falloff;
 		Height -= Edge * Edge * Params.EdgeSinkDepth;
 
+		return Height;
+	}
+
+	float EvalIslandDensity(const FVector& WorldPos, const FWormIslandParams& Params)
+	{
+		const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
 		return (WorldPos.Z - Height) / WormsVoxel::VoxelSize;
 	}
 }

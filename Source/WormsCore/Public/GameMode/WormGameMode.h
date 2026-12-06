@@ -52,6 +52,8 @@ protected:
 private:
 	void SetupTeamQueues();
 	void StartNextTurn();
+	void SpawnVoxelIsland();
+	void SpawnWormsAtPlayerStarts();
 
 	UPROPERTY()
 	TArray<TObjectPtr<AWormCharacter>> Team0Queue;

@@ -40,7 +40,7 @@ Ziel: erster fehlerfreier UE-5.8-Headless-Build.
 - [x] `AWormGameMode` als GlobalDefaultGameMode + EditorStartupMap/GameDefaultMap in `DefaultEngine.ini` gesetzt
 - [x] Prozedurale Voxel-Testinsel: `WormsIsland::EvalIslandDensity` (deterministisches Value-Noise-SDF) + `InitializeWorld`-Implementierung (Chunk-Raster `ChunkGridDimensions`, Spatial-Hash, Async-Rebuild)
 - [x] Chunk-Kollision: Complex-as-Simple pro Chunk in `InitializeWorld` (Achtung: `SetComplexAsSimpleCollisionEnabled` intern `NewObject` ohne Name — im Konstruktur/CDO fatal, daher nicht im Constructor)
-- [ ] `AWormCharacter`-Spawn + Possess
+- [x] `AWormCharacter`-Spawn + Possess — `SpawnVoxelIsland` + `SpawnWormsAtPlayerStarts` in `AWormGameMode::StartPlay`, Team-Zuweisung alternierend, Surface-Z analytisch via `EvalIslandSurfaceHeight`
 - [ ] Kamera-Wechsel 3rd-Person ↔ Aim: kompletter Neubau (SpringArm + Camera-Code fehlt gänzlich)
 - [ ] Bazooka-Krater-Test: `UWormWeaponDefinition`-DA + Projectile → `ApplySphericalCrater`
 

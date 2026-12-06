@@ -27,4 +27,7 @@ namespace WormsIsland
 	 * DensitySolidThreshold = fest); positive Werte entfernt Material (Krater-kompatibel).
 	 */
 	WORMSCORE_API float EvalIslandDensity(const FVector& WorldPos, const FWormIslandParams& Params);
+
+	/** Geländehöhe (Z in cm) an einer gegebenen (X, Y)-Position; deterministisch. */
+	WORMSCORE_API float EvalIslandSurfaceHeight(float WorldX, float WorldY, const FWormIslandParams& Params);
 }
