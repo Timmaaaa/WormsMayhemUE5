@@ -1,5 +1,9 @@
 # WormsMayhemUE5 — Projekt- & Architekturregeln
 
+## Code Graph MCP (`worms-graph`)
+- Before tracing cross-file dependencies, interfaces (`IWormSimulationBlocker`), `FInstancedStruct` payloads, or `BlueprintNativeEvent` mod hooks, call `query_impact(symbol, hops=2)` or `search_symbols(...)` on the `worms-graph` MCP server first.
+- Only open the specific `.h`/`.cpp` files returned by the 2-hop subgraph rather than scanning entire directories.
+
 ## Engine & Struktur
 - **Engine:** Unreal Engine 5.5+ (`DefaultBuildSettings = BuildSettingsVersion.V5`, `IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_5`)
 - **Module:** `WormsMayhem` (Game-Einstieg), `WormsCore` (C++ Kernlogik)
