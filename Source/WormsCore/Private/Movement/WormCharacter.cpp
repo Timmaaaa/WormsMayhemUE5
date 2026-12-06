@@ -2,12 +2,33 @@
 #include "Movement/WormMovementComponent.h"
 #include "Movement/WormRopeComponent.h"
 #include "Weapons/WormWeaponToolBase.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Components/InputComponent.h"
+#include "InputCoreTypes.h"
 
 AWormCharacter::AWormCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
 	RopeComponent = CreateDefaultSubobject<UWormRopeComponent>(TEXT("RopeComponent"));
+
+	bUseControllerRotationYaw = true;
+
+	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+	CameraBoom->SetupAttachment(RootComponent);
+	CameraBoom->SetUsingAbsoluteRotation(false);
+	CameraBoom->SetRelativeRotation(FRotator(-25.0f, 0.0f, 0.0f));
+	CameraBoom->TargetArmLength = 700.0f;
+	CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 60.0f);
+	CameraBoom->bUsePawnControlRotation = true;
+	CameraBoom->bInheritPitch = false;
+	CameraBoom->bInheritYaw = false;
+	CameraBoom->ProbeSize = 34.0f;
+
+	AimCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("AimCamera"));
+	AimCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	AimCamera->SetFieldOfView(90.0f);
 }
 
 void AWormCharacter::Tick(float DeltaTime)
@@ -18,6 +39,18 @@ void AWormCharacter::Tick(float DeltaTime)
 	if (!MoveComp)
 	{
 		return;
+	}
+
+	if (CameraBoom)
+	{
+		const float TargetArmLength = bAimMode ? 350.0f : 700.0f;
+		CameraBoom->TargetArmLength = FMath::FInterpTo(CameraBoom->TargetArmLength, TargetArmLength, DeltaTime, 8.0f);
+
+		if (AimCamera)
+		{
+			const float TargetFOV = bAimMode ? 60.0f : 90.0f;
+			AimCamera->SetFieldOfView(FMath::FInterpTo(AimCamera->FieldOfView, TargetFOV, DeltaTime, 8.0f));
+		}
 	}
 
 	switch (MoveComp->MovementMode)
@@ -50,6 +83,21 @@ void AWormCharacter::Tick(float DeltaTime)
 void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+	if (PlayerInputComponent)
+	{
+		PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AWormCharacter::ToggleAimMode);
+	}
+}
+
+void AWormCharacter::ToggleAimMode()
+{
+	SetAimMode(!bAimMode);
+}
+
+void AWormCharacter::SetAimMode(bool bInAimMode)
+{
+	bAimMode = bInAimMode;
 }
 
 void AWormCharacter::EquipWeapon(AActor* WeaponActor)
