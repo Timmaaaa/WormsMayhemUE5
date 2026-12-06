@@ -4,5 +4,44 @@
       "selectedType": "openai"
     }
   },
-  "$version": 4
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "qwen4-fast",
+        "name": "Qwen4 35B-A3B (Fast / No-Think)",
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "envKey": "OPENAI_API_KEY",
+        "generationConfig": {
+          "extra_body": {
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            }
+          }
+        }
+      },
+      {
+        "id": "qwen4-think",
+        "name": "Qwen4 35B-A3B (Thinking Mode)",
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "envKey": "OPENAI_API_KEY",
+        "generationConfig": {
+          "extra_body": {
+            "chat_template_kwargs": {
+              "enable_thinking": true
+            }
+          }
+        }
+      }
+    ]
+  },
+  "model": {
+    "name": "qwen4-fast",
+    "baseUrl": ""
+  },
+  "$version": 4,
+  "permissions": {
+    "allow": [
+      "Bash(findstr *)"
+    ]
+  }
 }

@@ -1,0 +1,1 @@
+Prüfe Source/WormsCore und Plugins/WormsModSDK auf WARMSCORE_API-Typos, GameMode-Includes und UE 5.5 Header-Fehler und fixe sie direkt.
