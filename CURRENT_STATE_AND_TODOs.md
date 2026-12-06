@@ -19,7 +19,7 @@
 - **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, `InitializeWorld` implementiert inkl. `ChunkGridDimensions`, `ApplySphericalCrater`), `UWormVoxelChunkComponent` (16³ SDF auf DynamicMesh, `RebuildMeshSync`, Complex-as-Simple-Collision), `FWormChunkMesherTask` (async), `WormsIsland::EvalIslandDensity` (Generator), `UWormVoxelMaterialAsset`. Automation-Tests `Worms.Voxel.*` (5/5 grün, inkl. `Island.Generator.Signs`, `World.Initialize`). Fix: `InitializeFromDensityFunction` cacheOrigin jetzt vor Sampling
 - **WormsCore/Turn**: `UWormTurnStateBase`, `UWormTurnStateMachine`, `UWormSchemeAsset`, `IWormSimulationBlocker`. Fehlt: konkrete States — keine abgeleitete Klasse vorhanden
 - **WormsCore/Movement**: `AWormCharacter` (Health/TeamIndex/EquipWeapon), `UWormMovementComponent` (`CMOVE_NinjaRope`=100, Jetpack, Parachute, `PhysCustom`), `UWormRopeComponent` (`FireRope`, Multi-Bounce-Trace, `WrapPoints`, Pendel-Constraint). Camera/Aim: `CameraBoom` + `AimCamera` mit Aim-Mode-Toggle (RMB) auf `AWormCharacter`
-- **WormsCore/Weapons**: `FWormPayloadEffect` + Substructs Crater/Knockback/Cluster/Status via `FInstancedStruct`, `UWormWeaponDefinition`, `UWormBallisticsComponent` (`SubstepDeltaTime = 1/120s`), `AWormWeaponToolBase`, `AWormProjectileBase`. Fehlt: Weapon-DAs (Content leer)
+- **WormsCore/Weapons**: `FWormPayloadEffect` + Substructs Crater/Knockback/Cluster/Status via `FInstancedStruct`, `UWormWeaponDefinition`, `UWormBallisticsComponent` (`SubstepDeltaTime = 1/120s`), `AWormWeaponToolBase`, `AWormProjectileBase`. `Content/Weapons/DA_Weapon_Bazooka` vorhanden (Crater-Payload im Editor nachtragen); `AWormProjectileBase::Detonate` führt Payloads aus
 - **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, `PossessNextWorm`, Wind, ActiveScheme, Delegates, TurnStates-Array). Nicht in Config verdrahtet
 - **WormsModSDK**: `UWormModManagerSubsystem` (scannt `Mods/*/mod.json`, mountet `.pak` via `FPakPlatformFile` + AssetManager), `FWormModManifest`. Build.cs: PakFile/Json/JsonUtilities/AssetRegistry/WormsCore ✓
 - **WormsBaseGame**: Content-only-Plugin (kein C++-Modul). `Content/{Maps,Schemes,VoxelMaterials,Weapons}` alle leer
@@ -42,7 +42,7 @@ Ziel: erster fehlerfreier UE-5.8-Headless-Build.
 - [x] Chunk-Kollision: Complex-as-Simple pro Chunk in `InitializeWorld` (Achtung: `SetComplexAsSimpleCollisionEnabled` intern `NewObject` ohne Name — im Konstruktur/CDO fatal, daher nicht im Constructor)
 - [x] `AWormCharacter`-Spawn + Possess — `SpawnVoxelIsland` + `SpawnWormsAtPlayerStarts` in `AWormGameMode::StartPlay`, Team-Zuweisung alternierend, Surface-Z analytisch via `EvalIslandSurfaceHeight`
 - [x] Kamera-Wechsel 3rd-Person ↔ Aim — `CameraBoom` (SpringArm) + `AimCamera` auf `AWormCharacter`; RMB toggelt Aim-Mode (Arm 700→350, FOV 90→60, interp), `bUsePawnControlRotation`, Pawn-Yaw folgt Controller
-- [ ] Bazooka-Krater-Test: `UWormWeaponDefinition`-DA + Projectile → `ApplySphericalCrater`
+- [x] Bazooka-Krater-Test — `FWormCraterPayload::Execute` → `ApplySphericalCrater`; `AWormProjectileBase::Detonate` führt DA-Payloads + `ExtraPayloads` aus; Tests `Worms.Weapons.CraterPayload.Executes` + `Worms.Weapons.Projectile.Detonates` (7/7 grün); `Content/Weapons/DA_Weapon_Bazooka.uasset` headless erzeugt (Payload im Editor nachtragen: Python-`InstancedStruct` hat keine Init-API)
 
 ## P2 – Vertical Slice
 - [ ] Ninja-Seil-Wrapping an Voxel-Kratern: `TraceAndWrapRope` gegen Krater-Geometrie testen (setzt P1-Kollision voraus)

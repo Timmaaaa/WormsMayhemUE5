@@ -2,10 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "StructUtils/InstancedStruct.h"
 #include "Turn/IWormSimulationBlocker.h"
 #include "WormProjectileBase.generated.h"
 
 class UWormBallisticsComponent;
+class UWormWeaponDefinition;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProjectileLanded, const FVector&, LandLocation);
 
@@ -21,6 +23,16 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Ballistics")
 	void LaunchProjectile(const FVector& InitialVelocity);
+
+	/** Führt die Payloads der Waffendefinition (+ Extra-Payloads) am Einschlagpunkt aus. */
+	UFUNCTION(BlueprintCallable, Category = "Weapons")
+	void Detonate(const FVector& ImpactPoint);
+
+	UPROPERTY(EditAnywhere, Category = "Weapon")
+	TObjectPtr<UWormWeaponDefinition> WeaponDefinition;
+
+	UPROPERTY(EditAnywhere, Category = "Weapon")
+	TArray<FInstancedStruct> ExtraPayloads;
 
 	UPROPERTY(BlueprintAssignable, Category = "Ballistics")
 	FOnProjectileLanded OnProjectileLanded;

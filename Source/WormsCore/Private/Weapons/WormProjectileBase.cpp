@@ -1,5 +1,7 @@
 #include "Weapons/WormProjectileBase.h"
 #include "Weapons/WormBallisticsComponent.h"
+#include "Weapons/WormPayloadEffect.h"
+#include "Weapons/WormWeaponDefinition.h"
 
 AWormProjectileBase::AWormProjectileBase()
 {
@@ -36,5 +38,27 @@ bool AWormProjectileBase::IsSimulationSettled_Implementation() const
 
 void AWormProjectileBase::HandleHit(const FVector& HitLocation, AActor* /*HitActor*/)
 {
-	OnProjectileLanded.Broadcast(HitLocation);
+	Detonate(HitLocation);
+}
+
+void AWormProjectileBase::Detonate(const FVector& ImpactPoint)
+{
+	auto ExecutePayloads = [this, ImpactPoint](const TArray<FInstancedStruct>& Payloads)
+	{
+		for (const FInstancedStruct& Payload : Payloads)
+		{
+			if (const FWormPayloadEffect* Effect = Payload.GetPtr<FWormPayloadEffect>())
+			{
+				Effect->Execute(ImpactPoint, this);
+			}
+		}
+	};
+
+	if (WeaponDefinition)
+	{
+		ExecutePayloads(WeaponDefinition->OnDetonatePayloads);
+	}
+	ExecutePayloads(ExtraPayloads);
+
+	OnProjectileLanded.Broadcast(ImpactPoint);
 }

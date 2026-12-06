@@ -1,8 +1,26 @@
 #include "Weapons/WormPayloadEffect.h"
+#include "Voxel/WormVoxelWorld.h"
+#include "EngineUtils.h"
 
-void FWormCraterPayload::Execute(const FVector& ImpactPoint, AActor* /*Instigator*/) const
+void FWormCraterPayload::Execute(const FVector& ImpactPoint, AActor* Instigator) const
 {
-	// Apply crater to voxel world
+	// Die Welt kommt vom Instigator (z.B. dem Projectile, das den Payload ausloest);
+	// ohne Instigator gibt es keinen Kontext, in dem der Krater wirken koennte.
+	UWorld* World = Instigator ? Instigator->GetWorld() : nullptr;
+	if (!World)
+	{
+		return;
+	}
+
+	for (TActorIterator<AWormVoxelWorld> It(World); It; ++It)
+	{
+		AWormVoxelWorld* VoxelWorld = *It;
+		if (VoxelWorld)
+		{
+			VoxelWorld->ApplySphericalCrater(ImpactPoint, CraterRadius, FalloffSharpness, TMap<int32, float>());
+			break;
+		}
+	}
 }
 
 void FWormKnockbackPayload::Execute(const FVector& ImpactPoint, AActor* /*Instigator*/) const
