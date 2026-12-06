@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-06 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States kompiliert) · Branch `main`
+2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States kompiliert) · P2-3 in progress (7 weapon DAs created, payloads pending editor) · Branch `main`
 
 ## Current State
 
@@ -19,7 +19,7 @@
 - **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, `InitializeWorld` implementiert inkl. `ChunkGridDimensions`, `ApplySphericalCrater`), `UWormVoxelChunkComponent` (16³ SDF auf DynamicMesh, `RebuildMeshSync`, Complex-as-Simple-Collision), `FWormChunkMesherTask` (async), `WormsIsland::EvalIslandDensity` (Generator), `UWormVoxelMaterialAsset`. Automation-Tests `Worms.Voxel.*` (5/5 grün, inkl. `Island.Generator.Signs`, `World.Initialize`). Fix: `InitializeFromDensityFunction` cacheOrigin jetzt vor Sampling
 - **WormsCore/Turn**: `UWormTurnStateBase`, `UWormTurnStateMachine`, `UWormSchemeAsset`, `IWormSimulationBlocker`. Fehlt: konkrete States — keine abgeleitete Klasse vorhanden
 - **WormsCore/Movement**: `AWormCharacter` (Health/TeamIndex/EquipWeapon), `UWormMovementComponent` (`CMOVE_NinjaRope`=100, Jetpack, Parachute, `PhysCustom`), `UWormRopeComponent` (`FireRope`, Multi-Bounce-Trace, `WrapPoints`, Pendel-Constraint). Camera/Aim: `CameraBoom` + `AimCamera` mit Aim-Mode-Toggle (RMB) auf `AWormCharacter`. Automation-Test `Worms.Movement.Rope.WrapOnCrater` (P2-1, in Arbeit — siehe TODO)
-- **WormsCore/Weapons**: `FWormPayloadEffect` + Substructs Crater/Knockback/Cluster/Status via `FInstancedStruct`, `UWormWeaponDefinition`, `UWormBallisticsComponent` (`SubstepDeltaTime = 1/120s`), `AWormWeaponToolBase`, `AWormProjectileBase`. `Content/Weapons/DA_Weapon_Bazooka` vorhanden (Crater-Payload im Editor nachtragen); `AWormProjectileBase::Detonate` führt Payloads aus
+- **WormsCore/Weapons**: `FWormPayloadEffect` + Substructs Crater/Knockback/Cluster/Status via `FInstancedStruct`, `UWormWeaponDefinition`, `UWormBallisticsComponent` (`SubstepDeltaTime = 1/120s`), `AWormWeaponToolBase`, `AWormProjectileBase`, `UWormPayloadRegistry` (C++-Payload-Builder für Crater/Knockback/Cluster/Status). `Content/Weapons/`: `DA_Weapon_Bazooka` + 7 weitere DAs (`Rocket`, `Grenade`, `Bouncer`, `Mine`, `ClusterBomb`, `Frag`, `Flame`) headless erzeugt — Payloads im Editor nachtragen (Python `FInstancedStruct` hat keine Init-API); `AWormProjectileBase::Detonate` führt Payloads aus
 - **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, `PossessNextWorm`, Wind, ActiveScheme, Delegates, TurnStates-Array). Nicht in Config verdrahtet
 - **WormsModSDK**: `UWormModManagerSubsystem` (scannt `Mods/*/mod.json`, mountet `.pak` via `FPakPlatformFile` + AssetManager), `FWormModManifest`. Build.cs: PakFile/Json/JsonUtilities/AssetRegistry/WormsCore ✓
 - **WormsBaseGame**: Content-only-Plugin (kein C++-Modul). `Content/{Maps,Schemes,VoxelMaterials,Weapons}` alle leer
@@ -47,6 +47,6 @@ Ziel: erster fehlerfreier UE-5.8-Headless-Build.
 ## P2 – Vertical Slice
 - [x] Ninja-Seil-Wrapping an Voxel-Kratern: Test `Worms.Movement.Rope.WrapOnCrater` + synchroner Rebuild-Pfad (`FWormChunkMesherTask::DoWork(bApplyOnCallingThread)`, sofortiges `UpdateCollision(false)` in `RebuildMeshSync`/`FinishAsyncRebuild`, `ECC_Visibility`-Response im Chunk-Konstruktor). Fix in `UWormRopeComponent::FireRope`: `bIsRopeAttached` nur nach erfolgreichem Trace setzen (vorher immer true, auch ohne Treffer). Physik-Szene in nicht-getickter Testwelt nicht querybar (Tick/StartPhysicsSim assertiert); Test nutzt Fallback mit Dichte-Scan zur Geometrie-Validierung
 - [x] Hot-Seat-Turn-Loop: konkrete `UWormTurnStateBase`-Ableitungen (Aim/Retreat/PostActionResolve) in der StateMachine registrieren. `UWormTurnStateAim`, `UWormTurnStateRetreat`, `UWormTurnStatePostActionResolve` kompiliert. Gameplay-Tags in `Config/DefaultGameplayTags.ini` registriert (`Worms.Turn.Aim/Retreat/PostActionResolve`). Test-Scaffolding `Worms.Turn.StateMachine.BasicTransitions` vorhanden (headless hängte, manuell zu prüfen)
-- [ ] 6–8 Waffen: `UWormWeaponDefinition`-DAs mit `FInstancedStruct`-Payloads (Typen Crater/Knockback/Cluster/Status schon da)
+- [ ] 6–8 Waffen: `UWormWeaponDefinition`-DAs mit `FInstancedStruct`-Payloads (Typen Crater/Knockback/Cluster/Status schon da) — **7 DAs headless erzeugt** (`DA_Weapon_Rocket`, `Grenade`, `Bouncer`, `Mine`, `ClusterBomb`, `Frag`, `Flame`), Payloads müssen im Editor nachgetragen werden (Python `FInstancedStruct` hat keine Init-API). `UWormPayloadRegistry` für C++-Payload-Building hinzugefügt.
 - [ ] Mod-Loading via ExampleCommunityMod: `DA_Weapon_ClusterBomb` in WormsBaseGame anlegen (Referenz dangling), `.pak`-Mount + Payload-Override runtime-verifizieren
 - [ ] Automation-Tests ausbauen (Vorlage: `Worms.Voxel.Mesher.*`)

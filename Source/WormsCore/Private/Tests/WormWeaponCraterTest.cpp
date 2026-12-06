@@ -4,6 +4,7 @@
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Weapons/WormPayloadEffect.h"
+#include "Weapons/WormPayloadRegistry.h"
 #include "Weapons/WormProjectileBase.h"
 #include "Weapons/WormWeaponDefinition.h"
 
@@ -119,7 +120,16 @@ bool FWormProjectileDetonationTest::RunTest(const FString& Parameters)
 		TestWorld->DestroyWorld(false);
 		return false;
 	}
-	Definition->OnDetonatePayloads.Add(MakeCraterPayload(150.0f));
+	UWormPayloadRegistry* Registry = NewObject<UWormPayloadRegistry>(GetTransientPackage());
+	Registry->Initialize();
+	FInstancedStruct CraterPayload;
+	if (!TestTrue(TEXT("Payload-Registry baut Crater-Payload"), Registry->BuildPayload(TEXT("Crater"), CraterPayload)))
+	{
+		VoxelWorld->Destroy();
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+	Definition->OnDetonatePayloads.Add(CraterPayload);
 
 	AWormProjectileBase* Projectile = TestWorld->SpawnActor<AWormProjectileBase>();
 	Projectile->WeaponDefinition = Definition;
