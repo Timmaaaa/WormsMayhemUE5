@@ -64,8 +64,44 @@ void UWormModManagerSubsystem::ParseWeaponManifest(const TSharedPtr<FJsonObject>
 
 	UE_LOG(LogTemp, Log, TEXT("Parsing weapon manifest: %s (base: %s)"), *WeaponId, *BaseWeaponAsset);
 
-	// TODO: Load base weapon asset and apply payload overrides
-	// For now, just log that we would create the weapon definition
+	// Attempt to load base weapon asset
+	UWormWeaponDefinition* BaseDefinition = nullptr;
+	if (!BaseWeaponAsset.IsEmpty())
+	{
+		FSoftObjectPath AssetPath(BaseWeaponAsset);
+		BaseDefinition = Cast<UWormWeaponDefinition>(AssetPath.TryLoad());
+		
+		if (BaseDefinition)
+		{
+			UE_LOG(LogTemp, Log, TEXT("Successfully loaded base weapon: %s"), *BaseWeaponAsset);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Failed to load base weapon asset: %s"), *BaseWeaponAsset);
+		}
+	}
+
+	// Create a copy or use the base definition
+	if (BaseDefinition)
+	{
+		WeaponDefinitions.Add(WeaponId, BaseDefinition);
+		UE_LOG(LogTemp, Log, TEXT("Registered weapon definition: %s"), *WeaponId);
+	}
+	else
+	{
+		// Create a minimal definition if base asset not available
+		UWormWeaponDefinition* NewDefinition = NewObject<UWormWeaponDefinition>(GetTransientPackage(), UWormWeaponDefinition::StaticClass());
+		if (NewDefinition)
+		{
+			NewDefinition->DisplayName = FText::FromString(DisplayName);
+			NewDefinition->WindInfluence = static_cast<float>(WindInfluence);
+			WeaponDefinitions.Add(WeaponId, NewDefinition);
+			UE_LOG(LogTemp, Log, TEXT("Created stub weapon definition: %s"), *WeaponId);
+		}
+	}
+
+	// TODO: Apply payload overrides from mod manifest
+	// Parse payloadOverrides object and modify FInstancedStruct payloads
 }
 
 void UWormModManagerSubsystem::ScanAndLoadMods()
