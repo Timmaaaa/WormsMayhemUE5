@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 complete (payload registry + mod loading tests grün) · P2.2: QWEN.md auf UE 5.8 · Payload-Overrides + Schemes[] in Mod-SDK · TurnStart/TurnEnd-States + GameMode-Timer · **Paket A complete** (FullCycle + OverridesAndSchemes Tests grün) · 14/14 Automation-Tests grün · Branch `main`
+2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 complete (payload registry + mod loading tests grün) · P2.2: QWEN.md auf UE 5.8 · Payload-Overrides + Schemes[] in Mod-SDK · TurnStart/TurnEnd-States + GameMode-Timer · **Paket A complete** (FullCycle + OverridesAndSchemes Tests grün) · **Paket B complete** (Fallschaden + Knockback/Status-Payloads + OOB + Simulation-Blocker, 3 neue Tests grün) · 17/17 Automation-Tests grün · Branch `main`
 
 ## Current State
 
@@ -18,9 +18,9 @@
 - **WormsMayhem**: Mini-Modul (`.h`/`.cpp`/`Build.cs`, Dependency WormsCore). Keine Game-Logik
 - **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, `InitializeWorld` implementiert inkl. `ChunkGridDimensions`, `ApplySphericalCrater`), `UWormVoxelChunkComponent` (16³ SDF auf DynamicMesh, `RebuildMeshSync`, Complex-as-Simple-Collision), `FWormChunkMesherTask` (async), `WormsIsland::EvalIslandDensity` (Generator), `UWormVoxelMaterialAsset`. Automation-Tests `Worms.Voxel.*` (5/5 grün, inkl. `Island.Generator.Signs`, `World.Initialize`). Fix: `InitializeFromDensityFunction` cacheOrigin jetzt vor Sampling
 - **WormsCore/Turn**: `UWormTurnStateBase`, `UWormTurnStateMachine` (`RegisterState`/`FindStateByTag`/`TickComponent`), `UWormSchemeAsset`, `IWormSimulationBlocker`. Konkrete States: `TurnStart`, `Aim`, `PostActionResolve`, `Retreat`, `TurnEnd`. Tags nativ in `WormsCore.cpp` registriert. `AWormGameMode` verdrahtet: `InitGame` registriert States, `Tick` + `EndCurrentTurn` + `PossessNextWorm`
-- **WormsCore/Movement**: `AWormCharacter` (Health/TeamIndex/EquipWeapon), `UWormMovementComponent` (`CMOVE_NinjaRope`=100, Jetpack, Parachute, `PhysCustom`), `UWormRopeComponent` (`FireRope`, Multi-Bounce-Trace, `WrapPoints`, Pendel-Constraint). Camera/Aim: `CameraBoom` + `AimCamera` mit Aim-Mode-Toggle (RMB) auf `AWormCharacter`. Automation-Test `Worms.Movement.Rope.WrapOnCrater` (P2-1, in Arbeit — siehe TODO)
-- **WormsCore/Weapons**: `FWormPayloadEffect` + Substructs Crater/Knockback/Cluster/Status via `FInstancedStruct`, `UWormWeaponDefinition`, `UWormBallisticsComponent` (`SubstepDeltaTime = 1/120s`), `AWormWeaponToolBase`, `AWormProjectileBase`, `UWormPayloadRegistry` (C++-Payload-Builder für Crater/Knockback/Cluster/Status). `Content/Weapons/`: `DA_Weapon_Bazooka` + 7 weitere DAs (`Rocket`, `Grenade`, `Bouncer`, `Mine`, `ClusterBomb`, `Frag`, `Flame`) headless erzeugt — Payloads im Editor nachtragen (Python `FInstancedStruct` hat keine Init-API); `AWormProjectileBase::Detonate` führt Payloads aus
-- **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, `PossessNextWorm`, Wind, ActiveScheme, Delegates, TurnStates-Array). Nicht in Config verdrahtet
+- **WormsCore/Movement**: `AWormCharacter` (Health/TeamIndex/EquipWeapon + Paket B: `PeakFallSpeed`-Tracking + `ProcessFallDamage`, `OnFallDamage`-Delegate, `FWormActiveStatus`-Liste + `ProcessStatusEffects`, `bIsKnockedBack`/`bIsFalling`, `IWormSimulationBlocker`, Kill-Z-OOB), `UWormMovementComponent` (`CMOVE_NinjaRope`=100, Jetpack, Parachute, `PhysCustom`), `UWormRopeComponent` (`FireRope`, Multi-Bounce-Trace, `WrapPoints`, Pendel-Constraint). Camera/Aim: `CameraBoom` + `AimCamera` mit Aim-Mode-Toggle (RMB) auf `AWormCharacter`. Tests `Worms.Movement.Rope.WrapOnCrater` + `Worms.Movement.FallDamage.AppliesAndEndsTurn` (grün)
+- **WormsCore/Weapons**: `FWormPayloadEffect` + Substructs Crater/Knockback/Cluster/Status via `FInstancedStruct`, `UWormWeaponDefinition`, `UWormBallisticsComponent` (`SubstepDeltaTime = 1/120s`), `AWormWeaponToolBase`, `AWormProjectileBase`, `UWormPayloadRegistry` (C++-Payload-Builder: Crater/Knockback/Cluster/Status + Builtins `KnockbackAndDamage`/`StatusDoT`). Paket B: `FWormKnockbackPayload::Execute` (radialer Falloff-Schaden + Launch-Impuls + `bIsKnockedBack`) und `FWormStatusPayload::Execute` (Status im Radius) via `TActorIterator` — brauchen gültigen `Instigator` für World-Kontext. `Content/Weapons/`: `DA_Weapon_Bazooka` + 7 weitere DAs (`Rocket`, `Grenade`, `Bouncer`, `Mine`, `ClusterBomb`, `Frag`, `Flame`) headless erzeugt — Payloads im Editor nachtragen (Python `FInstancedStruct` hat keine Init-API); `AWormProjectileBase::Detonate` führt Payloads aus
+- **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, `PossessNextWorm`, Wind, ActiveScheme, Delegates, TurnStates-Array + Paket B: `RegisterWorm`/`RemoveWormFromQueue`, `HandleWormEliminated`/`HandleWormFallDamage`/`AbortActiveTurn`/`AreAllWormsEliminated`, Scheme-Verdrahtung `FallDamageMultiplier`/`GravityScale` auf Würmer). In Config verdrahtet (GlobalDefaultGameMode)
 - **WormsModSDK**: `UWormModManagerSubsystem` (scannt `Mods/*/mod.json`, mountet `.pak` via `FPakPlatformFile` + AssetManager, parst `weapons[]` + `schemes[]`, Payload-Overrides via `UWormPayloadRegistry` + `FJsonObjectConverter`), `FWormModManifest`. Build.cs: PakFile/Json/JsonUtilities/AssetRegistry/WormsCore ✓
 - **WormsBaseGame**: Content-only-Plugin (kein C++-Modul). `Content/{Maps,Schemes,VoxelMaterials,Weapons}` alle leer
 - **Mods/ExampleCommunityMod**: `mod.json` valide (Scheme `scheme.hyper_cluster`, Waffe `weapon.mega_cluster_bomb`), `ExampleMod.pak`, `TestAsset.txt`. Referenz `/WormsBaseGame/Weapons/DA_Weapon_ClusterBomb` dangling
@@ -60,7 +60,7 @@ Ziel: erster fehlerfreier UE-5.8-Headless-Build.
 ## P3 – Gameplay-Loop & Spielbarkeit
 - [ ] **Input-Mapping & Waffen-Steuerung**: `EnhancedInput`-Actions für Laufen/Springen, Ninja-Seil (Feuern/Länge anpassen/Lösen), Jetpack/Fallschirm, Waffenauswahl, Zielwinkel/Schusskraft und Feuern mit `AWormCharacter` + `UWormBallisticsComponent` (3D-Zielparabel-Vorschau) verdrahten
 - [x] **Turn-Loop mit `AWormGameMode` verbinden**: `UWormTurnStateMachine` im `AWormGameMode` instanziieren, `TurnStart`/`TurnEnd`-States ergänzt, Runden-Timer + Retreat-Timer an `UWormSchemeAsset` gekoppelt, automatischer Wechsel per `PossessNextWorm()` bei Schussabgabe/Zeitablauf. Test `Worms.Turn.GameMode.FullCycle` grün
-- [ ] **Fallschaden & Treffer-Feedback**: `PeakFallSpeed`-Tracking in `AWormCharacter` bei Landung gegen `FallDamageMultiplier` auswerten, `FWormKnockbackPayload` + `FWormStatusPayload` (z. B. Gift/Feuer) auf Würmer anwenden und Tod/Eliminierung aus der Team-Queue behandeln
+- [x] **Fallschaden & Treffer-Feedback**: `PeakFallSpeed`-Tracking + `ProcessFallDamage` (Schwelle 850 cm/s, `FallDamageMultiplier` aus Scheme) in `AWormCharacter`, `OnFallDamage` → `AWormGameMode::HandleWormFallDamage` (Zug-Abbruch), `FWormKnockbackPayload`/`FWormStatusPayload` auf Würmer anwendbar, OOB-Kill-Z (`Z < -500`) + `RemoveWormFromQueue`. Tests `Worms.Movement.FallDamage.AppliesAndEndsTurn` + `Worms.Weapons.Payloads.KnockbackAndDamage` + `StatusDoT` grün
 - [ ] **Minimal-HUD (UMG)**: Einfaches Viewport-Widget für aktive Wurm-HP, Team-Anzeige, Runden-/Retreat-Timer, Windrichtung/-stärke, gewählte Waffe und Schusskraft-Balken
 
 ## P4 – Modding-Pipeline & Polish
@@ -159,9 +159,49 @@ Alle Systeme müssen:
 | Paket | Inhalt | Status |
 |---|---|---|
 | A | ModSDK Payload-Overrides + `schemes[]` (Safe-Clamping), Turn-States `TurnStart`/`TurnEnd`, State-Machine (`TurnStart`→`PlayerControl`→`Retreat`→`PostActionResolve`→`TurnEnd`) in `AWormGameMode`, Scheme-Timer + `PossessNextWorm()`, Tests `Worms.Turn.GameMode.FullCycle` + `Worms.Mods.Manager.OverridesAndSchemes` | [x] complete |
-| B | Fallschaden (`PeakFallSpeed`), Knockback/Status auf Würmer, `IWormSimulationBlocker`, Test `Worms.Weapons.Payloads.KnockbackAndDamage` | [ ] offen |
+| B | Fallschaden (`PeakFallSpeed`), Knockback/Status auf Würmer, `IWormSimulationBlocker`, OOB-Kill-Z, Tests `Worms.Weapons.Payloads.KnockbackAndDamage` + `StatusDoT` + `Worms.Movement.FallDamage.AppliesAndEndsTurn` | [x] complete |
 | C | Enhanced Input (Bewegung, Ninja-Seil, Jetpack/Fallschirm), Ballistik-Zielparabel-Vorschau | [ ] offen |
 | D | Voxel-Material-IDs im Mesher (`SurfaceColor`, `BlastResistance`, `bAllowRopeAttach`), `WormsBaseGame`-Material-Assets | [ ] offen |
 | E | `UWormHUDWidget` (C++, Delegate-gebunden), `WBP_WormHUD`, Voicebank-Hooks | [ ] offen |
 
 Bereits vorhanden aus P2/P2.2 (Grundlage für Paket A): `UWormTurnStateAim`/`Retreat`/`PostActionResolve`, `UWormTurnStateMachine` mit `RegisterState`/`FindStateByTag`/`TickComponent`, `AWormGameMode`-Timer + `EndCurrentTurn` + `PossessNextWorm`, Mod-SDK `payloadOverrides` + `schemes[]`-Parsing, Tests `Worms.Turn.Loop.TurnStartToEnd` + `Worms.Mods.Manager.LoadsExampleMod` (12/12 grün).
+
+# Comprehensive Goal: Paket B — Physischer Schaden, Knockback, Status-Effekte & Simulation-Blocker
+
+## Zielsetzung
+Explosionen, Stürze, Statuseffekte und Wasser-/Out-of-Bounds-Eliminierungen wirken deterministisch und physisch spürbar auf `AWormCharacter`. Gleichzeitig werden getroffene bzw. fliegende Würmer sauber über `IWormSimulationBlocker` in die `PostActionResolve`-Phase der `UWormTurnStateMachine` eingebunden, sodass der nächste Zug erst startet, wenn alle Würmer wieder zur Ruhe gekommen sind.
+
+---
+
+## Technische Liefergegenstände (`WormsCore/Movement` & `WormsCore/Weapons`)
+
+1. **Fallschaden & Turn-Abbruch bei Sturz (`AWormCharacter`)**
+   - [x] `PeakFallSpeed` (cm/s) während `MOVE_Falling` tracken (reset bei Bodenkontakt / Ninja-Seil / Jetpack / Fallschirm)
+   - [x] In `Landed()` Differenz über sicherer Fallgeschwindigkeits-Schwelle berechnen, mit `ActiveScheme->FallDamageMultiplier` skalieren und über `TakeDamage()` anwenden
+   - [x] Bei erlittenem Fallschaden während des eigenen aktiven Zugs sofort ein Signal an `AWormGameMode` / `UWormTurnStateMachine` feuern, um `PlayerControl` / `Retreat` abzubrechen und in `PostActionResolve` zu wechseln
+
+2. **Knockback-Payload & Ballistischer Wurm-Flug (`FWormKnockbackPayload` & `AWormCharacter`)**
+   - [x] `FWormKnockbackPayload::Execute` so verdrahten, dass alle `AWormCharacter` im Explosionsradius (unter Berücksichtigung von Line-of-Sight / Voxel-Verdeckung oder radialem Falloff) sowohl radialen Schaden als auch einen deterministischen Launch-Impuls (`LaunchCharacter`) erhalten
+   - [x] `bIsKnockedBack` / Flug-Status auf `AWormCharacter` setzen, solange der Wurm durch Explosion/Sturz in der Luft ist oder rutscht
+
+3. **Status-Effekte (`FWormStatusPayload` & Tick/TurnEnd-Auswertung)**
+   - [x] `FWormStatusPayload` (z. B. `Poison`, `Burn`) auf `AWormCharacter` als aktive Status-Liste (`TArray<FWormActiveStatus>`) speichern (inkl. `RemainingTurns` und `DamagePerTurn`)
+   - [x] Auswertung der aktiven Status-Ticks in `UWormTurnStateTurnEnd` (DoT-Schaden anwenden, Restdauer dekrementieren, abgelaufene Effekte entfernen)
+
+4. **`IWormSimulationBlocker` auf `AWormCharacter` & Out-of-Bounds-Kill-Plane**
+   - [x] `IWormSimulationBlocker` auf `AWormCharacter` implementieren: `IsSimulationSettled()` gibt `false` zurück, solange der Wurm fällt, durch Knockback fliegt (`bIsKnockedBack`) oder stirbt/eliminiert wird
+   - [x] Out-of-Bounds / Wasser-Eliminierung: Kill-Z-Grenze (z. B. `Z < -500.0f` unterhalb `TestIsland`) in `AWormCharacter::Tick` bzw. `FellOutOfWorld` abfangen, HP auf `0` setzen, Wurm aus der Team-Queue in `AWormGameMode` entfernen und Siegbedingung prüfen
+
+5. **Headless Automation-Tests (`Worms.Weapons.Payloads.*` & `Worms.Movement.FallDamage.*`)**
+   - [x] `Worms.Weapons.Payloads.KnockbackAndDamage`: Detonation nahe `AWormCharacter` prüft HP-Reduktion, Aufwärts-/Radial-Impuls und `IsSimulationSettled() == false` während des Flugs
+   - [x] `Worms.Weapons.Payloads.StatusDoT`: Wendet `FWormStatusPayload` an, durchläuft `TurnEnd` und verifiziert periodischen Schaden + Ablauf nach `RemainingTurns`
+   - [x] `Worms.Movement.FallDamage.AppliesAndEndsTurn`: Simuliert Sturz über Schwelle und prüft Fallschaden-Berechnung + Kill-Plane-Eliminierung
+
+**Erkenntnisse (Paket B, 2026-12-07):**
+- UE 5.8 `LaunchCharacter` puffert den Impuls (Pending-Launch, Consumption erst im nächsten Movement-Tick) → No-Op in Headless-Welten ohne tickende Movement. `ApplyKnockbackExplosion` setzt deshalb `MoveComp->Velocity` direkt; `LaunchCharacter` bleibt für Mode-Wechsel + `OnLaunched` (Override-Semantik → kein Doppel-Impuls)
+- Payload-`Execute` (Knockback/Status) braucht gültigen `Instigator` für World-Kontext (`nullptr` → No-Op). Headless-Tests übergeben den Wurm selbst
+- `IsSimulationSettled_Implementation`: `bIsKnockedBack` || `bIsFalling` || `MOVE_Falling`. Test-Hook `SetFallingForTest` setzt beide Flags (`bFalling` + `bIsFalling`)
+- Fallschaden: Schwelle `SafeFallSpeed = 850` cm/s; `Damage = (Peak - Safe) * 0.05 * FallDamageMultiplier`. `OnFallDamage`-Broadcast → `HandleWormFallDamage` bricht den Zug ab
+- Status: `FWormActiveStatus` (Tag + `RemainingDuration` in Sekunden + `TickDamage`); `UWormTurnStateTurnEnd::TickState` ruft `ProcessStatusEffects()` für alle Würmer auf
+- OOB: Kill-Z `-500` in Tick + `CheckKillZForTest`-Hook → `Die()` → `OnDeath`/`OnDeathNative` → `HandleWormEliminated` → `RemoveWormFromQueue`
+- Automation: 17/17 grün (`Automation RunTests Worms`, Exit-Code 0)

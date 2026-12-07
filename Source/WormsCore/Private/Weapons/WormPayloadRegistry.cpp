@@ -36,6 +36,27 @@ void UWormPayloadRegistry::RegisterBuiltinBuilders()
 		P.Duration = 5.0f;
 		return FInstancedStruct::Make(P);
 	}));
+
+	// Paket B: Explosion mit Schaden + Knockback (Test: Worms.Weapons.Payloads.KnockbackAndDamage)
+	Builders.Add(TEXT("KnockbackAndDamage"), FWormPayloadBuilderDelegate::CreateLambda([]() -> FInstancedStruct
+	{
+		FWormKnockbackPayload P;
+		P.KnockbackForce = 1200.0f;
+		P.Damage = 40.0f;
+		P.Radius = 500.0f;
+		return FInstancedStruct::Make(P);
+	}));
+
+	// Paket B: DoT-Status (Test: Worms.Weapons.Payloads.StatusDoT)
+	Builders.Add(TEXT("StatusDoT"), FWormPayloadBuilderDelegate::CreateLambda([]() -> FInstancedStruct
+	{
+		FWormStatusPayload P;
+		P.StatusTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Status.Poison"));
+		P.Duration = 3.0f;
+		P.TickDamage = 10.0f;
+		P.Radius = 300.0f;
+		return FInstancedStruct::Make(P);
+	}));
 }
 
 bool UWormPayloadRegistry::BuildPayload(const FString& PayloadName, FInstancedStruct& OutPayload) const

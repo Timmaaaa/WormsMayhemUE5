@@ -35,6 +35,13 @@ struct WORMSCORE_API FWormKnockbackPayload : public FWormPayloadEffect
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float KnockbackForce = 800.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float Damage = 25.0f;
+
+	/** Maximum radius (cm) at which worms are affected; beyond this, no effect. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float Radius = 400.0f;
+
 	virtual void Execute(const FVector& ImpactPoint, AActor* Instigator) const override;
 };
 
@@ -62,6 +69,14 @@ struct WORMSCORE_API FWormStatusPayload : public FWormPayloadEffect
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float Duration = 5.0f;
+
+	/** Damage per TurnEnd tick while status is active (e.g. poison DoT). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float TickDamage = 5.0f;
+
+	/** Maximum radius (cm) of the status application; 0 = unlimited (global). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float Radius = 300.0f;
 
 	virtual void Execute(const FVector& ImpactPoint, AActor* Instigator) const override;
 };

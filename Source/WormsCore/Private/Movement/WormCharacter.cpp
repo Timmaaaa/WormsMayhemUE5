@@ -6,6 +6,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 AWormCharacter::AWormCharacter()
 {
@@ -29,6 +30,7 @@ AWormCharacter::AWormCharacter()
 	AimCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("AimCamera"));
 	AimCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	AimCamera->SetFieldOfView(90.0f);
+
 }
 
 void AWormCharacter::Tick(float DeltaTime)
@@ -53,16 +55,27 @@ void AWormCharacter::Tick(float DeltaTime)
 		}
 	}
 
+	// Out-of-bounds: Worm dropped below kill plane; eliminate immediately.
+	if (GetActorLocation().Z < KillZ)
+	{
+		Health = 0.0f;
+		Die(this);
+		return;
+	}
+
 	switch (MoveComp->MovementMode)
 	{
 	case MOVE_Falling:
 		if (!bFalling)
 		{
 			bFalling = true;
+			bIsFalling = true;
 			FallStartZ = GetActorLocation().Z;
 			LastFallZ = FallStartZ;
+			PeakFallSpeed = 0.0f;
 		}
 		LastFallZ = GetActorLocation().Z;
+		PeakFallSpeed = FMath::Max(PeakFallSpeed, -MoveComp->Velocity.Z);
 		break;
 
 	case MOVE_Walking:
@@ -72,6 +85,8 @@ void AWormCharacter::Tick(float DeltaTime)
 		{
 			ProcessFallDamage();
 			bFalling = false;
+			bIsFalling = false;
+			bIsKnockedBack = false;
 		}
 		break;
 
@@ -110,28 +125,136 @@ void AWormCharacter::EquipWeapon(AActor* WeaponActor)
 	}
 }
 
+bool AWormCharacter::IsSimulationSettled_Implementation() const
+{
+	if (bIsKnockedBack)
+	{
+		return false;
+	}
+
+	if (bIsFalling)
+	{
+		return false;
+	}
+
+	const UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+	if (MoveComp && MoveComp->MovementMode == MOVE_Falling)
+	{
+		return false;
+	}
+
+	return true;
+}
+
+void AWormCharacter::ApplyKnockbackExplosion(const FVector& ImpactPoint, float KnockbackForce, float Damage)
+{
+	if (Health <= 0.0f)
+	{
+		return;
+	}
+
+	const FVector ToWorm = GetActorLocation() - ImpactPoint;
+	const float DistanceSq = ToWorm.SizeSquared();
+	const float MaxRadiusSq = FMath::Square(2000.0f);
+	if (DistanceSq > MaxRadiusSq)
+	{
+		return;
+	}
+
+	// Radial falloff: full damage at contact, zero at max range.
+	const float Distance = FMath::Sqrt(DistanceSq);
+	const float Falloff = FMath::Clamp(1.0f - Distance / 2000.0f, 0.0f, 1.0f);
+	const float AppliedDamage = Damage * Falloff;
+
+	if (AppliedDamage > 0.0f)
+	{
+		ApplyDamage(AppliedDamage, this);
+	}
+
+	// Launch impulse along the radial direction; upward bias so worms fly.
+	const FVector Direction = ToWorm.GetSafeNormal();
+	const FVector UpwardBias(0.0f, 0.0f, 0.5f);
+	const FVector Impulse = (Direction + UpwardBias).GetSafeNormal() * KnockbackForce;
+
+	// Direct velocity set for immediate, tick-independent response: LaunchCharacter's pending
+	// launch is only consumed on the next movement tick and is a no-op in worlds without
+	// ticking movement (e.g. headless automation). LaunchCharacter still provides the
+	// movement-mode transition and the OnLaunched event; override semantics keep values identical.
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		MoveComp->Velocity = Impulse;
+	}
+	LaunchCharacter(Impulse, true, true);
+	bIsKnockedBack = true;
+	bFalling = false;
+	bIsFalling = true;
+	PeakFallSpeed = 0.0f;
+}
+
+void AWormCharacter::ApplyStatusEffect(const FGameplayTag& StatusTag, float Duration, float TickDamage)
+{
+	FWormActiveStatus* Existing = ActiveStatuses.FindByPredicate(
+		[&StatusTag](const FWormActiveStatus& S) { return S.StatusTag == StatusTag; });
+
+	if (Existing)
+	{
+		Existing->RemainingDuration = FMath::Max(Existing->RemainingDuration, Duration);
+		Existing->TickDamage = FMath::Max(Existing->TickDamage, TickDamage);
+		return;
+	}
+
+	FWormActiveStatus NewStatus;
+	NewStatus.StatusTag = StatusTag;
+	NewStatus.RemainingDuration = Duration;
+	NewStatus.TickDamage = TickDamage;
+	ActiveStatuses.Add(NewStatus);
+}
+
+bool AWormCharacter::HasActiveStatus(const FGameplayTag& StatusTag) const
+{
+	return ActiveStatuses.ContainsByPredicate(
+		[&StatusTag](const FWormActiveStatus& S) { return S.StatusTag == StatusTag; });
+}
+
+float AWormCharacter::GetStatusRemainingDuration(const FGameplayTag& StatusTag) const
+{
+	const FWormActiveStatus* Found = ActiveStatuses.FindByPredicate(
+		[&StatusTag](const FWormActiveStatus& S) { return S.StatusTag == StatusTag; });
+	return Found ? Found->RemainingDuration : 0.0f;
+}
+
+void AWormCharacter::ProcessStatusEffects()
+{
+	for (FWormActiveStatus& Status : ActiveStatuses)
+	{
+		if (Status.TickDamage > 0.0f)
+		{
+			ApplyDamage(Status.TickDamage, this);
+		}
+		Status.RemainingDuration -= 1.0f;
+	}
+
+	ActiveStatuses.RemoveAllSwap([](const FWormActiveStatus& S) { return S.RemainingDuration <= 0.0f; });
+}
+
 void AWormCharacter::ProcessFallDamage()
 {
-	const float FallDistance = FallStartZ - LastFallZ;
-	if (FallDistance <= 0.0f)
+	// Peak-fall-speed model: damage scales with speed above safe threshold.
+	if (PeakFallSpeed <= SafeFallSpeed)
 	{
 		return;
 	}
 
-	// Safe fall threshold: no damage below 300 units
-	constexpr float SafeFallDistance = 300.0f;
-	if (FallDistance <= SafeFallDistance)
-	{
-		return;
-	}
-
-	const float ExcessDistance = FallDistance - SafeFallDistance;
-	const float Damage = ExcessDistance * 0.1f * FallDamageMultiplier;
+	const float ExcessSpeed = PeakFallSpeed - SafeFallSpeed;
+	const float Damage = ExcessSpeed * 0.05f * FallDamageMultiplier;
 
 	if (Damage > 0.0f)
 	{
 		ApplyDamage(Damage, this);
+		OnFallDamage.Broadcast(Damage, this);
 	}
+
+	PeakFallSpeed = 0.0f;
 }
 
 void AWormCharacter::ApplyDamage(float Damage, AActor* DamageCauser)
@@ -152,6 +275,7 @@ void AWormCharacter::ApplyDamage(float Damage, AActor* DamageCauser)
 
 void AWormCharacter::Die(AActor* /*DamageCauser*/)
 {
-	OnDeath.Broadcast();
+	OnDeath.Broadcast(this);
+	OnDeathNative.Broadcast(this);
 	SetLifeSpan(3.0f);
 }

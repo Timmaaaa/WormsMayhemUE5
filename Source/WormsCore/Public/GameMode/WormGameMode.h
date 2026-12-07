@@ -49,6 +49,21 @@ public:
 	void PossessNextWorm();
 	void RegisterWorm(AWormCharacter* Worm, int32 InTeamIndex);
 
+	/** Removes an eliminated worm from the team queues. */
+	void RemoveWormFromQueue(AWormCharacter* Worm);
+
+	/** True while both team queues are empty (all worms eliminated). */
+	bool AreAllWormsEliminated() const;
+
+	/** Aborts the active player's turn immediately (e.g. fall damage during own turn). */
+	void AbortActiveTurn();
+
+	UFUNCTION()
+	void HandleWormEliminated(AWormCharacter* DeadWorm);
+
+	UFUNCTION()
+	void HandleWormFallDamage(float DamageAmount, AActor* DamageCauser);
+
 	UFUNCTION(BlueprintPure, Category = "Turn")
 	FGameplayTag GetCurrentPhaseTag() const;
 

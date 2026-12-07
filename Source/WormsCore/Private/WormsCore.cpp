@@ -18,6 +18,10 @@ public:
 		TagManager.AddNativeGameplayTag(FName("Turn.Phase.TurnStart"));
 		TagManager.AddNativeGameplayTag(FName("Turn.Phase.TurnEnd"));
 
+		// Status effects (Paket B)
+		TagManager.AddNativeGameplayTag(FName("Worms.Status.Poison"));
+		TagManager.AddNativeGameplayTag(FName("Worms.Status.Fire"));
+
 		UE_LOG(LogWormsCore, Log, TEXT("WormsCore module started."));
 	}
 

@@ -12,6 +12,7 @@
 #include "Voxel/WormIslandGenerator.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "EngineUtils.h"
 
 AWormGameMode::AWormGameMode()
@@ -107,6 +108,22 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 		{
 			Worm->TeamIndex = NextTeamIndex;
 			NextTeamIndex = (NextTeamIndex + 1) % 2;
+
+			// Scheme values onto the worm (fall damage multiplier, gravity scale)
+			if (ActiveScheme)
+			{
+				Worm->FallDamageMultiplier = ActiveScheme->FallDamageMultiplier;
+				Worm->GetCharacterMovement()->GravityScale = ActiveScheme->GravityScale;
+			}
+
+			// Wire elimination: remove from team queues + abort turn if active
+			Worm->OnDeath.AddDynamic(this, &AWormGameMode::HandleWormEliminated);
+			Worm->OnFallDamage.AddDynamic(this, &AWormGameMode::HandleWormFallDamage);
+
+			// Register in team queue (SpawnWormsAtPlayerStarts runs before SetupTeamQueues in StartPlay,
+			// but RegisterWorm here keeps the queue wiring explicit and testable in isolation)
+			RegisterWorm(Worm, Worm->TeamIndex);
+
 			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Wurf Team %d bei (%.0f, %.0f, %.0f) gespawnt"),
 				Worm->TeamIndex, SpawnLocation.X, SpawnLocation.Y, SpawnLocation.Z);
 		}
@@ -150,6 +167,72 @@ void AWormGameMode::RegisterWorm(AWormCharacter* Worm, int32 InTeamIndex)
 	else
 	{
 		Team1Queue.Add(Worm);
+	}
+}
+
+void AWormGameMode::RemoveWormFromQueue(AWormCharacter* Worm)
+{
+	if (!Worm)
+	{
+		return;
+	}
+
+	Team0Queue.RemoveAll([Worm](const TObjectPtr<AWormCharacter>& W) { return W.Get() == Worm; });
+	Team1Queue.RemoveAll([Worm](const TObjectPtr<AWormCharacter>& W) { return W.Get() == Worm; });
+
+	if (ActiveWorm.Get() == Worm)
+	{
+		ActiveWorm = nullptr;
+	}
+
+	if (AreAllWormsEliminated())
+	{
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Alle Wuermer eliminiert — Match beendet"));
+		bTurnActive = false;
+	}
+}
+
+bool AWormGameMode::AreAllWormsEliminated() const
+{
+	return Team0Queue.IsEmpty() && Team1Queue.IsEmpty();
+}
+
+void AWormGameMode::AbortActiveTurn()
+{
+	if (!bTurnActive)
+	{
+		return;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Aktiver Zug abgebrochen (Fallschaden/Eliminierung)"));
+	AdvanceToResolve();
+	AdvanceToTurnEnd();
+	PossessNextWorm();
+	StartTurnCycle();
+}
+
+void AWormGameMode::HandleWormEliminated(AWormCharacter* DeadWorm)
+{
+	if (!DeadWorm)
+	{
+		return;
+	}
+
+	const bool bWasActive = (ActiveWorm.Get() == DeadWorm);
+	RemoveWormFromQueue(DeadWorm);
+
+	if (bTurnActive && bWasActive)
+	{
+		AbortActiveTurn();
+	}
+}
+
+void AWormGameMode::HandleWormFallDamage(float DamageAmount, AActor* DamageCauser)
+{
+	AWormCharacter* HurtWorm = Cast<AWormCharacter>(DamageCauser);
+	if (HurtWorm && HurtWorm == ActiveWorm.Get())
+	{
+		AbortActiveTurn();
 	}
 }
 

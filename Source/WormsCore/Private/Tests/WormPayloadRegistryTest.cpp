@@ -19,7 +19,9 @@ bool FWormPayloadRegistryTest::RunTest(const FString& Parameters)
 		TEXT("Crater"),
 		TEXT("Knockback"),
 		TEXT("Cluster"),
-		TEXT("Status")
+		TEXT("Status"),
+		TEXT("KnockbackAndDamage"),
+		TEXT("StatusDoT")
 	};
 
 	for (const FString& PayloadName : ExpectedPayloads)
@@ -39,7 +41,7 @@ bool FWormPayloadRegistryTest::RunTest(const FString& Parameters)
 
 	// Test GetRegisteredPayloadNames
 	const TArray<FString> RegisteredNames = Registry->GetRegisteredPayloadNames();
-	TestEqual(TEXT("All 4 builtins registered"), RegisteredNames.Num(), 4);
+	TestEqual(TEXT("All 6 builtins registered"), RegisteredNames.Num(), 6);
 
 	return true;
 }

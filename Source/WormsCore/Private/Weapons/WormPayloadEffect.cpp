@@ -1,4 +1,5 @@
 #include "Weapons/WormPayloadEffect.h"
+#include "Movement/WormCharacter.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "EngineUtils.h"
 
@@ -23,9 +24,31 @@ void FWormCraterPayload::Execute(const FVector& ImpactPoint, AActor* Instigator)
 	}
 }
 
-void FWormKnockbackPayload::Execute(const FVector& ImpactPoint, AActor* /*Instigator*/) const
+void FWormKnockbackPayload::Execute(const FVector& ImpactPoint, AActor* Instigator) const
 {
-	// Apply radial knockback force
+	UWorld* World = Instigator ? Instigator->GetWorld() : nullptr;
+	if (!World)
+	{
+		return;
+	}
+
+	for (TActorIterator<AWormCharacter> It(World); It; ++It)
+	{
+		AWormCharacter* Worm = *It;
+		if (!Worm || Worm->Health <= 0.0f)
+		{
+			continue;
+		}
+
+		const float Distance = FVector::Dist(Worm->GetActorLocation(), ImpactPoint);
+		if (Distance > Radius)
+		{
+			continue;
+		}
+
+		const float Falloff = Radius > 0.0f ? FMath::Clamp(1.0f - Distance / Radius, 0.0f, 1.0f) : 1.0f;
+		Worm->ApplyKnockbackExplosion(ImpactPoint, KnockbackForce, Damage * Falloff);
+	}
 }
 
 void FWormClusterPayload::Execute(const FVector& ImpactPoint, AActor* /*Instigator*/) const
@@ -33,7 +56,27 @@ void FWormClusterPayload::Execute(const FVector& ImpactPoint, AActor* /*Instigat
 	// Spawn submunitions
 }
 
-void FWormStatusPayload::Execute(const FVector& ImpactPoint, AActor* /*Instigator*/) const
+void FWormStatusPayload::Execute(const FVector& ImpactPoint, AActor* Instigator) const
 {
-	// Apply status effect to nearby actors
+	UWorld* World = Instigator ? Instigator->GetWorld() : nullptr;
+	if (!World)
+	{
+		return;
+	}
+
+	for (TActorIterator<AWormCharacter> It(World); It; ++It)
+	{
+		AWormCharacter* Worm = *It;
+		if (!Worm || Worm->Health <= 0.0f)
+		{
+			continue;
+		}
+
+		if (Radius > 0.0f && FVector::Dist(Worm->GetActorLocation(), ImpactPoint) > Radius)
+		{
+			continue;
+		}
+
+		Worm->ApplyStatusEffect(StatusTag, Duration, TickDamage);
+	}
 }

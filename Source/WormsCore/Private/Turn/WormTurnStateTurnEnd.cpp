@@ -1,5 +1,7 @@
 #include "Turn/WormTurnStateTurnEnd.h"
 #include "Turn/WormTurnStateMachine.h"
+#include "Movement/WormCharacter.h"
+#include "EngineUtils.h"
 
 UWormTurnStateTurnEnd::UWormTurnStateTurnEnd()
 {
@@ -16,6 +18,18 @@ void UWormTurnStateTurnEnd::TickState(UWormTurnStateMachine* Machine, float Delt
 {
 	Super::TickState(Machine, DeltaTime);
 	TimeInState += DeltaTime;
+
+	// Evaluate status effects (DoT damage, duration ticks) on all worms once per turn end.
+	if (UWorld* World = Machine->GetWorld())
+	{
+		for (TActorIterator<AWormCharacter> It(World); It; ++It)
+		{
+			if (AWormCharacter* Worm = *It)
+			{
+				Worm->ProcessStatusEffects();
+			}
+		}
+	}
 }
 
 void UWormTurnStateTurnEnd::OnExitState(UWormTurnStateMachine* Machine)
