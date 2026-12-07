@@ -153,40 +153,97 @@ void AWormGameMode::RegisterWorm(AWormCharacter* Worm, int32 InTeamIndex)
 	}
 }
 
-void AWormGameMode::StartNextTurn()
+UWormTurnStateBase* AWormGameMode::FindStateByTagName(const TCHAR* TagName) const
 {
-	TurnTimeRemaining = ActiveScheme ? ActiveScheme->TurnTimeSeconds : 45.0f;
-	bTurnActive = true;
+	return TurnStateMachine ? TurnStateMachine->FindStateByTag(FGameplayTag::RequestGameplayTag(TagName)) : nullptr;
+}
 
-	if (UWormTurnStateBase* StartState = TurnStateMachine ? TurnStateMachine->FindStateByTag(FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.TurnStart"))) : nullptr)
+void AWormGameMode::StartTurnCycle()
+{
+	bShotFired = false;
+	bTurnActive = true;
+	TurnTimeRemaining = ActiveScheme ? ActiveScheme->TurnTimeSeconds : 45.0f;
+
+	if (UWormTurnStateBase* StartState = FindStateByTagName(TEXT("Worms.Turn.TurnStart")))
 	{
 		TurnStateMachine->TransitionState(StartState);
 	}
 
+	// TurnStart ist ein kurzer Uebergang: direkt in PlayerControl (Aim)
+	AdvanceToPlayerControl();
+}
+
+void AWormGameMode::StartNextTurn()
+{
+	PossessNextWorm();
+	StartTurnCycle();
+}
+
+void AWormGameMode::NotifyShotFired()
+{
+	bShotFired = true;
+	AdvanceToRetreat();
+}
+
+void AWormGameMode::ForceResolveAndEndTurn()
+{
+	AdvanceToResolve();
+	AdvanceToTurnEnd();
 	PossessNextWorm();
 }
 
 void AWormGameMode::EndCurrentTurn()
 {
+	AdvanceToResolve();
+	AdvanceToTurnEnd();
+}
+
+void AWormGameMode::AdvanceToPlayerControl()
+{
+	if (UWormTurnStateBase* AimState = FindStateByTagName(TEXT("Worms.Turn.Aim")))
+	{
+		TurnStateMachine->TransitionState(AimState);
+	}
+}
+
+void AWormGameMode::AdvanceToRetreat()
+{
+	if (UWormTurnStateBase* RetreatState = FindStateByTagName(TEXT("Worms.Turn.Retreat")))
+	{
+		TurnStateMachine->TransitionState(RetreatState);
+	}
+}
+
+void AWormGameMode::AdvanceToResolve()
+{
+	if (UWormTurnStateBase* ResolveState = FindStateByTagName(TEXT("Worms.Turn.PostActionResolve")))
+	{
+		TurnStateMachine->TransitionState(ResolveState);
+	}
+}
+
+void AWormGameMode::AdvanceToTurnEnd()
+{
 	bTurnActive = false;
 
-	if (TurnStateMachine)
+	if (UWormTurnStateBase* EndState = FindStateByTagName(TEXT("Worms.Turn.TurnEnd")))
 	{
-		if (UWormTurnStateBase* EndState = TurnStateMachine->FindStateByTag(FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.TurnEnd"))))
-		{
-			TurnStateMachine->TransitionState(EndState);
-		}
+		TurnStateMachine->TransitionState(EndState);
 	}
 
 	OnTurnEnded.Broadcast();
-	PossessNextWorm();
 }
 
 void AWormGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	if (!bTurnActive || !ActiveScheme)
+	if (TurnStateMachine)
+	{
+		TurnStateMachine->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
+	}
+
+	if (!bTurnActive)
 	{
 		return;
 	}
@@ -194,12 +251,10 @@ void AWormGameMode::Tick(float DeltaSeconds)
 	TurnTimeRemaining -= DeltaSeconds;
 	if (TurnTimeRemaining <= 0.0f)
 	{
-		EndCurrentTurn();
-	}
-
-	if (TurnStateMachine)
-	{
-		TurnStateMachine->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
+		AdvanceToResolve();
+		AdvanceToTurnEnd();
+		PossessNextWorm();
+		StartTurnCycle();
 	}
 }
 

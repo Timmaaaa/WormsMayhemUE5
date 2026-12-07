@@ -15,6 +15,8 @@ public:
 		TagManager.AddNativeGameplayTag(FName("Worms.Turn.PostActionResolve"));
 		TagManager.AddNativeGameplayTag(FName("Worms.Turn.TurnStart"));
 		TagManager.AddNativeGameplayTag(FName("Worms.Turn.TurnEnd"));
+		TagManager.AddNativeGameplayTag(FName("Turn.Phase.TurnStart"));
+		TagManager.AddNativeGameplayTag(FName("Turn.Phase.TurnEnd"));
 
 		UE_LOG(LogWormsCore, Log, TEXT("WormsCore module started."));
 	}

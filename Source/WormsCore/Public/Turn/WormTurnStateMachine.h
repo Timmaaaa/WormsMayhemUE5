@@ -25,6 +25,12 @@ public:
 
 	FGameplayTag GetCurrentPhaseTag() const;
 
+	/** Current state instance, or nullptr if no state is active. */
+	UWormTurnStateBase* GetCurrentState() const { return CurrentState; }
+
+	/** All states registered with this machine. */
+	const TArray<TObjectPtr<UWormTurnStateBase>>& GetRegisteredStates() const { return RegisteredStates; }
+
 	/** Register a state instance so it can be looked up by phase tag. */
 	void RegisterState(UWormTurnStateBase* State);
 

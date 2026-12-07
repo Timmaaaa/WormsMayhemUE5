@@ -104,14 +104,23 @@ void UWormModManagerSubsystem::ApplyPayloadOverrides(const TSharedPtr<FJsonObjec
 		const TSharedPtr<FJsonObject>* PayloadObj = nullptr;
 		if (!Value.IsValid() || !Value->TryGetObject(PayloadObj))
 		{
+			UE_LOG(LogTemp, Warning, TEXT("Payload override entry '%s' is not a JSON object — skipped"), *Pair.Key);
 			continue;
 		}
 
 		const FString PayloadName(Pair.Key);
+
+		// Validierung: Payload-Typ muss in der Registry registriert sein
+		if (!PayloadRegistry->GetRegisteredPayloadNames().Contains(PayloadName))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Unknown payload type in override: %s — skipped"), *PayloadName);
+			continue;
+		}
+
 		FInstancedStruct BuiltPayload;
 		if (!PayloadRegistry->BuildPayload(PayloadName, BuiltPayload))
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Unknown payload type in override: %s"), *PayloadName);
+			UE_LOG(LogTemp, Warning, TEXT("Payload builder failed for override: %s — skipped"), *PayloadName);
 			continue;
 		}
 
@@ -154,10 +163,17 @@ void UWormModManagerSubsystem::ParseSchemeManifest(const TSharedPtr<FJsonObject>
 	SchemeObj->TryGetNumberField(TEXT("gravityScale"), GravityScale);
 	SchemeObj->TryGetNumberField(TEXT("fallDamageMultiplier"), FallDamageMultiplier);
 
-	Scheme->TurnTimeSeconds = static_cast<float>(TurnTime);
-	Scheme->RetreatTimeSeconds = static_cast<float>(RetreatTime);
-	Scheme->GravityScale = static_cast<float>(GravityScale);
-	Scheme->FallDamageMultiplier = static_cast<float>(FallDamageMultiplier);
+	// Safe-Clamping: fehlerhafte Mods duerfen das Spiel nicht zum Absturz bringen
+	Scheme->TurnTimeSeconds = static_cast<float>(FMath::Clamp(TurnTime, 5.0, 600.0));
+	Scheme->RetreatTimeSeconds = static_cast<float>(FMath::Clamp(RetreatTime, 0.0, 120.0));
+	Scheme->GravityScale = static_cast<float>(FMath::Clamp(GravityScale, 0.1, 5.0));
+	Scheme->FallDamageMultiplier = static_cast<float>(FMath::Clamp(FallDamageMultiplier, 0.0, 10.0));
+
+	if (TurnTime < 0.0 || RetreatTime < 0.0 || GravityScale <= 0.0 || FallDamageMultiplier < 0.0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Scheme '%s' enthaelt ungültige Werte (clamped): turn=%.2f retreat=%.2f gravity=%.2f fallDmg=%.2f"),
+			*SchemeId, TurnTime, RetreatTime, GravityScale, FallDamageMultiplier);
+	}
 
 	SchemeAssets.Add(SchemeId, Scheme);
 	UE_LOG(LogTemp, Log, TEXT("Registered scheme: %s"), *SchemeId);
@@ -175,7 +191,11 @@ void UWormModManagerSubsystem::ParseWeaponManifest(const TSharedPtr<FJsonObject>
 	WeaponObj->TryGetStringField(TEXT("displayName"), DisplayName);
 	WeaponObj->TryGetStringField(TEXT("baseWeaponAsset"), BaseWeaponAsset);
 	WeaponObj->TryGetNumberField(TEXT("windInfluence"), WindInfluence);
-	WeaponObj->TryGetObjectField(TEXT("payloadOverrides"), OverrideObj);
+	// 'onDetonatePayloads' ist der kanonische Name, 'payloadOverrides' der Alias
+	if (!WeaponObj->TryGetObjectField(TEXT("onDetonatePayloads"), OverrideObj))
+	{
+		WeaponObj->TryGetObjectField(TEXT("payloadOverrides"), OverrideObj);
+	}
 
 	UE_LOG(LogTemp, Log, TEXT("Parsing weapon manifest: %s (base: %s)"), *WeaponId, *BaseWeaponAsset);
 

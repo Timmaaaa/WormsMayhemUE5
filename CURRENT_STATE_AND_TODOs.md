@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 complete (payload registry + mod loading tests grün) · P2.2: QWEN.md auf UE 5.8 · Payload-Overrides + Schemes[] in Mod-SDK · TurnStart/TurnEnd-States + GameMode-Timer · 12/12 Automation-Tests grün · Branch `main`
+2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 complete (payload registry + mod loading tests grün) · P2.2: QWEN.md auf UE 5.8 · Payload-Overrides + Schemes[] in Mod-SDK · TurnStart/TurnEnd-States + GameMode-Timer · **Paket A complete** (FullCycle + OverridesAndSchemes Tests grün) · 14/14 Automation-Tests grün · Branch `main`
 
 ## Current State
 
@@ -59,10 +59,109 @@ Ziel: erster fehlerfreier UE-5.8-Headless-Build.
 
 ## P3 – Gameplay-Loop & Spielbarkeit
 - [ ] **Input-Mapping & Waffen-Steuerung**: `EnhancedInput`-Actions für Laufen/Springen, Ninja-Seil (Feuern/Länge anpassen/Lösen), Jetpack/Fallschirm, Waffenauswahl, Zielwinkel/Schusskraft und Feuern mit `AWormCharacter` + `UWormBallisticsComponent` (3D-Zielparabel-Vorschau) verdrahten
-- [ ] **Turn-Loop mit `AWormGameMode` verbinden**: `UWormTurnStateMachine` im `AWormGameMode` instanziieren, `TurnStart`/`TurnEnd`-States ergänzen, Runden-Timer + Retreat-Timer an `UWormSchemeAsset` koppeln und automatischen Wechsel per `PossessNextWorm()` bei Schussabgabe/Zeitablauf auslösen
+- [x] **Turn-Loop mit `AWormGameMode` verbinden**: `UWormTurnStateMachine` im `AWormGameMode` instanziieren, `TurnStart`/`TurnEnd`-States ergänzt, Runden-Timer + Retreat-Timer an `UWormSchemeAsset` gekoppelt, automatischer Wechsel per `PossessNextWorm()` bei Schussabgabe/Zeitablauf. Test `Worms.Turn.GameMode.FullCycle` grün
 - [ ] **Fallschaden & Treffer-Feedback**: `PeakFallSpeed`-Tracking in `AWormCharacter` bei Landung gegen `FallDamageMultiplier` auswerten, `FWormKnockbackPayload` + `FWormStatusPayload` (z. B. Gift/Feuer) auf Würmer anwenden und Tod/Eliminierung aus der Team-Queue behandeln
 - [ ] **Minimal-HUD (UMG)**: Einfaches Viewport-Widget für aktive Wurm-HP, Team-Anzeige, Runden-/Retreat-Timer, Windrichtung/-stärke, gewählte Waffe und Schusskraft-Balken
 
 ## P4 – Modding-Pipeline & Polish
-- [ ] **Scheme- & Voicebank-Modding vervollständigen**: JSON-Loader für `UWormSchemeAsset` (`schemes[]`) und OGG/WAV-Voicebanks in `UWormModManagerSubsystem` ergänzen + mit `ExampleCommunityMod` (`scheme.hyper_cluster`) testen
+- [x] **Scheme-Modding vervollständigen**: JSON-Loader für `UWormSchemeAsset` (`schemes[]`) in `UWormModManagerSubsystem` mit Safe-Clamping + mit `ExampleCommunityMod` (`scheme.hyper_cluster`) testen. Test `Worms.Mods.Manager.OverridesAndSchemes` grün. Voicebank-Loader bleibt offen
 - [ ] **Voxel-Materialien & Optik**: Erste `UWormVoxelMaterialAsset`-Instanzen (Erde, Fels, unzerstörbarer Kern) in `WormsBaseGame/Content/VoxelMaterials/` anlegen und Vertex-Colors/Material-IDs im Chunk-Mesher auswerten
+
+---
+
+# Comprehensive Goal: P3 (Gameplay-Loop & Spielbarkeit) & P4 (Modding-Pipeline & Polish)
+
+## 1. Übergeordnete Vision & Zieldefinition
+**WormsMayhemUE5** entwickelt sich vom kompilierbaren Vertical Slice (P2) zu einer **vollständig spielbaren, deterministischen 3D-Artillerie- und Taktik-Sandbox** mit geschlossener Hot-Seat-Rundenmechanik, vollständigem Ninja-Seil-/Jetpack-/Waffen-Input, physischem Schadens-/Knockback-Feedback, minimalem Taktik-HUD sowie einer 3-stufigen Community-Modding-Pipeline (JSON-Overrides, gekochte `.pak`/`.utoc`-Pakete und Custom-Blueprint-Hooks).
+
+Alle Systeme müssen:
+1. **Deterministisch & UI-entkoppelt** in C++ (`WormsCore` / `WormsModSDK`) verankert sein (Delegates statt harter UI-Kopplung).
+2. **Modding-first** entworfen werden: Jede Waffe, jeder Spielmodus (`UWormSchemeAsset`), jedes Voxel-Material (`UWormVoxelMaterialAsset`) und jede Voicebank funktioniert identisch für `WormsBaseGame` und externe Community-Mods unter `Mods/*/`.
+3. **Automatisiert testbar** sein (Headless UE-5.8-Automation-Tests unter `Worms.*`, verifizierbar über `.\build_ue5.ps1` ohne geöffneten Editor).
+
+---
+
+## 2. Teilziel P3: Geschlossener Gameplay-Loop & Spielbarkeit
+
+### 2.1 Vollständiges Enhanced-Input- & Bewegungs-System (`WormsCore/Movement`)
+* **Ziel:** Jeder Wurm (`AWormCharacter`) lässt sich flüssig in 3rd-Person und im Aim-Modus steuern, inkl. Spezial-Fortbewegung.
+* **Technische Liefergegenstände:**
+  * `UWormInputConfig` / `EnhancedInput`-Mappings (`IMC_WormDefault`, `IMC_WormAim`, `IMC_NinjaRope`) für Laufen, Springen/Backflip, Kamera-Wechsel (RMB), Waffen-Wechsel, Zielwinkel (Pitch/Yaw), Schusskraft-Aufladung (Hold/Release) und Feuern.
+  * Anbindung der Custom Movement Modes (`CMOVE_NinjaRope`, `CMOVE_Jetpack`, `CMOVE_Parachute`) in `UWormMovementComponent::PhysCustom()` an den Input (Seil abfeuern, Seillänge anpassen `AdjustLength`, Seil lösen `DetachRope`, Jetpack-Schub mit Treibstoffverbrauch, Fallschirm-Automatik/-Toggle).
+  * Live-3D-Zielparabel-Vorschau über `UWormBallisticsComponent` (identische `1/120s`-Substep-Simulation wie der echte Projektilflug inkl. `WindVelocity` und `WindInfluence`).
+* **Akzeptanzkriterium:** Ein gespawnter Wurm kann auf `TestIsland` laufen, sich per Ninja-Seil über Krater schwingen, im Aim-Modus die exakte Flugbahn unter Windeinfluss sehen und ein Projektil mit variabler Schusskraft abfeuern.
+
+### 2.2 Geschlossener Hot-Seat-Turn-Loop (`WormsCore/Turn` & `WormsCore/GameMode`)
+* **Ziel:** Vollständige Rundensteuerung vom Rundenstart über Spielerzug, Rückzugsphase (Retreat) und Physik-Abwicklung bis zum nächsten Wurm.
+* **Technische Liefergegenstände:**
+  * Fehlende `UWormTurnStateBase`-States (`UWormTurnStateTurnStart`, `UWormTurnStateTurnEnd`) ergänzen und zusammen mit `Aim` (`PlayerControl`), `Retreat` und `PostActionResolve` in `UWormTurnStateMachine` instanziieren.
+  * `UWormTurnStateMachine` direkt in `AWormGameMode` integrieren und an `UWormSchemeAsset` (`TurnTimeSeconds`, `RetreatTimeSeconds`, `GravityScale`, `FallDamageMultiplier`) koppeln.
+  * Automatisierter Zustandsfluss:
+    1. `TurnStart`: Windvektor neu würfeln/aktualisieren, Input sperren, Kamera auf aktiven Wurm fokussieren.
+    2. `PlayerControl` (Aim): Countdown läuft; bei Schussabgabe Wechsel in `Retreat` (oder direkt `PostActionResolve`, falls Waffe keinen Retreat erlaubt); bei Zeitablauf direkt `PostActionResolve`.
+    3. `Retreat`: Kurzer Flucht-Timer (`RetreatTimeSeconds`), Waffen gesperrt, Bewegung erlaubt.
+    4. `PostActionResolve`: Blockiert solange mindestens ein `IWormSimulationBlocker::IsSimulationSettled() == false` meldet (fliegende Projektile, Cluster-Splitter, Voxel-Chunk-Rebuilds, fallende/rutschende Würmer).
+    5. `TurnEnd`: Schaden auswerten, eliminierte Würmer aus der Team-Queue entfernen, Siegbedingung prüfen (`OnMatchEnded`), sonst `PossessNextWorm()`.
+* **Akzeptanzkriterium:** Ein mehrstufiger Automation-Test (`Worms.Turn.GameMode.FullCycle`) durchläuft `TurnStart -> PlayerControl -> Retreat -> PostActionResolve -> TurnEnd -> PossessNextWorm` ohne manuelles Eingreifen.
+
+### 2.3 Physisches Schadens-, Knockback-, Status- & Fallschaden-System (`WormsCore/Weapons` & `Movement`)
+* **Ziel:** Explosionen, Stürze und Statuseffekte wirken spürbar und deterministisch auf Würmer und Terrain.
+* **Technische Liefergegenstände:**
+  * **Fallschaden:** In `AWormCharacter` die maximale Fallgeschwindigkeit (`PeakFallSpeed`) zwischen Absprung/Fallbeginn und Landung erfassen und bei Überschreiten einer Schwelle mit `ActiveScheme->FallDamageMultiplier` verrechnen; bei Schaden aktuellen Zug sofort beenden.
+  * **Payload-Ausführung auf Würmer:** `FWormKnockbackPayload` (radialer Impuls + Übergang in ragdoll-/ballistischen Flugzustand, der als `IWormSimulationBlocker` gilt, bis der Wurm wieder ruht) und `FWormStatusPayload` (z. B. Gift-DoT pro `TurnEnd`, Feuer) vollständig implementieren.
+  * **Out-of-Bounds / Wasser-Eliminierung:** Z-Kill-Plane unterhalb der Insel (`TestIsland`), die Würmer sofort eliminiert.
+* **Akzeptanzkriterium:** Ein Explosionstest (`Worms.Weapons.Payloads.KnockbackAndDamage`) bestätigt HP-Abzug, Impulsvektor und korrekte `IsSimulationSettled()`-Blockierung während des Flugs.
+
+### 2.4 Minimal-HUD & Taktik-Feedback (UMG / C++ `UserWidget`-Basis)
+* **Ziel:** Alle spielrelevanten Informationen sind im Viewport sichtbar, ohne die C++-Kernlogik an Blueprints zu binden.
+* **Technische Liefergegenstände:**
+  * C++-Basisklasse `UWormHUDWidget` (in `WormsCore` oder `WormsMayhem`), die sich beim Initialisieren ausschließlich an die Delegates von `AWormGameMode`, `UWormTurnStateMachine` (`OnTurnPhaseChanged`) und dem aktuell possessierten `AWormCharacter` bindet.
+  * Anzeige von: Team-HP-Balken, aktivem Wurm-Namen/HP, Runden-/Retreat-Countdown, Wind-Indikator (Richtung + Stärke), gewählter Waffe und Schusskraft-Balken.
+  * Leichtgewichtiges UMG-Widget-Blueprint in `WormsBaseGame/Content/UI/WBP_WormHUD` als Standard-HUD.
+
+---
+
+## 3. Teilziel P4: Modding-Pipeline & Polish
+
+### 3.1 Vollständige 3-Stufen-Community-Modding-Pipeline (`Plugins/WormsModSDK`)
+* **Ziel:** Community-Ersteller können ohne Engine-Rebuild neue Waffen-Overrides, Spielmodi (`Schemes`), Audio-Voicebanks und gekochte `.pak`-Inhalte einbinden und sicher validieren.
+* **Technische Liefergegenstände:**
+  * **JSON-Payload-Overrides (`onDetonatePayloads`):** `UWormModManagerSubsystem` parst Payload-Arrays aus `Mods/*/mod.json` mithilfe von `UWormPayloadRegistry` und überschreibt oder erweitert `UWormWeaponDefinition::OnDetonatePayloads` deterministisch nach `LoadOrder`.
+  * **Scheme-Loader (`schemes[]`):** Dynamische Instanziierung und Registrierung von `UWormSchemeAsset` aus `mod.json` (inkl. Validierung & Fallback-Clamping gegen ungültige Werte wie negative Timer oder `GravityScale <= 0`, damit fehlerhafte Mods das Spiel nie zum Absturz bringen).
+  * **Voicebank-Loader:** Einlesen lokaler OGG/WAV-Dateien aus `Mods/<ModId>/Audio/` und Registrierung unter einer `VoicebankId` für Ereignisse (`TurnStart`, `Fire`, `Hurt`, `Victory`).
+  * **Referenz-Mod `ExampleCommunityMod` vervollständigen:** `DA_Weapon_ClusterBomb` in `WormsBaseGame/Content/Weapons/` anlegen (dangling Reference auflösen) und sowohl `weapon.mega_cluster_bomb` als auch `scheme.hyper_cluster` per Automation-Test (`Worms.Mods.Manager.OverridesAndSchemes`) verifizieren.
+
+### 3.2 Voxel-Material-System & Terrain-Optik (`WormsCore/Voxel` & `WormsBaseGame`)
+* **Ziel:** Zerstörbares Terrain unterscheidet physisch und visuell zwischen Erdschichten, Fels und unzerstörbarem Kern.
+* **Technische Liefergegenstände:**
+  * `FWormChunkMesherTask` wertet `MaterialIds` pro Voxel aus, überträgt `SurfaceColor` / Material-Attribute in den `FDynamicMesh3` und berücksichtigt `BlastResistance` sowie `bAllowRopeAttach` in `ApplySphericalCrater` bzw. `UWormRopeComponent::FireRope`.
+  * Erste `UWormVoxelMaterialAsset`-Instanzen (`DA_Mat_Grass`, `DA_Mat_Dirt`, `DA_Mat_Rock`, `DA_Mat_Bedrock`) in `WormsBaseGame/Content/VoxelMaterials/` anlegen und im prozeduralen Inselgenerator (`WormsIsland::EvalIslandDensity`) schichtweise zuweisen.
+
+### 3.3 Audio-, Kamera- & Game-Feel-Polish
+* **Ziel:** Sauberes Spielgefühl bei Explosionen, Kamerawechseln und Rundenübergängen.
+* **Technische Liefergegenstände:**
+  * Sanfte Kamera-Übergänge (`CameraBoom` / `ViewTargetWithBlend`) beim Wechsel auf den nächsten Wurm (`PossessNextWorm`) und optionale Projektil-Verfolgungskamera während `PostActionResolve`.
+  * Sound-Hooks (via `BlueprintNativeEvent` / Audio-Component) für Explosionen, Projektil-Abschuss, Ninja-Seil-Haken, Wurm-Sprung und Voicebank-Ausrufe.
+
+---
+
+## 4. Ausführungsstrategie (Arbeitspakete A–E)
+1. **Paket A (ModSDK & Turn-Core):** JSON-Payload-Overrides + `schemes[]`-Loader in `UWormModManagerSubsystem` + `TurnStart`/`TurnEnd` + `UWormTurnStateMachine` in `AWormGameMode` verdrahten.
+2. **Paket B (Schaden, Knockback & Blocker):** `PeakFallSpeed`-Fallschaden, `FWormKnockbackPayload` / `FWormStatusPayload` auf `AWormCharacter`, `IWormSimulationBlocker` auf Würmern + Automation-Tests.
+3. **Paket C (Enhanced Input & Ballistik-Parabel):** Input-Actions für Bewegung, Ninja-Seil, Jetpack/Fallschirm, Aiming und `UWormBallisticsComponent`-Zielvorschau.
+4. **Paket D (Voxel-Materialien & Insel-Schichtung):** `MaterialIds` im Mesher (`SurfaceColor`, `BlastResistance`, `bAllowRopeAttach`) + `WormsBaseGame`-Material-Assets.
+5. **Paket E (Minimal-HUD & Voicebanks):** C++ `UWormHUDWidget` (Delegate-gebunden), `WBP_WormHUD` und Voicebank-Audio-Hooks.
+
+---
+
+## 5. Arbeitspaket-Status (Stand 2026-12-07)
+
+| Paket | Inhalt | Status |
+|---|---|---|
+| A | ModSDK Payload-Overrides + `schemes[]` (Safe-Clamping), Turn-States `TurnStart`/`TurnEnd`, State-Machine (`TurnStart`→`PlayerControl`→`Retreat`→`PostActionResolve`→`TurnEnd`) in `AWormGameMode`, Scheme-Timer + `PossessNextWorm()`, Tests `Worms.Turn.GameMode.FullCycle` + `Worms.Mods.Manager.OverridesAndSchemes` | [x] complete |
+| B | Fallschaden (`PeakFallSpeed`), Knockback/Status auf Würmer, `IWormSimulationBlocker`, Test `Worms.Weapons.Payloads.KnockbackAndDamage` | [ ] offen |
+| C | Enhanced Input (Bewegung, Ninja-Seil, Jetpack/Fallschirm), Ballistik-Zielparabel-Vorschau | [ ] offen |
+| D | Voxel-Material-IDs im Mesher (`SurfaceColor`, `BlastResistance`, `bAllowRopeAttach`), `WormsBaseGame`-Material-Assets | [ ] offen |
+| E | `UWormHUDWidget` (C++, Delegate-gebunden), `WBP_WormHUD`, Voicebank-Hooks | [ ] offen |
+
+Bereits vorhanden aus P2/P2.2 (Grundlage für Paket A): `UWormTurnStateAim`/`Retreat`/`PostActionResolve`, `UWormTurnStateMachine` mit `RegisterState`/`FindStateByTag`/`TickComponent`, `AWormGameMode`-Timer + `EndCurrentTurn` + `PossessNextWorm`, Mod-SDK `payloadOverrides` + `schemes[]`-Parsing, Tests `Worms.Turn.Loop.TurnStartToEnd` + `Worms.Mods.Manager.LoadsExampleMod` (12/12 grün).
