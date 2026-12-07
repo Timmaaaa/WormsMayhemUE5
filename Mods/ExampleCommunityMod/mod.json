@@ -18,12 +18,19 @@
     {
       "weaponId": "weapon.mega_cluster_bomb",
       "displayName": "Mega Cluster Bomb",
-      "baseWeaponAsset": "/WormsBaseGame/Weapons/DA_Weapon_ClusterBomb.DA_Weapon_ClusterBomb",
+      "baseWeaponAsset": "/Game/Weapons/DA_Weapon_ClusterBomb.DA_Weapon_ClusterBomb",
       "windInfluence": 0.4,
       "payloadOverrides": {
-        "craterRadius": 320.0,
-        "maxDamage": 85.0,
-        "clusterCount": 7
+        "Crater": {
+          "CraterRadius": 320.0,
+          "FalloffSharpness": 1.0
+        },
+        "Knockback": {
+          "KnockbackForce": 1200.0
+        },
+        "Cluster": {
+          "ClusterCount": 7
+        }
       }
     }
   ]

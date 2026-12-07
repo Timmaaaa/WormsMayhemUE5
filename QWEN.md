@@ -5,7 +5,7 @@
 - Only open the specific `.h`/`.cpp` files returned by the 2-hop subgraph rather than scanning entire directories.
 
 ## Engine & Struktur
-- **Engine:** Unreal Engine 5.5+ (`DefaultBuildSettings = BuildSettingsVersion.V5`, `IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_5`)
+- **Engine:** Unreal Engine 5.8 (`DefaultBuildSettings = BuildSettingsVersion.V7`, `IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8`)
 - **Module:** `WormsMayhem` (Game-Einstieg), `WormsCore` (C++ Kernlogik)
 - **Plugins:** `WormsBaseGame` (Standardinhalte), `WormsModSDK` (Community-Mod-Loader für JSON & `.pak`)
 
@@ -18,7 +18,7 @@
 
 ## Coding-Regeln
 - Schreibe Dateien immer direkt über die File-Tools auf die Festplatte (keine reinen Chat-Codeblöcke, wenn Dateierstellung gefragt ist).
-- Verwende ausschließlich gültige UE 5.5 Include-Pfade und vollständige, kompilierbare Implementierungen ohne `// TODO`-Platzhalter.
+- Verwende ausschließlich gültige UE 5.8 Include-Pfade und vollständige, kompilierbare Implementierungen ohne `// TODO`-Platzhalter.
 - Erstelle bei großen Multi-File-Aufgaben jeweils 4–6 Dateien pro Schritt, damit kein Output-Limit erreicht wird.
 
 ## Living Project State

@@ -23,6 +23,7 @@ public:
 
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void StartPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Scheme")
 	TObjectPtr<UWormSchemeAsset> ActiveScheme;
@@ -45,6 +46,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Turn")
 	AWormCharacter* GetActiveWorm() const { return ActiveWorm; }
 
+	UWormTurnStateMachine* GetTurnStateMachine() const { return TurnStateMachine; }
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turn")
 	TObjectPtr<UWormTurnStateMachine> TurnStateMachine;
@@ -52,6 +55,7 @@ protected:
 private:
 	void SetupTeamQueues();
 	void StartNextTurn();
+	void EndCurrentTurn();
 	void SpawnVoxelIsland();
 	void SpawnWormsAtPlayerStarts();
 

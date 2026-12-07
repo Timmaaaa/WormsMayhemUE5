@@ -6,9 +6,12 @@
 #include "HAL/PlatformFileManager.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "JsonObjectConverter.h"
 #include "IPlatformFilePak.h"
 #include "WormModManifest.h"
 #include "Weapons/WormWeaponDefinition.h"
+#include "Weapons/WormPayloadRegistry.h"
+#include "Turn/WormSchemeAsset.h"
 #include "UObject/SavePackage.h"
 
 void UWormModManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -16,6 +19,9 @@ void UWormModManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 
 	AssetManager = UAssetManager::GetIfInitialized();
+
+	PayloadRegistry = NewObject<UWormPayloadRegistry>(this);
+	PayloadRegistry->Initialize();
 
 	LoadMods();
 }
@@ -26,6 +32,8 @@ void UWormModManagerSubsystem::Deinitialize()
 
 	WeaponDefinitions.Empty();
 	ModWeapons.Empty();
+	SchemeAssets.Empty();
+	PayloadRegistry = nullptr;
 }
 
 void UWormModManagerSubsystem::LoadMods()
@@ -50,17 +58,124 @@ TArray<UWormWeaponDefinition*> UWormModManagerSubsystem::GetAllWeaponDefinitions
 	return Result;
 }
 
+UWormSchemeAsset* UWormModManagerSubsystem::GetScheme(const FString& SchemeId) const
+{
+	UWormSchemeAsset* const* Found = SchemeAssets.Find(SchemeId);
+	return Found ? *Found : nullptr;
+}
+
+TArray<UWormSchemeAsset*> UWormModManagerSubsystem::GetAllSchemes() const
+{
+	TArray<UWormSchemeAsset*> Result;
+	SchemeAssets.GenerateValueArray(Result);
+	return Result;
+}
+
+bool UWormModManagerSubsystem::ApplyPayloadOverride(const TSharedPtr<FJsonObject>& OverrideObj, FInstancedStruct& Payload) const
+{
+	const FWormPayloadEffect* Effect = Payload.GetPtr<FWormPayloadEffect>();
+	if (!Effect)
+	{
+		return false;
+	}
+
+	const UScriptStruct* PayloadStruct = Payload.GetScriptStruct();
+	if (!PayloadStruct)
+	{
+		return false;
+	}
+
+	FText FailReason;
+	return FJsonObjectConverter::JsonObjectToUStruct(
+		OverrideObj.ToSharedRef(), PayloadStruct, Payload.GetMutablePtr<FWormPayloadEffect>(),
+		0, 0, /*bStrictMode=*/false, &FailReason);
+}
+
+void UWormModManagerSubsystem::ApplyPayloadOverrides(const TSharedPtr<FJsonObject>& OverrideObj, UWormWeaponDefinition* Definition)
+{
+	if (!Definition || !PayloadRegistry || !OverrideObj.IsValid())
+	{
+		return;
+	}
+
+	for (const auto& Pair : OverrideObj->Values)
+	{
+		const TSharedPtr<FJsonValue>& Value = Pair.Value;
+		const TSharedPtr<FJsonObject>* PayloadObj = nullptr;
+		if (!Value.IsValid() || !Value->TryGetObject(PayloadObj))
+		{
+			continue;
+		}
+
+		const FString PayloadName(Pair.Key);
+		FInstancedStruct BuiltPayload;
+		if (!PayloadRegistry->BuildPayload(PayloadName, BuiltPayload))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Unknown payload type in override: %s"), *PayloadName);
+			continue;
+		}
+
+		if (!ApplyPayloadOverride(*PayloadObj, BuiltPayload))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Payload override produced no changes: %s"), *PayloadName);
+		}
+
+		Definition->OnDetonatePayloads.Add(BuiltPayload);
+		UE_LOG(LogTemp, Log, TEXT("Applied payload override '%s'"), *PayloadName);
+	}
+}
+
+void UWormModManagerSubsystem::ParseSchemeManifest(const TSharedPtr<FJsonObject>& SchemeObj)
+{
+	FString SchemeId;
+	FString DisplayName;
+	SchemeObj->TryGetStringField(TEXT("schemeId"), SchemeId);
+	SchemeObj->TryGetStringField(TEXT("displayName"), DisplayName);
+
+	if (SchemeId.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Scheme manifest entry without schemeId skipped"));
+		return;
+	}
+
+	UWormSchemeAsset* Scheme = NewObject<UWormSchemeAsset>(GetTransientPackage(), UWormSchemeAsset::StaticClass());
+	if (!Scheme)
+	{
+		return;
+	}
+
+
+	double TurnTime = 45.0;
+	double RetreatTime = 10.0;
+	double GravityScale = 1.0;
+	double FallDamageMultiplier = 1.0;
+	SchemeObj->TryGetNumberField(TEXT("turnTimeSeconds"), TurnTime);
+	SchemeObj->TryGetNumberField(TEXT("retreatTimeSeconds"), RetreatTime);
+	SchemeObj->TryGetNumberField(TEXT("gravityScale"), GravityScale);
+	SchemeObj->TryGetNumberField(TEXT("fallDamageMultiplier"), FallDamageMultiplier);
+
+	Scheme->TurnTimeSeconds = static_cast<float>(TurnTime);
+	Scheme->RetreatTimeSeconds = static_cast<float>(RetreatTime);
+	Scheme->GravityScale = static_cast<float>(GravityScale);
+	Scheme->FallDamageMultiplier = static_cast<float>(FallDamageMultiplier);
+
+	SchemeAssets.Add(SchemeId, Scheme);
+	UE_LOG(LogTemp, Log, TEXT("Registered scheme: %s"), *SchemeId);
+}
+
 void UWormModManagerSubsystem::ParseWeaponManifest(const TSharedPtr<FJsonObject>& WeaponObj)
 {
 	FString WeaponId;
 	FString DisplayName;
 	FString BaseWeaponAsset;
 	double WindInfluence = 1.0;
+	const TSharedPtr<FJsonObject>* OverrideObj = nullptr;
 
 	WeaponObj->TryGetStringField(TEXT("weaponId"), WeaponId);
 	WeaponObj->TryGetStringField(TEXT("displayName"), DisplayName);
 	WeaponObj->TryGetStringField(TEXT("baseWeaponAsset"), BaseWeaponAsset);
 	WeaponObj->TryGetNumberField(TEXT("windInfluence"), WindInfluence);
+	WeaponObj->TryGetObjectField(TEXT("payloadOverrides"), OverrideObj);
 
 	UE_LOG(LogTemp, Log, TEXT("Parsing weapon manifest: %s (base: %s)"), *WeaponId, *BaseWeaponAsset);
 
@@ -81,27 +196,35 @@ void UWormModManagerSubsystem::ParseWeaponManifest(const TSharedPtr<FJsonObject>
 		}
 	}
 
+	UWormWeaponDefinition* Definition = BaseDefinition;
+
 	// Create a copy or use the base definition
-	if (BaseDefinition)
+	if (Definition)
 	{
-		WeaponDefinitions.Add(WeaponId, BaseDefinition);
+		if (Definition->DisplayName.IsEmpty() && !DisplayName.IsEmpty())
+		{
+			Definition->DisplayName = FText::FromString(DisplayName);
+		}
+		WeaponDefinitions.Add(WeaponId, Definition);
 		UE_LOG(LogTemp, Log, TEXT("Registered weapon definition: %s"), *WeaponId);
 	}
 	else
 	{
 		// Create a minimal definition if base asset not available
-		UWormWeaponDefinition* NewDefinition = NewObject<UWormWeaponDefinition>(GetTransientPackage(), UWormWeaponDefinition::StaticClass());
-		if (NewDefinition)
+		Definition = NewObject<UWormWeaponDefinition>(GetTransientPackage(), UWormWeaponDefinition::StaticClass());
+		if (Definition)
 		{
-			NewDefinition->DisplayName = FText::FromString(DisplayName);
-			NewDefinition->WindInfluence = static_cast<float>(WindInfluence);
-			WeaponDefinitions.Add(WeaponId, NewDefinition);
+			Definition->DisplayName = FText::FromString(DisplayName);
+			Definition->WindInfluence = static_cast<float>(WindInfluence);
+			WeaponDefinitions.Add(WeaponId, Definition);
 			UE_LOG(LogTemp, Log, TEXT("Created stub weapon definition: %s"), *WeaponId);
 		}
 	}
 
-	// TODO: Apply payload overrides from mod manifest
-	// Parse payloadOverrides object and modify FInstancedStruct payloads
+	if (Definition && OverrideObj)
+	{
+		ApplyPayloadOverrides(*OverrideObj, Definition);
+	}
 }
 
 void UWormModManagerSubsystem::ScanAndLoadMods()
@@ -161,6 +284,20 @@ void UWormModManagerSubsystem::ScanAndLoadMods()
 					if (WeaponValue->TryGetObject(WeaponObj))
 					{
 						ParseWeaponManifest(*WeaponObj);
+					}
+				}
+			}
+
+			// Parse schemes array if present
+			const TArray<TSharedPtr<FJsonValue>>* SchemesArray;
+			if (ManifestObj->TryGetArrayField(TEXT("schemes"), SchemesArray))
+			{
+				for (const TSharedPtr<FJsonValue>& SchemeValue : *SchemesArray)
+				{
+					const TSharedPtr<FJsonObject>* SchemeObj;
+					if (SchemeValue->TryGetObject(SchemeObj))
+					{
+						ParseSchemeManifest(*SchemeObj);
 					}
 				}
 			}

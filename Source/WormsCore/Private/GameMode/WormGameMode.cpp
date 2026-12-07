@@ -1,6 +1,11 @@
 #include "GameMode/WormGameMode.h"
 #include "Turn/WormSchemeAsset.h"
 #include "Turn/WormTurnStateMachine.h"
+#include "Turn/WormTurnStateAim.h"
+#include "Turn/WormTurnStateRetreat.h"
+#include "Turn/WormTurnStatePostActionResolve.h"
+#include "Turn/WormTurnStateTurnStart.h"
+#include "Turn/WormTurnStateTurnEnd.h"
 #include "Movement/WormCharacter.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
@@ -17,6 +22,21 @@ AWormGameMode::AWormGameMode()
 void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
+
+	TurnStates.Empty();
+	TurnStates.Add(NewObject<UWormTurnStateTurnStart>(this));
+	TurnStates.Add(NewObject<UWormTurnStateAim>(this));
+	TurnStates.Add(NewObject<UWormTurnStatePostActionResolve>(this));
+	TurnStates.Add(NewObject<UWormTurnStateRetreat>(this));
+	TurnStates.Add(NewObject<UWormTurnStateTurnEnd>(this));
+
+	if (TurnStateMachine)
+	{
+		for (const TObjectPtr<UWormTurnStateBase>& State : TurnStates)
+		{
+			TurnStateMachine->RegisterState(State);
+		}
+	}
 
 	if (ActiveScheme)
 	{
@@ -137,7 +157,50 @@ void AWormGameMode::StartNextTurn()
 {
 	TurnTimeRemaining = ActiveScheme ? ActiveScheme->TurnTimeSeconds : 45.0f;
 	bTurnActive = true;
+
+	if (UWormTurnStateBase* StartState = TurnStateMachine ? TurnStateMachine->FindStateByTag(FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.TurnStart"))) : nullptr)
+	{
+		TurnStateMachine->TransitionState(StartState);
+	}
+
 	PossessNextWorm();
+}
+
+void AWormGameMode::EndCurrentTurn()
+{
+	bTurnActive = false;
+
+	if (TurnStateMachine)
+	{
+		if (UWormTurnStateBase* EndState = TurnStateMachine->FindStateByTag(FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.TurnEnd"))))
+		{
+			TurnStateMachine->TransitionState(EndState);
+		}
+	}
+
+	OnTurnEnded.Broadcast();
+	PossessNextWorm();
+}
+
+void AWormGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (!bTurnActive || !ActiveScheme)
+	{
+		return;
+	}
+
+	TurnTimeRemaining -= DeltaSeconds;
+	if (TurnTimeRemaining <= 0.0f)
+	{
+		EndCurrentTurn();
+	}
+
+	if (TurnStateMachine)
+	{
+		TurnStateMachine->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
+	}
 }
 
 void AWormGameMode::PossessNextWorm()
@@ -154,7 +217,6 @@ void AWormGameMode::PossessNextWorm()
 	{
 		CurrentWormIndex = 0;
 		CurrentTeamIndex = (CurrentTeamIndex + 1) % 2;
-		OnTurnEnded.Broadcast();
 	}
 
 	const TArray<TObjectPtr<AWormCharacter>>& UpdatedTeam =

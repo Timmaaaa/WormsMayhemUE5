@@ -25,7 +25,19 @@ public:
 
 	FGameplayTag GetCurrentPhaseTag() const;
 
+	/** Register a state instance so it can be looked up by phase tag. */
+	void RegisterState(UWormTurnStateBase* State);
+
+	/** Look up a registered state by phase tag. Returns nullptr if not registered. */
+	UWormTurnStateBase* FindStateByTag(const FGameplayTag& PhaseTag) const;
+
+	/** Called from the owning actor's tick; forwards DeltaTime to the current state. */
+	void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
 private:
 	UPROPERTY()
 	TObjectPtr<UWormTurnStateBase> CurrentState;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UWormTurnStateBase>> RegisteredStates;
 };
