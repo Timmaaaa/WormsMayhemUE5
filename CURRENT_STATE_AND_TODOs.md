@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 complete (payload registry + mod loading tests grün) · P2.2: QWEN.md auf UE 5.8 · Payload-Overrides + Schemes[] in Mod-SDK · TurnStart/TurnEnd-States + GameMode-Timer · **Paket A complete** (FullCycle + OverridesAndSchemes Tests grün) · **Paket B complete** (Fallschaden + Knockback/Status-Payloads + OOB + Simulation-Blocker, 3 neue Tests grün) · **Paket C complete** (EnhancedInput + Ballistik-Vorschau + Input-Gating, 3 neue Tests grün) · 20/20 Automation-Tests grün · Branch `main`
+2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 complete (payload registry + mod loading tests grün) · P2.2: QWEN.md auf UE 5.8 · Payload-Overrides + Schemes[] in Mod-SDK · TurnStart/TurnEnd-States + GameMode-Timer · **Paket A complete** (FullCycle + OverridesAndSchemes Tests grün) · **Paket B complete** (Fallschaden + Knockback/Status-Payloads + OOB + Simulation-Blocker, 3 neue Tests grün) · **Paket C complete** (EnhancedInput + Ballistik-Vorschau + Input-Gating, 3 neue Tests grün) · **Paket D complete** (Voxel-Materialien + Insel-Schichtung + Material-Physik, 2 neue Tests grün) · 22/22 Automation-Tests grün · Branch `main`
 
 ## Current State
 
@@ -161,7 +161,7 @@ Alle Systeme müssen:
 | A | ModSDK Payload-Overrides + `schemes[]` (Safe-Clamping), Turn-States `TurnStart`/`TurnEnd`, State-Machine (`TurnStart`→`PlayerControl`→`Retreat`→`PostActionResolve`→`TurnEnd`) in `AWormGameMode`, Scheme-Timer + `PossessNextWorm()`, Tests `Worms.Turn.GameMode.FullCycle` + `Worms.Mods.Manager.OverridesAndSchemes` | [x] complete |
 | B | Fallschaden (`PeakFallSpeed`), Knockback/Status auf Würmer, `IWormSimulationBlocker`, OOB-Kill-Z, Tests `Worms.Weapons.Payloads.KnockbackAndDamage` + `StatusDoT` + `Worms.Movement.FallDamage.AppliesAndEndsTurn` | [x] complete |
 | C | Enhanced Input (Bewegung, Ninja-Seil, Jetpack/Fallschirm), Ballistik-Zielparabel-Vorschau | [x] complete |
-| D | Voxel-Material-IDs im Mesher (`SurfaceColor`, `BlastResistance`, `bAllowRopeAttach`), `WormsBaseGame`-Material-Assets | [ ] offen |
+| D | Voxel-Material-IDs im Mesher (`SurfaceColor`, `BlastResistance`, `bAllowRopeAttach`), `WormsBaseGame`-Material-Assets | [x] complete |
 | E | `UWormHUDWidget` (C++, Delegate-gebunden), `WBP_WormHUD`, Voicebank-Hooks | [ ] offen |
 
 Bereits vorhanden aus P2/P2.2 (Grundlage für Paket A): `UWormTurnStateAim`/`Retreat`/`PostActionResolve`, `UWormTurnStateMachine` mit `RegisterState`/`FindStateByTag`/`TickComponent`, `AWormGameMode`-Timer + `EndCurrentTurn` + `PossessNextWorm`, Mod-SDK `payloadOverrides` + `schemes[]`-Parsing, Tests `Worms.Turn.Loop.TurnStartToEnd` + `Worms.Mods.Manager.LoadsExampleMod` (12/12 grün).
@@ -247,28 +247,28 @@ Zerstörbares 3D-Terrain (`AWormVoxelWorld` & `UWormVoxelChunkComponent`) unters
 ## Technische Liefergegenstände (`WormsCore/Voxel`, `WormsCore/Movement` & `WormsBaseGame`)
 
 1. **Material-Registry & Lookup in `AWormVoxelWorld` (`WormsCore/Voxel`)**
-   - [ ] Material-Tabelle (`TMap<uint8, TObjectPtr<UWormVoxelMaterialAsset>> MaterialMap`) in `AWormVoxelWorld` hinterlegen und per `GetMaterialAsset(uint8 MaterialId)` sowie `RegisterVoxelMaterial(UWormVoxelMaterialAsset* Asset)` zugreifbar machen
-   - [ ] Builtin-Fallback-Defaults für Material-IDs (`0 = Air`, `1 = Grass`, `2 = Dirt`, `3 = Rock`, `4 = Bedrock`), damit auch ohne geladene DataAssets deterministische Standardwerte (`BlastResistance`, `bAllowRopeAttach`, `SurfaceColor`) greifen
+   - [x] Material-Tabelle (`TMap<uint8, TObjectPtr<UWormVoxelMaterialAsset>> MaterialMap`) in `AWormVoxelWorld` hinterlegen und per `GetMaterialAsset(uint8 MaterialId)` sowie `RegisterVoxelMaterial(UWormVoxelMaterialAsset* Asset)` zugreifbar machen
+   - [x] Builtin-Fallback-Defaults für Material-IDs (`0 = Air`, `1 = Grass`, `2 = Dirt`, `3 = Rock`, `4 = Bedrock`), damit auch ohne geladene DataAssets deterministische Standardwerte (`BlastResistance`, `bAllowRopeAttach`, `SurfaceColor`) greifen
 
 2. **Prozedurale Insel-Schichtung (`WormsIsland::EvalIslandDensity` & `InitializeWorld`)**
-   - [ ] `WormsIsland::EvalIslandDensity` (bzw. `EvalIslandVoxel`) um Material-ID-Bestimmung erweitern:
+   - [x] `WormsIsland::EvalIslandDensity` (bzw. `EvalIslandVoxel`) um Material-ID-Bestimmung erweitern:
      - Oberste Hautschicht unterhalb der Oberfläche → `Grass` (`MaterialId = 1`)
      - Mittlere Erdschicht → `Dirt` (`MaterialId = 2`)
      - Tiefere Gesteinsschicht → `Rock` (`MaterialId = 3`)
      - Unterer Sockel / Kern unterhalb einer definierten Z-Schwelle → `Bedrock` (`MaterialId = 4`, unzerstörbar, kein Seil-Haken)
-   - [ ] `UWormVoxelChunkComponent::InitializeFromDensityFunction` befüllt neben dem `16³` SDF-DensityField auch das `MaterialIds`-Array pro Voxel
+   - [x] `UWormVoxelChunkComponent::InitializeFromDensityFunction` befüllt neben dem `16³` SDF-DensityField auch das `MaterialIds`-Array pro Voxel
 
 3. **Physische Material-Auswertung bei Kratern & Ninja-Seil (`ApplySphericalCrater` & `UWormRopeComponent`)**
-   - [ ] **Krater-Widerstand (`BlastResistance`):** In `AWormVoxelWorld::ApplySphericalCrater` den effektiven Krater-Radius bzw. SDF-Abtrag pro Voxel anhand von `BlastResistance` skalieren (`EffectiveDamage = BaseDamage / FMath::Max(BlastResistance, 0.01f)`); bei unzerstörbarem Material (`BlastResistance >= 100.0f` oder `bIndestructible`) bleibt die Voxel-Dichte unverändert
-   - [ ] **Ninja-Seil-Haftung (`bAllowRopeAttach`):** Nach einem LineTrace-Treffer in `UWormRopeComponent::FireRope` den getroffenen `UWormVoxelChunkComponent` und die Voxel-Material-ID am Einschlagpunkt abfragen; falls `bAllowRopeAttach == false` (z. B. glattes Eis/Metall/Bedrock), prallt der Haken ab (`bIsRopeAttached = false`)
+   - [x] **Krater-Widerstand (`BlastResistance`):** In `AWormVoxelWorld::ApplySphericalCrater` den effektiven Krater-Radius bzw. SDF-Abtrag pro Voxel anhand von `BlastResistance` skalieren (`EffectiveDamage = BaseDamage / FMath::Max(BlastResistance, 0.01f)`); bei unzerstörbarem Material (`BlastResistance >= 100.0f` oder `bIndestructible`) bleibt die Voxel-Dichte unverändert
+   - [x] **Ninja-Seil-Haftung (`bAllowRopeAttach`):** Nach einem LineTrace-Treffer in `UWormRopeComponent::FireRope` den getroffenen `UWormVoxelChunkComponent` und die Voxel-Material-ID am Einschlagpunkt abfragen; falls `bAllowRopeAttach == false` (z. B. glattes Eis/Metall/Bedrock), prallt der Haken ab (`bIsRopeAttached = false`)
 
 4. **Vertex-Color- & Material-Ausgabe im Chunk-Mesher (`FWormChunkMesherTask`)**
-   - [ ] `FWormChunkMesherTask` aktiviert Vertex-Colors (`EnableVertexColors()`) auf dem `FDynamicMesh3` und weist jedem Vertex anhand der umliegenden soliden Voxel-`MaterialId` die entsprechende `SurfaceColor` aus `UWormVoxelMaterialAsset` zu
-   - [ ] Standard-VertexColor-Material in `UWormVoxelChunkComponent` zuweisen, sodass die geschichtete Insel (Gras/Erde/Fels/Bedrock) sowohl im Editor als auch im Standalone-Build sichtbar ist
+   - [x] `FWormChunkMesherTask` aktiviert Vertex-Colors (`EnableVertexColors()`) auf dem `FDynamicMesh3` und weist jedem Vertex anhand der umliegenden soliden Voxel-`MaterialId` die entsprechende `SurfaceColor` aus `UWormVoxelMaterialAsset` zu
+   - [x] Standard-VertexColor-Material in `UWormVoxelChunkComponent` zuweisen, sodass die geschichtete Insel (Gras/Erde/Fels/Bedrock) sowohl im Editor als auch im Standalone-Build sichtbar ist
 
 5. **BaseGame-VoxelMaterial-Assets & Headless Automation-Tests (`Worms.Voxel.Materials.*`)**
-   - [ ] Python-Generator-Skript (`Tools/Scripts/create_voxel_materials.py`) ausführen, um `DA_Mat_Grass`, `DA_Mat_Dirt`, `DA_Mat_Rock` und `DA_Mat_Bedrock` in `Plugins/WormsBaseGame/Content/VoxelMaterials/` anzulegen
-   - [ ] `Worms.Voxel.Materials.BlastResistanceAndBedrock`: Prüft, dass ein Krater `Dirt` normal abträgt, `Rock` entsprechend `BlastResistance` reduziert und `Bedrock` komplett intakt lässt
-   - [ ] `Worms.Voxel.Materials.RopeAttachmentFilter`: Prüft, dass `UWormRopeComponent::FireRope` an `Dirt`/`Rock` haftet (`bIsRopeAttached == true`) und an Materialien mit `bAllowRopeAttach == false` abprallt
+   - [x] Python-Generator-Skript (`Tools/Scripts/create_voxel_materials.py`) ausführen, um `DA_Mat_Grass`, `DA_Mat_Dirt`, `DA_Mat_Rock` und `DA_Mat_Bedrock` in `Plugins/WormsBaseGame/Content/VoxelMaterials/` anzulegen
+   - [x] `Worms.Voxel.Materials.BlastResistanceAndBedrock`: Prüft, dass ein Krater `Dirt` normal abträgt, `Rock` entsprechend `BlastResistance` reduziert und `Bedrock` komplett intakt lässt
+   - [x] `Worms.Voxel.Materials.RopeAttachmentFilter`: Prüft, dass `UWormRopeComponent::FireRope` an `Dirt`/`Rock` haftet (`bIsRopeAttached == true`) und an Materialien mit `bAllowRopeAttach == false` abprallt
 
 ---
