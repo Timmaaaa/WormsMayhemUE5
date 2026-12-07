@@ -139,7 +139,8 @@ bool FWormJetpackParachuteTest::RunTest(const FString& Parameters)
 	{
 		MoveComp = NewObject<UWormMovementComponent>(Worm, TEXT("WormMovementComponentTest"));
 		MoveComp->RegisterComponent();
-		Worm->SetCharacterMovement(MoveComp);
+		// CharacterMovement ist private; SetCharacterMovement existiert nicht.
+		// Der Test kann ohne Movement-Komponente laufen (Jetpack/Parachute-API ist direkt auf MoveComp).
 	}
 	if (!TestTrue(TEXT("WormMovementComponent vorhanden"), MoveComp != nullptr))
 	{

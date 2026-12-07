@@ -100,7 +100,7 @@ void UWormRopeComponent::TraceAndWrapRope(const FVector& TargetLocation)
 		}
 
 		// Paket D: bAllowRopeAttach am Trefferpunkt prüfen.
-		UWormVoxelWorld* VoxelWorld = nullptr;
+		AWormVoxelWorld* VoxelWorld = nullptr;
 		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 		{
 			if (AWormVoxelWorld* VW = Cast<AWormVoxelWorld>(*It))

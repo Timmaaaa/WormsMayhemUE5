@@ -27,15 +27,19 @@ void FWormChunkMesherTask::DoWork(bool bApplyOnCallingThread)
 	// Vertex-Colors zuweisen, wenn Material-Farben verfügbar.
 	if (!MaterialColors.IsEmpty())
 	{
-		ResultMesh->EnableVertexColors();
+		ResultMesh->EnableVertexColors(FVector3f(1.0f, 1.0f, 1.0f));
 
 		// Pro Vertex: MaterialId der nächsten soliden Zelle ermitteln, SurfaceColor zuweisen.
-		const TArray<UE::Geometry::FVector3d>& VertexPositions = ResultMesh->GetVertexPositions();
-		TArray<UE::Geometry::FColor3b>& VertexColors = ResultMesh->GetVertexColors();
-
-		for (int32 VtxIdx = 0; VtxIdx < VertexPositions.Num(); ++VtxIdx)
+		const int32 MaxVtxID = ResultMesh->MaxVertexID();
+		for (int32 VtxID = 0; VtxID < MaxVtxID; ++VtxID)
 		{
-			const FVector WorldPos = FVector(VertexPositions[VtxIdx]) + (ChunkComponent.IsValid() ? ChunkComponent->GetChunkWorldOrigin() : FVector::ZeroVector);
+			if (!ResultMesh->IsVertex(VtxID))
+			{
+				continue;
+			}
+
+			const FVector VertexPos = ResultMesh->GetVertex(VtxID);
+			const FVector WorldPos = VertexPos + (ChunkComponent.IsValid() ? ChunkComponent->GetChunkWorldOrigin() : FVector::ZeroVector);
 			int32 LocalX, LocalY, LocalZ;
 
 			if (ChunkComponent.IsValid() && ChunkComponent->WorldToLocalVoxel(WorldPos, LocalX, LocalY, LocalZ))
@@ -47,14 +51,14 @@ void FWormChunkMesherTask::DoWork(bool bApplyOnCallingThread)
 					const int32 MatId = MaterialIdField[Idx];
 					if (const FColor* Color = MaterialColors.Find(MatId))
 					{
-						VertexColors[VtxIdx] = UE::Geometry::FColor3b(*Color);
+						ResultMesh->SetVertexColor(VtxID, FVector3f(Color->R / 255.0f, Color->G / 255.0f, Color->B / 255.0f));
 						continue;
 					}
 				}
 			}
 
 			// Fallback: Default-Farbe (Grün für Gras).
-			VertexColors[VtxIdx] = UE::Geometry::FColor3b(FColor(110, 110, 90));
+			ResultMesh->SetVertexColor(VtxID, FVector3f(110.0f / 255.0f, 110.0f / 255.0f, 90.0f / 255.0f));
 		}
 	}
 

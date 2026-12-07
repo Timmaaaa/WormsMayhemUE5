@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-07 · P0-D complete · 22/22 Tests grün · Branch `main`
+2026-12-07 · Build grün · Paket D Compile-Fixes (Vertex-Colors, Test) · Branch `main`
 
 ## Current State
 
