@@ -221,7 +221,6 @@ Jeder Wurm (`AWormCharacter`) wird vollständig über UE5 `EnhancedInput` steuer
    - [x] Input-Sperre an `UWormTurnStateMachine` koppeln: Bewegung & Waffen-Input nur in `PlayerControl` (Aim), in `Retreat` nur Bewegung/Flucht, in `TurnStart` / `PostActionResolve` / `TurnEnd` komplett gesperrt
 
 2. **Spezial-Fortbewegung an Input anbinden (`UWormMovementComponent` & `UWormRopeComponent`)**
-   - [ ] Pausiere um "/model qwen-think" zu beantragen
    - [ ] Ninja-Seil: Feuern in Blickrichtung (`FireRope`), Seillänge kontinuierlich verkürzen/verlängern (`AdjustLength`), Pendel-Schwingen über Move-Input und Lösen (`DetachRope` -> Rückkehr in `MOVE_Falling`)
    - [ ] Jetpack (`CMOVE_Jetpack`): Schub-Input mit konfigurierbarem Treibstoffvorrat (`JetpackFuel`, Reset pro Zug), deaktiviert sich automatisch bei `JetpackFuel <= 0` oder Bodenkontakt
    - [ ] Fallschirm (`CMOVE_Parachute`): Manueller Toggle in der Luft oder automatische Auslösung bei Überschreiten einer Fallgeschwindigkeits-Schwelle; setzt `PeakFallSpeed` für den Fallschaden zurück
@@ -235,5 +234,41 @@ Jeder Wurm (`AWormCharacter`) wird vollständig über UE5 `EnhancedInput` steuer
    - [x] `Worms.Weapons.Ballistics.PreviewMatchesFlight`: Vergleicht `PredictTrajectory()` mit der echten Projektil-Flugbahn von `AWormProjectileBase` unter Wind + Gravitation (Abweichung `< 1.0f` cm)
    - [x] `Worms.Movement.JetpackAndParachute.ModesAndFuel`: Verifiziert `CMOVE_Jetpack` Treibstoffverbrauch + Abschaltung sowie `CMOVE_Parachute` Fallgeschwindigkeits-Begrenzung & `PeakFallSpeed`-Reset
    - [x] `Worms.Turn.InputGating.RespectsTurnPhases`: Prüft, dass Waffen-Input in `Retreat` und jeglicher Input in `PostActionResolve` blockiert sind
+
+---
+
+# Comprehensive Goal: Paket D — Voxel-Materialien, Terrain-Schichtung & Physische Material-Regeln
+
+## Zielsetzung
+Zerstörbares 3D-Terrain (`AWormVoxelWorld` & `UWormVoxelChunkComponent`) unterscheidet visuell und physisch zwischen verschiedenen Voxel-Materialien (`UWormVoxelMaterialAsset`: Gras, Erde, Fels, unzerstörbarer Kern/Bedrock). Der asynchrone Chunk-Mesher überträgt Materialfarben (`SurfaceColor`) in das generierte `FDynamicMesh3`, während Explosionen (`ApplySphericalCrater`) und Ninja-Seil-Haken (`UWormRopeComponent::FireRope`) Materialeigenschaften (`BlastResistance`, `bAllowRopeAttach`, `Restitution`) deterministisch auswerten.
+
+---
+
+## Technische Liefergegenstände (`WormsCore/Voxel`, `WormsCore/Movement` & `WormsBaseGame`)
+
+1. **Material-Registry & Lookup in `AWormVoxelWorld` (`WormsCore/Voxel`)**
+   - [ ] Material-Tabelle (`TMap<uint8, TObjectPtr<UWormVoxelMaterialAsset>> MaterialMap`) in `AWormVoxelWorld` hinterlegen und per `GetMaterialAsset(uint8 MaterialId)` sowie `RegisterVoxelMaterial(UWormVoxelMaterialAsset* Asset)` zugreifbar machen
+   - [ ] Builtin-Fallback-Defaults für Material-IDs (`0 = Air`, `1 = Grass`, `2 = Dirt`, `3 = Rock`, `4 = Bedrock`), damit auch ohne geladene DataAssets deterministische Standardwerte (`BlastResistance`, `bAllowRopeAttach`, `SurfaceColor`) greifen
+
+2. **Prozedurale Insel-Schichtung (`WormsIsland::EvalIslandDensity` & `InitializeWorld`)**
+   - [ ] `WormsIsland::EvalIslandDensity` (bzw. `EvalIslandVoxel`) um Material-ID-Bestimmung erweitern:
+     - Oberste Hautschicht unterhalb der Oberfläche → `Grass` (`MaterialId = 1`)
+     - Mittlere Erdschicht → `Dirt` (`MaterialId = 2`)
+     - Tiefere Gesteinsschicht → `Rock` (`MaterialId = 3`)
+     - Unterer Sockel / Kern unterhalb einer definierten Z-Schwelle → `Bedrock` (`MaterialId = 4`, unzerstörbar, kein Seil-Haken)
+   - [ ] `UWormVoxelChunkComponent::InitializeFromDensityFunction` befüllt neben dem `16³` SDF-DensityField auch das `MaterialIds`-Array pro Voxel
+
+3. **Physische Material-Auswertung bei Kratern & Ninja-Seil (`ApplySphericalCrater` & `UWormRopeComponent`)**
+   - [ ] **Krater-Widerstand (`BlastResistance`):** In `AWormVoxelWorld::ApplySphericalCrater` den effektiven Krater-Radius bzw. SDF-Abtrag pro Voxel anhand von `BlastResistance` skalieren (`EffectiveDamage = BaseDamage / FMath::Max(BlastResistance, 0.01f)`); bei unzerstörbarem Material (`BlastResistance >= 100.0f` oder `bIndestructible`) bleibt die Voxel-Dichte unverändert
+   - [ ] **Ninja-Seil-Haftung (`bAllowRopeAttach`):** Nach einem LineTrace-Treffer in `UWormRopeComponent::FireRope` den getroffenen `UWormVoxelChunkComponent` und die Voxel-Material-ID am Einschlagpunkt abfragen; falls `bAllowRopeAttach == false` (z. B. glattes Eis/Metall/Bedrock), prallt der Haken ab (`bIsRopeAttached = false`)
+
+4. **Vertex-Color- & Material-Ausgabe im Chunk-Mesher (`FWormChunkMesherTask`)**
+   - [ ] `FWormChunkMesherTask` aktiviert Vertex-Colors (`EnableVertexColors()`) auf dem `FDynamicMesh3` und weist jedem Vertex anhand der umliegenden soliden Voxel-`MaterialId` die entsprechende `SurfaceColor` aus `UWormVoxelMaterialAsset` zu
+   - [ ] Standard-VertexColor-Material in `UWormVoxelChunkComponent` zuweisen, sodass die geschichtete Insel (Gras/Erde/Fels/Bedrock) sowohl im Editor als auch im Standalone-Build sichtbar ist
+
+5. **BaseGame-VoxelMaterial-Assets & Headless Automation-Tests (`Worms.Voxel.Materials.*`)**
+   - [ ] Python-Generator-Skript (`Tools/Scripts/create_voxel_materials.py`) ausführen, um `DA_Mat_Grass`, `DA_Mat_Dirt`, `DA_Mat_Rock` und `DA_Mat_Bedrock` in `Plugins/WormsBaseGame/Content/VoxelMaterials/` anzulegen
+   - [ ] `Worms.Voxel.Materials.BlastResistanceAndBedrock`: Prüft, dass ein Krater `Dirt` normal abträgt, `Rock` entsprechend `BlastResistance` reduziert und `Bedrock` komplett intakt lässt
+   - [ ] `Worms.Voxel.Materials.RopeAttachmentFilter`: Prüft, dass `UWormRopeComponent::FireRope` an `Dirt`/`Rock` haftet (`bIsRopeAttached == true`) und an Materialien mit `bAllowRopeAttach == false` abprallt
 
 ---
