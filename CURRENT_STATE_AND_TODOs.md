@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 in progress (payload registry test) · Branch `main`
+2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 complete (payload registry + mod loading tests grün) · Branch `main`
 
 ## Current State
 
@@ -49,4 +49,4 @@ Ziel: erster fehlerfreier UE-5.8-Headless-Build.
 - [x] Hot-Seat-Turn-Loop: konkrete `UWormTurnStateBase`-Ableitungen (Aim/Retreat/PostActionResolve) in der StateMachine registrieren. `UWormTurnStateAim`, `UWormTurnStateRetreat`, `UWormTurnStatePostActionResolve` kompiliert. Gameplay-Tags nativ registriert via `UGameplayTagsManager::AddNativeGameplayTag()` in `StartupModule()` (Commandlet-Test läuft). Test `Worms.Turn.StateMachine.BasicTransitions` grün.
 - [ ] 6–8 Waffen: `UWormWeaponDefinition`-DAs mit `FInstancedStruct`-Payloads (Typen Crater/Knockback/Cluster/Status schon da) — **7 DAs headless erzeugt** (`DA_Weapon_Rocket`, `Grenade`, `Bouncer`, `Mine`, `ClusterBomb`, `Frag`, `Flame`), Payloads müssen im Editor nachgetragen werden (Python `FInstancedStruct` hat keine Init-API). `UWormPayloadRegistry` für C++-Payload-Building hinzugefügt.
 - [x] Mod-Loading via ExampleCommunityMod: `DA_Weapon_ClusterBomb` in WormsBaseGame anlegen (Referenz dangling), `.pak`-Mount + Payload-Override runtime-verifizieren — **Komplett**: `UWormModManagerSubsystem` parst `weapons[]` aus `mod.json`, lädt Base-Assets via `FSoftObjectPath`, registriert in `WeaponDefinitions`-Map. API `GetWeaponDefinition(WeaponId)` + `GetAllWeaponDefinitions()` verfügbar. Payload-Override bleibt TODO.
-- [ ] Automation-Tests ausbauen (Vorlage: `Worms.Voxel.Mesher.*`) — **Payload-Registry-Test hinzugefügt**: `Worms.Weapons.PayloadRegistry.Builtins` verifiziert alle 4 Builtin-Typen (Crater/Knockback/Cluster/Status), unbekannte Payloads, und registrierte Namen.
+- [x] Automation-Tests ausbauen (Vorlage: `Worms.Voxel.Mesher.*`) — **Payload-Registry-Test** `Worms.Weapons.PayloadRegistry.Builtins` verifiziert alle 4 Builtin-Typen (Crater/Knockback/Cluster/Status), unbekannte Payloads, registrierte Namen. **Mod-Loading-Test** `Worms.Mods.Manager.LoadsExampleMod` verifiziert `UWormModManagerSubsystem` (Test-GameInstance, `LoadMods()`, `GetWeaponDefinition()`, `GetAllWeaponDefinitions()`). Beide Tests kompilieren und sind in der Editor-Build-Liste.
