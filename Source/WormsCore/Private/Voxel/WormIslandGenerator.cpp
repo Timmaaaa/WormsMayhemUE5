@@ -79,4 +79,44 @@ namespace WormsIsland
 		const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
 		return (WorldPos.Z - Height) / WormsVoxel::VoxelSize;
 	}
+
+	int32 EvalIslandMaterialId(const FVector& WorldPos, const FWormIslandParams& Params)
+	{
+		const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
+		const float Depth = Height - WorldPos.Z; // Abstand unter Oberfläche (>0 = unter der Oberfläche)
+
+		if (Depth < 0.0f)
+		{
+			return 0; // Luft (oberhalb der Oberfläche)
+		}
+
+		// Schichtung basierend auf Tiefe unter der Oberfläche:
+		// 0..2 Voxel: Grass (Oberfläche)
+		// 2..6 Voxel: Dirt
+		// 6..12 Voxel: Rock
+		// >12 Voxel oder Z < -300: Bedrock (unzerstörbarer Kern)
+		const float DepthInVoxels = Depth / WormsVoxel::VoxelSize;
+
+		if (WorldPos.Z < -300.0f)
+		{
+			return 4; // Bedrock-Sockel
+		}
+
+		if (DepthInVoxels < 2.0f)
+		{
+			return 1; // Grass
+		}
+		else if (DepthInVoxels < 6.0f)
+		{
+			return 2; // Dirt
+		}
+		else if (DepthInVoxels < 12.0f)
+		{
+			return 3; // Rock
+		}
+		else
+		{
+			return 4; // Bedrock (tiefer Kern)
+		}
+	}
 }

@@ -24,6 +24,40 @@ void FWormChunkMesherTask::DoWork(bool bApplyOnCallingThread)
 	ResultMesh = MakeUnique<UE::Geometry::FDynamicMesh3>();
 	BuildSurfaceNetsMesh(DensityField, VoxelSize, *ResultMesh);
 
+	// Vertex-Colors zuweisen, wenn Material-Farben verfügbar.
+	if (!MaterialColors.IsEmpty())
+	{
+		ResultMesh->EnableVertexColors();
+
+		// Pro Vertex: MaterialId der nächsten soliden Zelle ermitteln, SurfaceColor zuweisen.
+		const TArray<UE::Geometry::FVector3d>& VertexPositions = ResultMesh->GetVertexPositions();
+		TArray<UE::Geometry::FColor3b>& VertexColors = ResultMesh->GetVertexColors();
+
+		for (int32 VtxIdx = 0; VtxIdx < VertexPositions.Num(); ++VtxIdx)
+		{
+			const FVector WorldPos = FVector(VertexPositions[VtxIdx]) + (ChunkComponent.IsValid() ? ChunkComponent->GetChunkWorldOrigin() : FVector::ZeroVector);
+			int32 LocalX, LocalY, LocalZ;
+
+			if (ChunkComponent.IsValid() && ChunkComponent->WorldToLocalVoxel(WorldPos, LocalX, LocalY, LocalZ))
+			{
+				// MaterialId der Zelle abrufen.
+				const int32 Idx = (LocalZ * WormsVoxel::ChunkSize * WormsVoxel::ChunkSize) + (LocalY * WormsVoxel::ChunkSize) + LocalX;
+				if (Idx >= 0 && Idx < MaterialIdField.Num())
+				{
+					const int32 MatId = MaterialIdField[Idx];
+					if (const FColor* Color = MaterialColors.Find(MatId))
+					{
+						VertexColors[VtxIdx] = UE::Geometry::FColor3b(*Color);
+						continue;
+					}
+				}
+			}
+
+			// Fallback: Default-Farbe (Grün für Gras).
+			VertexColors[VtxIdx] = UE::Geometry::FColor3b(FColor(110, 110, 90));
+		}
+	}
+
 	if (bApplyOnCallingThread)
 	{
 		if (UWormVoxelChunkComponent* Chunk = ChunkComponent.Get())

@@ -1,8 +1,11 @@
 #include "Movement/WormRopeComponent.h"
 #include "Movement/WormMovementComponent.h"
+#include "Voxel/WormVoxelWorld.h"
+#include "Voxel/WormVoxelChunkComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "GameFramework/Character.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 
 UWormRopeComponent::UWormRopeComponent()
 {
@@ -94,6 +97,38 @@ void UWormRopeComponent::TraceAndWrapRope(const FVector& TargetLocation)
 		if (!bHit)
 		{
 			break;
+		}
+
+		// Paket D: bAllowRopeAttach am Trefferpunkt prüfen.
+		UWormVoxelWorld* VoxelWorld = nullptr;
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+		{
+			if (AWormVoxelWorld* VW = Cast<AWormVoxelWorld>(*It))
+			{
+				VoxelWorld = VW;
+				break;
+			}
+		}
+
+		if (VoxelWorld)
+		{
+			if (UWormVoxelChunkComponent* Chunk = VoxelWorld->GetChunkAtWorldPos(Hit.ImpactPoint))
+			{
+				int32 LocalX, LocalY, LocalZ;
+				if (Chunk->WorldToLocalVoxel(Hit.ImpactPoint, LocalX, LocalY, LocalZ))
+				{
+					float Density;
+					int32 MaterialId;
+					if (Chunk->GetVoxelDensity(LocalX, LocalY, LocalZ, Density, MaterialId))
+					{
+						if (!VoxelWorld->GetMaterialRopeAttach(MaterialId))
+						{
+							// Material erlaubt kein Seil-Haken (z.B. Bedrock): abprallen lassen.
+							break;
+						}
+					}
+				}
+			}
 		}
 
 		WrapPoints.Add(Hit.ImpactPoint);

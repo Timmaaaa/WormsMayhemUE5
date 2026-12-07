@@ -122,6 +122,53 @@ void AWormVoxelWorld::ProcessPendingRebuilds()
 	}
 }
 
+void AWormVoxelWorld::RegisterVoxelMaterial(UWormVoxelMaterialAsset* Asset)
+{
+	if (Asset)
+	{
+		MaterialRegistry.Add(Asset->MaterialId, Asset);
+	}
+}
+
+UWormVoxelMaterialAsset* AWormVoxelWorld::GetMaterialAsset(int32 MaterialId) const
+{
+	if (const TObjectPtr<UWormVoxelMaterialAsset>* Found = MaterialRegistry.Find(MaterialId))
+	{
+		return Found->Get();
+	}
+	return nullptr;
+}
+
+float AWormVoxelWorld::GetMaterialBlastResistance(int32 MaterialId) const
+{
+	if (const UWormVoxelMaterialAsset* Asset = GetMaterialAsset(MaterialId))
+	{
+		return Asset->BlastResistance;
+	}
+
+	// Builtin-Defaults: 0=Air(unzerstörbar), 1=Grass, 2=Dirt, 3=Rock, 4=Bedrock(unzerstörbar).
+	switch (MaterialId)
+	{
+	case 0: return 100.0f;  // Air (nicht relevant, aber sicher)
+	case 1: return 0.2f;    // Grass
+	case 2: return 0.5f;    // Dirt
+	case 3: return 0.8f;    // Rock
+	case 4: return 100.0f;  // Bedrock (unzerstörbar)
+	default: return 0.5f;   // Fallback
+	}
+}
+
+bool AWormVoxelWorld::GetMaterialRopeAttach(int32 MaterialId) const
+{
+	if (const UWormVoxelMaterialAsset* Asset = GetMaterialAsset(MaterialId))
+	{
+		return Asset->bAllowRopeAttach;
+	}
+
+	// Builtin-Defaults: alle true außer Bedrock (4).
+	return (MaterialId != 4);
+}
+
 void AWormVoxelWorld::BeginPlay()
 {
 	Super::BeginPlay();

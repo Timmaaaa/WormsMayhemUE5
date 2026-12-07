@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Voxel/WormVoxelChunkComponent.h"
+#include "Voxel/WormVoxelMaterialAsset.h"
 #include "WormVoxelWorld.generated.h"
 
 class UWormVoxelChunkComponent;
@@ -42,6 +43,18 @@ public:
 	/** Stößt Rebuild für alle dirty Chunks an. */
 	void ProcessPendingRebuilds();
 
+	/** Material-Registry: MaterialId -> Material-Asset (für BlastResistance, bAllowRopeAttach, SurfaceColor). */
+	void RegisterVoxelMaterial(UWormVoxelMaterialAsset* Asset);
+
+	/** Liefert Material-Asset für MaterialId (oder nullptr, wenn nicht registriert). */
+	UWormVoxelMaterialAsset* GetMaterialAsset(int32 MaterialId) const;
+
+	/** Liefert BlastResistance für MaterialId (Builtin-Defaults: 0=0, 1=0.2, 2=0.5, 3=0.8, 4=100). */
+	float GetMaterialBlastResistance(int32 MaterialId) const;
+
+	/** Liefert bAllowRopeAttach für MaterialId (Builtin-Defaults: alle true außer 4=Bedrock=false). */
+	bool GetMaterialRopeAttach(int32 MaterialId) const;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -49,6 +62,10 @@ private:
 	/** Spatial-Hash: Chunk-Index -> Chunk-Component. */
 	UPROPERTY(Transient)
 	TMap<FIntVector, TObjectPtr<UWormVoxelChunkComponent>> ChunkSpatialHash;
+
+	/** Material-Registry: MaterialId -> Asset. */
+	UPROPERTY(Transient)
+	TMap<int32, TObjectPtr<UWormVoxelMaterialAsset>> MaterialRegistry;
 
 	/** Chunk-Kantenlänge (16). */
 	static constexpr int32 ChunkSize = WormsVoxel::ChunkSize;

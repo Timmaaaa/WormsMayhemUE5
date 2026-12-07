@@ -63,20 +63,28 @@ void UWormVoxelChunkComponent::ApplyCrater(const FVector& WorldCenter, float Wor
 
 				if (DistSq < RadiusSq)
 				{
-					const float NormDist = FMath::Sqrt(DistSq) / WorldRadius;
-					const float CraterStrength = FMath::Exp(-NormDist * NormDist * InverseFalloff * 4.0f);
-
 					const int32 Idx = FieldIndex(X, Y, Z);
-					float& Density = DensityField[Idx];
 					const int32 MaterialId = MaterialIdField[Idx];
+					const float& Density = DensityField[Idx];
 
+					// Unzerstörbares Material (BlastResistance >= 100) nicht abtragen.
 					float Resistance = 1.0f;
 					if (const float* Res = MaterialResistanceLookup.Find(MaterialId))
 					{
 						Resistance = *Res;
 					}
 
-					Density = FMath::Min(Density + CraterStrength * Resistance, 1.0f);
+					if (Resistance >= 100.0f)
+					{
+						continue; // Bedrock oder Air: unverändert lassen
+					}
+
+					const float NormDist = FMath::Sqrt(DistSq) / WorldRadius;
+					const float CraterStrength = FMath::Exp(-NormDist * NormDist * InverseFalloff * 4.0f);
+
+					// Effektive Schadensskalierung: 1/(BlastResistance) skaliert die Kraterstärke.
+					const float EffectiveDamage = CraterStrength / FMath::Max(Resistance, 0.01f);
+					DensityField[Idx] = FMath::Min(Density + EffectiveDamage, 1.0f);
 				}
 			}
 		}
@@ -100,8 +108,33 @@ void UWormVoxelChunkComponent::TriggerAsyncRebuild()
 	bBuildInProgress = true;
 	bPendingRebuild = false;
 
+	// Material-Farben aus Registry laden (falls World verfügbar).
 	TMap<int32, FColor> MaterialColorMap;
-	// TODO: Populate MaterialColorMap from loaded UWormVoxelMaterialAsset
+	if (const AActor* Owner = GetOwner())
+	{
+		if (const AWormVoxelWorld* VoxelWorld = Cast<AWormVoxelWorld>(Owner))
+		{
+			for (int32 MatId = 0; MatId <= 4; ++MatId)
+			{
+				if (const UWormVoxelMaterialAsset* Asset = VoxelWorld->GetMaterialAsset(MatId))
+				{
+					MaterialColorMap.Add(MatId, Asset->SurfaceColor);
+				}
+				else
+				{
+					// Builtin-Defaults.
+					switch (MatId)
+					{
+					case 0: MaterialColorMap.Add(MatId, FColor(0, 0, 0)); break;       // Air
+					case 1: MaterialColorMap.Add(MatId, FColor(110, 110, 90)); break;  // Grass
+					case 2: MaterialColorMap.Add(MatId, FColor(139, 90, 43)); break;   // Dirt
+					case 3: MaterialColorMap.Add(MatId, FColor(128, 128, 128)); break; // Rock
+					case 4: MaterialColorMap.Add(MatId, FColor(64, 64, 64)); break;    // Bedrock
+					}
+				}
+			}
+		}
+	}
 
 	FWormChunkMesherTask* Task = new FWormChunkMesherTask(
 		this,
@@ -187,7 +220,7 @@ void UWormVoxelChunkComponent::InitializeFromDensityFunction(const TFunctionRef<
 				const FVector WorldPos = LocalVoxelToWorld(X, Y, Z);
 				const int32 Idx = FieldIndex(X, Y, Z);
 				DensityField[Idx] = DensityFunc(WorldPos);
-				MaterialIdField[Idx] = 1; // Default material
+				MaterialIdField[Idx] = 0; // Default: leer (wird vom Generator überschrieben)
 			}
 		}
 	}

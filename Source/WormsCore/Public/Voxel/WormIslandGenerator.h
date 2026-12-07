@@ -30,4 +30,7 @@ namespace WormsIsland
 
 	/** Geländehöhe (Z in cm) an einer gegebenen (X, Y)-Position; deterministisch. */
 	WORMSCORE_API float EvalIslandSurfaceHeight(float WorldX, float WorldY, const FWormIslandParams& Params);
+
+	/** Material-ID für eine Weltposition (0=Luft, 1=Grass, 2=Dirt, 3=Rock, 4=Bedrock). */
+	WORMSCORE_API int32 EvalIslandMaterialId(const FVector& WorldPos, const FWormIslandParams& Params);
 }
