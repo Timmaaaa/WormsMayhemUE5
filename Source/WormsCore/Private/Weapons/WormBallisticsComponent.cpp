@@ -28,16 +28,84 @@ void UWormBallisticsComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 		return;
 	}
 
-	const FVector Gravity = GetWorld()->GetGravityZ() * FVector::UpVector;
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
 
-	const FVector Wind = FVector::ZeroVector;
+	// Identische Parameter wie PredictTrajectory: gleiche Substeps, Gravitation und Wind.
+	const FVector Gravity = World->GetGravityZ() * GravityScale * FVector::UpVector;
 
 	float RemainingTime = DeltaTime;
 	while (RemainingTime > 0.0f && bInFlight)
 	{
 		const float StepTime = FMath::Min(RemainingTime, SubstepDeltaTime);
-		PerformSubstep(StepTime, Gravity, Wind);
+		PerformSubstep(StepTime, Gravity, WindVelocity);
 		RemainingTime -= StepTime;
+	}
+}
+
+void UWormBallisticsComponent::PredictTrajectory(const FVector& StartPosition, const FVector& InitialVelocity,
+	TArray<FWormTrajectoryPoint>& OutPoints, float MaxTime, float PointSpacing) const
+{
+	OutPoints.Reset();
+	// World-Kontext: Owner-Welt oder expliziter Ueberschreiber (Headless-Tests ohne Owner).
+	UWorld* World = PredictWorldOverride.IsValid() ? PredictWorldOverride.Get() : GetWorld();
+	if (!World || MaxTime <= 0.0f)
+	{
+		return;
+	}
+
+	// Identische Physik wie TickComponent/PerformSubstep: gleiche 1/120s-Substeps,
+	// gleiche Gravitation (GravityScale) und gleicher Wind-Term (Wind * WindInfluenceScale).
+	const FVector Gravity = World->GetGravityZ() * GravityScale * FVector::UpVector;
+
+	FVector Position = StartPosition;
+	FVector Velocity = InitialVelocity;
+	float Elapsed = 0.0f;
+	float TimeSinceSample = 0.0f;
+
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(GetOwner());
+
+	while (Elapsed < MaxTime)
+	{
+		// Exakt wie PerformSubstep: Acceleration = Gravity + (Wind * WindInfluenceScale)
+		const FVector Acceleration = Gravity + (WindVelocity * WindInfluenceScale);
+		Velocity += Acceleration * SubstepDeltaTime;
+		const FVector NewPosition = Position + Velocity * SubstepDeltaTime;
+		Elapsed += SubstepDeltaTime;
+		TimeSinceSample += SubstepDeltaTime;
+
+		FHitResult Hit;
+		const bool bBlockingHit = World->LineTraceSingleByChannel(
+			Hit, Position, NewPosition, ECC_Visibility, QueryParams);
+
+		if (TimeSinceSample >= PointSpacing || bBlockingHit)
+		{
+			FWormTrajectoryPoint Point;
+			if (bBlockingHit)
+			{
+				Point.Location = Hit.ImpactPoint;
+				Point.bHit = true;
+			}
+			else
+			{
+				Point.Location = NewPosition;
+			}
+			Point.Velocity = Velocity;
+			Point.Time = Elapsed;
+			OutPoints.Add(Point);
+			TimeSinceSample = 0.0f;
+		}
+
+		if (bBlockingHit)
+		{
+			break;
+		}
+
+		Position = NewPosition;
 	}
 }
 

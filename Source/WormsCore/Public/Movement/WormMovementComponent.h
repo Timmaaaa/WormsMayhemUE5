@@ -29,6 +29,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Worms|Movement")
 	bool IsParachuteActive() const { return bParachuteActive; }
 
+	UFUNCTION(BlueprintPure, Category = "Worms|Movement")
+	float GetJetpackFuel() const { return JetpackFuel; }
+
+	UFUNCTION(BlueprintPure, Category = "Worms|Movement")
+	float GetJetpackMaxFuel() const { return JetpackMaxFuel; }
+
+	/** Setzt die Parachute-Dämpfung auf den Auslöse-Zustand zurück (PeakFallSpeed-Reset). */
+	void ResetParachuteDrag() { bParachuteDeploying = true; }
+
 protected:
 	void PhysNinjaRope(float DeltaTime, int32 Iterations);
 	void PhysJetpack(float DeltaTime, int32 Iterations);
@@ -37,6 +46,9 @@ protected:
 private:
 	bool bJetpackActive = false;
 	bool bParachuteActive = false;
+
+	/** True zwischen Parachute-Aktivierung und erreichter Terminal Velocity (Deploy-Phase). */
+	bool bParachuteDeploying = false;
 
 	float JetpackThrust = 1200.0f;
 	float JetpackFuel = 100.0f;

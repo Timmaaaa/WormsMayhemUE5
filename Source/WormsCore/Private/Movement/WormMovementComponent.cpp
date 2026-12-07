@@ -33,6 +33,7 @@ void UWormMovementComponent::ActivateParachute()
 	}
 
 	bParachuteActive = true;
+	bParachuteDeploying = true;
 	SetMovementMode(MOVE_Custom, CMOVE_Parachute);
 }
 
@@ -143,8 +144,11 @@ void UWormMovementComponent::PhysParachute(float DeltaTime, int32 Iterations)
 		FVector NewVelocity = Velocity;
 		NewVelocity.Z += GetGravityZ() * StepTime;
 
+		// Terminal-Velocity-Lerp greift erst unterhalb der Grenze (sonst bremst er
+		// den freien Fall waehrend der Deploy-Phase).
 		if (NewVelocity.Z < ParachuteTerminalVelocity)
 		{
+			bParachuteDeploying = false;
 			NewVelocity.Z = FMath::Lerp(NewVelocity.Z, ParachuteTerminalVelocity, 1.0f - ParachuteDragCoefficient);
 		}
 

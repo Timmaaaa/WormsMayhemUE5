@@ -1,12 +1,22 @@
 #include "Movement/WormCharacter.h"
 #include "Movement/WormMovementComponent.h"
 #include "Movement/WormRopeComponent.h"
+#include "Movement/WormInputConfig.h"
 #include "Weapons/WormWeaponToolBase.h"
+#include "GameMode/WormGameMode.h"
+#include "Turn/WormTurnStateMachine.h"
+#include "Turn/WormTurnStateBase.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/GameModeBase.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputMappingContext.h"
+#include "InputActionValue.h"
 
 AWormCharacter::AWormCharacter()
 {
@@ -41,6 +51,15 @@ void AWormCharacter::Tick(float DeltaTime)
 	if (!MoveComp)
 	{
 		return;
+	}
+
+	// Paket C: Input-Gating an die aktuelle Turn-Phase koppeln.
+	RefreshTurnInputGating();
+
+	// Paket C: Schusskraft waehrend Aufladung hochziehen (0.1 -> 1.0).
+	if (bChargingFire)
+	{
+		CurrentChargePower = FMath::Clamp(CurrentChargePower + ChargeRate * DeltaTime, 0.1f, 1.0f);
 	}
 
 	if (CameraBoom)
@@ -99,9 +118,454 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
+	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (EnhancedInput && InputConfig)
+	{
+		if (InputConfig->MoveAction)
+		{
+			EnhancedInput->BindAction(InputConfig->MoveAction, ETriggerEvent::Triggered, this, &AWormCharacter::HandleMove);
+		}
+		if (InputConfig->LookAction)
+		{
+			EnhancedInput->BindAction(InputConfig->LookAction, ETriggerEvent::Triggered, this, &AWormCharacter::HandleLook);
+		}
+		if (InputConfig->JumpAction)
+		{
+			EnhancedInput->BindAction(InputConfig->JumpAction, ETriggerEvent::Started, this, &AWormCharacter::HandleJump);
+		}
+		if (InputConfig->AimToggleAction)
+		{
+			EnhancedInput->BindAction(InputConfig->AimToggleAction, ETriggerEvent::Started, this, &AWormCharacter::HandleAimToggle);
+		}
+		if (InputConfig->WeaponCycleAction)
+		{
+			EnhancedInput->BindAction(InputConfig->WeaponCycleAction, ETriggerEvent::Started, this, &AWormCharacter::HandleWeaponCycle);
+		}
+		if (InputConfig->ChargeFireAction)
+		{
+			EnhancedInput->BindAction(InputConfig->ChargeFireAction, ETriggerEvent::Started, this, &AWormCharacter::HandleChargeFireStarted);
+			EnhancedInput->BindAction(InputConfig->ChargeFireAction, ETriggerEvent::Completed, this, &AWormCharacter::HandleChargeFireCompleted);
+		}
+		if (InputConfig->FireRopeAction)
+		{
+			EnhancedInput->BindAction(InputConfig->FireRopeAction, ETriggerEvent::Started, this, &AWormCharacter::HandleFireRope);
+		}
+		if (InputConfig->RopeLengthAdjustAction)
+		{
+			EnhancedInput->BindAction(InputConfig->RopeLengthAdjustAction, ETriggerEvent::Triggered, this, &AWormCharacter::HandleRopeLengthAdjust);
+		}
+		if (InputConfig->DetachRopeAction)
+		{
+			EnhancedInput->BindAction(InputConfig->DetachRopeAction, ETriggerEvent::Started, this, &AWormCharacter::HandleDetachRope);
+		}
+		if (InputConfig->JetpackAction)
+		{
+			EnhancedInput->BindAction(InputConfig->JetpackAction, ETriggerEvent::Started, this, &AWormCharacter::HandleJetpack);
+		}
+		if (InputConfig->ParachuteAction)
+		{
+			EnhancedInput->BindAction(InputConfig->ParachuteAction, ETriggerEvent::Started, this, &AWormCharacter::HandleParachute);
+		}
+		return;
+	}
+
+	// Fallback ohne Enhanced Input / Konfiguration: alter Legacy-Pfad (Nur Aim-Toggle)
 	if (PlayerInputComponent)
 	{
 		PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AWormCharacter::ToggleAimMode);
+	}
+}
+
+void AWormCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+
+	// Hot-Seat: Mapping-Kontexte des neuen Controllers setzen.
+	CachedGameMode = GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr;
+	if (CachedGameMode.IsValid())
+	{
+		CachedTurnStateMachine = CachedGameMode->FindComponentByClass<UWormTurnStateMachine>();
+	}
+
+	// Waffen-Defaults: erst wenn kein Inventory konfiguriert ist.
+	if (WeaponInventory.IsEmpty() && DefaultWeaponClass && !HasActorBegunPlay())
+	{
+		AWormWeaponToolBase* SpawnedWeapon = GetWorld()->SpawnActor<AWormWeaponToolBase>(DefaultWeaponClass);
+		if (SpawnedWeapon)
+		{
+			WeaponInventory.Add(SpawnedWeapon);
+			EquipWeapon(SpawnedWeapon);
+			SelectedWeapon = SpawnedWeapon;
+			SpawnedWeapon->SetSelected(true);
+		}
+	}
+
+	ApplyInputMappingContexts(true);
+}
+
+void AWormCharacter::UnPossessed()
+{
+	Super::UnPossessed();
+
+	// Hot-Seat: Kontexte symmetrisch entfernen; Gating zuruecksetzen.
+	ApplyInputMappingContexts(false);
+	CachedGameMode.Reset();
+	CachedTurnStateMachine.Reset();
+	SetTurnInputEnabled(false, false);
+}
+
+void AWormCharacter::ApplyInputMappingContexts(bool bAttach)
+{
+	if (!InputConfig)
+	{
+		return;
+	}
+
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC || !PC->IsLocalController())
+	{
+		return;
+	}
+
+	UEnhancedInputLocalPlayerSubsystem* Subsystem =
+		ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer());
+	if (!Subsystem)
+	{
+		return;
+	}
+
+	TArray<UInputMappingContext*> CandidateContexts;
+	if (InputConfig->DefaultMappingContext)
+	{
+		CandidateContexts.Add(InputConfig->DefaultMappingContext);
+	}
+	if (InputConfig->AimMappingContext)
+	{
+		CandidateContexts.Add(InputConfig->AimMappingContext);
+	}
+	if (InputConfig->NinjaRopeMappingContext)
+	{
+		CandidateContexts.Add(InputConfig->NinjaRopeMappingContext);
+	}
+
+	if (bAttach)
+	{
+		ActiveMappingContexts.Reset();
+		for (const UInputMappingContext* Context : CandidateContexts)
+		{
+			Subsystem->AddMappingContext(Context, 0);
+			ActiveMappingContexts.Add(const_cast<UInputMappingContext*>(Context));
+		}
+		bMappingContextsAttached = true;
+	}
+	else if (bMappingContextsAttached)
+	{
+		for (const UInputMappingContext* Context : ActiveMappingContexts)
+		{
+			Subsystem->RemoveMappingContext(Context);
+		}
+		ActiveMappingContexts.Reset();
+		bMappingContextsAttached = false;
+	}
+}
+
+void AWormCharacter::SetTurnInputEnabled(bool bInFull, bool bInMovementOnly)
+{
+	bFullInputEnabled = bInFull;
+	bMovementInputEnabled = bInMovementOnly || bInFull;
+
+	if (!bFullInputEnabled && bChargingFire)
+	{
+		// Phase gewechselt waehrend Aufladung: Schuss abbruch, Kraft zuruecksetzen.
+		bChargingFire = false;
+		CurrentChargePower = 1.0f;
+	}
+}
+
+bool AWormCharacter::IsActionAllowed(bool bRequiresFullInput) const
+{
+	if (bRequiresFullInput)
+	{
+		return bFullInputEnabled;
+	}
+	return bMovementInputEnabled;
+}
+
+void AWormCharacter::HandleMove(const FInputActionValue& Value)
+{
+	if (!IsActionAllowed(false) || !Controller)
+	{
+		return;
+	}
+
+	const FVector2D AxisValue = Value.Get<FVector2D>();
+
+	// Controller-Rotation: Bewegung in Blickrichtung.
+	const FRotator Rotation = Controller->GetControlRotation();
+	const FRotator YawRotation(0.0f, Rotation.Yaw, 0.0f);
+	AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y), AxisValue.Y);
+	AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X), AxisValue.X);
+}
+
+void AWormCharacter::HandleLook(const FInputActionValue& Value)
+{
+	if (!IsActionAllowed(false) || !Controller)
+	{
+		return;
+	}
+
+	const FVector2D AxisValue = Value.Get<FVector2D>();
+	AddControllerYawInput(AxisValue.X);
+	AddControllerPitchInput(AxisValue.Y);
+}
+
+void AWormCharacter::HandleJump()
+{
+	if (!IsActionAllowed(false))
+	{
+		return;
+	}
+
+	Jump();
+}
+
+void AWormCharacter::HandleAimToggle()
+{
+	if (!IsActionAllowed(true))
+	{
+		return;
+	}
+
+	ToggleAimMode();
+}
+
+void AWormCharacter::HandleWeaponCycle()
+{
+	if (!IsActionAllowed(true))
+	{
+		return;
+	}
+
+	CycleWeapon();
+}
+
+void AWormCharacter::HandleChargeFireStarted()
+{
+	if (!IsActionAllowed(true))
+	{
+		return;
+	}
+
+	ChargeFireStarted();
+}
+
+void AWormCharacter::HandleChargeFireCompleted()
+{
+	if (!bChargingFire)
+	{
+		return;
+	}
+
+	ChargeFireCompleted();
+}
+
+void AWormCharacter::ChargeFireStarted()
+{
+	bChargingFire = true;
+	CurrentChargePower = 0.1f;
+}
+
+void AWormCharacter::ChargeFireCompleted()
+{
+	if (!bChargingFire)
+	{
+		return;
+	}
+
+	bChargingFire = false;
+
+	// Schuss abgeben: Projektil mit geladener Kraft + GameMode ueber NotifyShotFired.
+	if (SelectedWeapon)
+	{
+		const FVector FireDirection = GetActorForwardVector();
+		SelectedWeapon->Fire(GetActorLocation(), FireDirection, BaseFireForce * CurrentChargePower);
+	}
+
+	if (AWormGameMode* GameMode = Cast<AWormGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr))
+	{
+		GameMode->NotifyShotFired();
+	}
+
+	CurrentChargePower = 1.0f;
+}
+
+void AWormCharacter::RefreshTurnInputGating()
+{
+	// Cache invalidieren, wenn GameMode/StateMachine getauscht wurden (Hot-Seat).
+	if (!CachedTurnStateMachine.IsValid())
+	{
+		AGameModeBase* GameMode = GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr;
+		CachedGameMode = GameMode;
+		CachedTurnStateMachine = GameMode ? GameMode->FindComponentByClass<UWormTurnStateMachine>() : nullptr;
+	}
+
+	const UWormTurnStateMachine* Machine = CachedTurnStateMachine.Get();
+	if (!Machine)
+	{
+		// Keine State-Machine (Headless/Menu): volle Freigabe.
+		SetTurnInputEnabled(true, true);
+		return;
+	}
+
+	const FGameplayTag Phase = Machine->GetCurrentPhaseTag();
+	const bool bIsAimPhase = Phase.MatchesTag(FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.Aim")));
+	const bool bIsRetreatPhase = Phase.MatchesTag(FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.Retreat")));
+
+	if (bIsAimPhase)
+	{
+		SetTurnInputEnabled(true, true);
+	}
+	else if (bIsRetreatPhase)
+	{
+		SetTurnInputEnabled(false, true);
+	}
+	else
+	{
+		SetTurnInputEnabled(false, false);
+	}
+}
+
+void AWormCharacter::HandleFireRope()
+{
+	if (!IsActionAllowed(false))
+	{
+		return;
+	}
+
+	FireRopeForTest(GetActorLocation() + GetActorForwardVector() * 3000.0f);
+}
+
+void AWormCharacter::HandleRopeLengthAdjust(const FInputActionValue& Value)
+{
+	if (!IsActionAllowed(false) || !RopeComponent || !RopeComponent->IsRopeAttached())
+	{
+		return;
+	}
+
+	RopeComponent->AdjustLength(RopeComponent->GetRopeLength() + Value.Get<FVector2D>().Y * 100.0f);
+}
+
+void AWormCharacter::HandleDetachRope()
+{
+	if (!IsActionAllowed(false))
+	{
+		return;
+	}
+
+	DetachRopeForTest();
+}
+
+void AWormCharacter::HandleJetpack()
+{
+	if (!IsActionAllowed(false))
+	{
+		return;
+	}
+
+	ToggleJetpackForTest();
+}
+
+void AWormCharacter::HandleParachute()
+{
+	if (!IsActionAllowed(false))
+	{
+		return;
+	}
+
+	ActivateParachute();
+}
+
+void AWormCharacter::CycleWeapon()
+{
+	if (WeaponInventory.IsEmpty())
+	{
+		return;
+	}
+
+	if (SelectedWeapon)
+	{
+		SelectedWeapon->SetSelected(false);
+	}
+
+	int32 CurrentIndex = WeaponInventory.IndexOfByKey(SelectedWeapon);
+	const int32 NextIndex = (CurrentIndex == INDEX_NONE) ? 0 : (CurrentIndex + 1) % WeaponInventory.Num();
+
+	SelectedWeapon = WeaponInventory[NextIndex];
+	if (SelectedWeapon)
+	{
+		SelectedWeapon->SetSelected(true);
+		EquipWeapon(SelectedWeapon);
+	}
+}
+
+void AWormCharacter::ActivateParachute()
+{
+	if (UWormMovementComponent* MoveComp = Cast<UWormMovementComponent>(GetCharacterMovement()))
+	{
+		MoveComp->ActivateParachute();
+		MoveComp->ResetParachuteDrag();
+		// PeakFallSpeed-Reset: Fallschirm-Nutzung bricht die aktuelle Fall-Session.
+		PeakFallSpeed = 0.0f;
+	}
+}
+
+void AWormCharacter::DeactivateParachute()
+{
+	if (UWormMovementComponent* MoveComp = Cast<UWormMovementComponent>(GetCharacterMovement()))
+	{
+		MoveComp->DeactivateParachute();
+	}
+}
+
+void AWormCharacter::FireRopeForTest(const FVector& TargetLocation)
+{
+	if (RopeComponent)
+	{
+		RopeComponent->FireRope(TargetLocation);
+	}
+}
+
+void AWormCharacter::DetachRopeForTest()
+{
+	if (RopeComponent)
+	{
+		RopeComponent->DetachRope();
+	}
+}
+
+void AWormCharacter::AdjustRopeLengthForTest(float NewLength)
+{
+	if (RopeComponent)
+	{
+		RopeComponent->AdjustLength(NewLength);
+	}
+}
+
+void AWormCharacter::ToggleJetpackForTest()
+{
+	UWormMovementComponent* MoveComp = Cast<UWormMovementComponent>(GetCharacterMovement());
+	if (!MoveComp)
+	{
+		return;
+	}
+
+	if (MoveComp->IsJetpackActive())
+	{
+		MoveComp->DeactivateJetpack();
+	}
+	else
+	{
+		MoveComp->ActivateJetpack();
 	}
 }
 

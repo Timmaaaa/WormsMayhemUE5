@@ -20,6 +20,9 @@ public class WormsCore : ModuleRules
 			"DynamicMesh"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		PublicDependencyModuleNames.AddRange(new string[]
+		{
+			"EnhancedInput"
+		});
 	}
 }

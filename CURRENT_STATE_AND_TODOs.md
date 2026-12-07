@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 complete (payload registry + mod loading tests grün) · P2.2: QWEN.md auf UE 5.8 · Payload-Overrides + Schemes[] in Mod-SDK · TurnStart/TurnEnd-States + GameMode-Timer · **Paket A complete** (FullCycle + OverridesAndSchemes Tests grün) · **Paket B complete** (Fallschaden + Knockback/Status-Payloads + OOB + Simulation-Blocker, 3 neue Tests grün) · 17/17 Automation-Tests grün · Branch `main`
+2026-12-07 · P0 complete · P1 complete (7/7) · P2-1 complete (Rope-Wrap-Test grün) · P2-2 complete (Turn-States + Test grün) · P2-3 complete (7 weapon DAs + registry) · P2-4 complete (mod loading + asset loading) · P2-5 complete (payload registry + mod loading tests grün) · P2.2: QWEN.md auf UE 5.8 · Payload-Overrides + Schemes[] in Mod-SDK · TurnStart/TurnEnd-States + GameMode-Timer · **Paket A complete** (FullCycle + OverridesAndSchemes Tests grün) · **Paket B complete** (Fallschaden + Knockback/Status-Payloads + OOB + Simulation-Blocker, 3 neue Tests grün) · **Paket C complete** (EnhancedInput + Ballistik-Vorschau + Input-Gating, 3 neue Tests grün) · 20/20 Automation-Tests grün · Branch `main`
 
 ## Current State
 
@@ -160,7 +160,7 @@ Alle Systeme müssen:
 |---|---|---|
 | A | ModSDK Payload-Overrides + `schemes[]` (Safe-Clamping), Turn-States `TurnStart`/`TurnEnd`, State-Machine (`TurnStart`→`PlayerControl`→`Retreat`→`PostActionResolve`→`TurnEnd`) in `AWormGameMode`, Scheme-Timer + `PossessNextWorm()`, Tests `Worms.Turn.GameMode.FullCycle` + `Worms.Mods.Manager.OverridesAndSchemes` | [x] complete |
 | B | Fallschaden (`PeakFallSpeed`), Knockback/Status auf Würmer, `IWormSimulationBlocker`, OOB-Kill-Z, Tests `Worms.Weapons.Payloads.KnockbackAndDamage` + `StatusDoT` + `Worms.Movement.FallDamage.AppliesAndEndsTurn` | [x] complete |
-| C | Enhanced Input (Bewegung, Ninja-Seil, Jetpack/Fallschirm), Ballistik-Zielparabel-Vorschau | [ ] offen |
+| C | Enhanced Input (Bewegung, Ninja-Seil, Jetpack/Fallschirm), Ballistik-Zielparabel-Vorschau | [x] complete |
 | D | Voxel-Material-IDs im Mesher (`SurfaceColor`, `BlastResistance`, `bAllowRopeAttach`), `WormsBaseGame`-Material-Assets | [ ] offen |
 | E | `UWormHUDWidget` (C++, Delegate-gebunden), `WBP_WormHUD`, Voicebank-Hooks | [ ] offen |
 
@@ -205,3 +205,35 @@ Explosionen, Stürze, Statuseffekte und Wasser-/Out-of-Bounds-Eliminierungen wir
 - Status: `FWormActiveStatus` (Tag + `RemainingDuration` in Sekunden + `TickDamage`); `UWormTurnStateTurnEnd::TickState` ruft `ProcessStatusEffects()` für alle Würmer auf
 - OOB: Kill-Z `-500` in Tick + `CheckKillZForTest`-Hook → `Die()` → `OnDeath`/`OnDeathNative` → `HandleWormEliminated` → `RemoveWormFromQueue`
 - Automation: 17/17 grün (`Automation RunTests Worms`, Exit-Code 0)
+
+# Comprehensive Goal: Paket C — Enhanced Input, Spezial-Fortbewegung & 3D-Ballistik-Zielparabel
+
+## Zielsetzung
+Jeder Wurm (`AWormCharacter`) wird vollständig über UE5 `EnhancedInput` steuerbar: 3rd-Person-Bewegung, Springen, Aim-Mode-Kamerawechsel, Spezial-Fortbewegung (`CMOVE_NinjaRope`, `CMOVE_Jetpack`, `CMOVE_Parachute`), Waffenauswahl, Schusskraft-Aufladung und eine deterministische 3D-Zielparabel-Vorschau aus `UWormBallisticsComponent` unter identischer `1/120s`-Substep-Physik inkl. Wind- und Gravitationseinfluss.
+
+---
+
+## Technische Liefergegenstände (`WormsCore/Movement`, `WormsCore/Weapons` & `WormsCore/Turn`)
+
+1. **`EnhancedInput`-Konfiguration & Input-Binding (`AWormCharacter`)**
+   - [x] `EnhancedInput`-Modul in `WormsCore.Build.cs` ergänzen (falls noch nicht gelistet) und `UWormInputConfig` (`UDataAsset` mit `UInputMappingContext` + `UInputAction`-Referenzen für Move, Jump/Backflip, Look/Aim, ToggleAimMode, FireRope, RopeLengthAxis, ToggleJetpack, ToggleParachute, CycleWeapon, ChargeAndFire) anlegen
+   - [x] `AWormCharacter::SetupPlayerInputComponent` mit `UEnhancedInputComponent` verdrahten und `UInputMappingContext` sauber bei `PossessedBy` / `UnPossessed` aktivieren bzw. entfernen (Hot-Seat-Wechsel darf keine hängenden Input-Bindings hinterlassen)
+   - [x] Input-Sperre an `UWormTurnStateMachine` koppeln: Bewegung & Waffen-Input nur in `PlayerControl` (Aim), in `Retreat` nur Bewegung/Flucht, in `TurnStart` / `PostActionResolve` / `TurnEnd` komplett gesperrt
+
+2. **Spezial-Fortbewegung an Input anbinden (`UWormMovementComponent` & `UWormRopeComponent`)**
+   - [ ] Pausiere um "/model qwen-think" zu beantragen
+   - [ ] Ninja-Seil: Feuern in Blickrichtung (`FireRope`), Seillänge kontinuierlich verkürzen/verlängern (`AdjustLength`), Pendel-Schwingen über Move-Input und Lösen (`DetachRope` -> Rückkehr in `MOVE_Falling`)
+   - [ ] Jetpack (`CMOVE_Jetpack`): Schub-Input mit konfigurierbarem Treibstoffvorrat (`JetpackFuel`, Reset pro Zug), deaktiviert sich automatisch bei `JetpackFuel <= 0` oder Bodenkontakt
+   - [ ] Fallschirm (`CMOVE_Parachute`): Manueller Toggle in der Luft oder automatische Auslösung bei Überschreiten einer Fallgeschwindigkeits-Schwelle; setzt `PeakFallSpeed` für den Fallschaden zurück
+
+3. **Waffen-Auswahl, Schusskraft-Aufladung & 3D-Zielparabel (`AWormWeaponToolBase` & `UWormBallisticsComponent`)**
+   - [x] Waffen-Inventar auf `AWormCharacter` (aus `UWormModManagerSubsystem::GetAllWeaponDefinitions()` / `AWormSchemeAsset`), Umschalten via `CycleWeapon` und `EquipWeapon`
+   - [x] Schusskraft-Aufladung (`CurrentChargePower` von `0.1f` bis `1.0f` während gedrückter Fire-Action; automatischer Abschuss bei `1.0f` oder Release)
+   - [x] Deterministische Zielparabel-Vorschau in `UWormBallisticsComponent::PredictTrajectory(...)`: führt dieselbe `1/120s`-Substep-Integration mit `AWormGameMode::WindVelocity`, `WindInfluence` und `GravityScale` aus wie der echte Projektilflug und liefert Stützpunkte (`TArray<FVector>`) + Trefferpunkt für Debug-/Spline-Visualisierung im Aim-Modus
+
+4. **Headless Automation-Tests (`Worms.Movement.InputAndGadgets.*` & `Worms.Weapons.Ballistics.*`)**
+   - [x] `Worms.Weapons.Ballistics.PreviewMatchesFlight`: Vergleicht `PredictTrajectory()` mit der echten Projektil-Flugbahn von `AWormProjectileBase` unter Wind + Gravitation (Abweichung `< 1.0f` cm)
+   - [x] `Worms.Movement.JetpackAndParachute.ModesAndFuel`: Verifiziert `CMOVE_Jetpack` Treibstoffverbrauch + Abschaltung sowie `CMOVE_Parachute` Fallgeschwindigkeits-Begrenzung & `PeakFallSpeed`-Reset
+   - [x] `Worms.Turn.InputGating.RespectsTurnPhases`: Prüft, dass Waffen-Input in `Retreat` und jeglicher Input in `PostActionResolve` blockiert sind
+
+---

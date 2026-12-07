@@ -3,12 +3,18 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "GameplayTagContainer.h"
+#include "Templates/SubclassOf.h"
+#include "InputActionValue.h"
 #include "Turn/IWormSimulationBlocker.h"
 #include "WormCharacter.generated.h"
 
 class UWormMovementComponent;
 class UWormRopeComponent;
+class UWormTurnStateMachine;
 class UWormWeaponToolBase;
+class UWormInputConfig;
+class UInputAction;
+class UInputMappingContext;
 class USpringArmComponent;
 class UCameraComponent;
 
@@ -63,7 +69,33 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Worms|Health")
 	float FallDamageMultiplier = 1.0f;
 
-	UPROPERTY(BlueprintAssignable, Category = "Worms|Health")
+	// --- Paket C: Input, Waffen-Cycling, Schusskraft, Gadgets ---
+
+	/** Input-Konfiguration (Mapping-Kontexte + Actions); wird in PossessedBy verdrahtet. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Worms|Input")
+	TObjectPtr<UWormInputConfig> InputConfig;
+
+	/** Waffen-Cycling: geladene Waffen-Reihenfolge (aktuelle Waffe an Index 0). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Worms|Weapons")
+	TArray<TObjectPtr<AWormWeaponToolBase>> WeaponInventory;
+
+	/** Standard-Waffe, die in PossessedBy geladen wird, wenn keine Inventory-Konfiguration vorliegt. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Worms|Weapons")
+	TSubclassOf<AWormWeaponToolBase> DefaultWeaponClass;
+
+	/** Aktuelle Schusskraft (0.1..1.0); laedt sich waehrend ChargeFireAction. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Worms|Weapons")
+	float CurrentChargePower = 1.0f;
+
+	/** Schusskraft pro Sekunde Halten (0.1 -> 1.0 in 1/ChargeRate Sekunden). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Worms|Weapons")
+	float ChargeRate = 0.75f;
+
+	/** Basis-Trefferkraft 100%-Schuss (Skalierung: CurrentChargePower). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Worms|Weapons")
+	float BaseFireForce = 3000.0f;
+
+	UPROPERTY(BlueprintAssignable, Category = "Worms|Weapons")
 	FOnDamageTaken OnDamageTaken;
 
 	UPROPERTY(BlueprintAssignable, Category = "Worms|Health")
@@ -105,11 +137,50 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Worms|Status")
 	float GetStatusRemainingDuration(const FGameplayTag& StatusTag) const;
 
+	// --- Paket C: Input-Gating, Waffen-Cycling, Schusskraft, Gadgets ---
+
+	/**
+	 * Kopelt die Input-Freigabe an die aktuelle Phase der Turn-State-Machine:
+	 * PlayerControl (Worms.Turn.Aim) = voll, Retreat = nur Bewegung/Gadgets,
+	 * alle anderen Phasen = gesperrt.
+	 */
+	void SetTurnInputEnabled(bool bInFull, bool bInMovementOnly);
+
+	UFUNCTION(BlueprintPure, Category = "Worms|Input")
+	bool CanUseFullInput() const { return bFullInputEnabled; }
+
+	UFUNCTION(BlueprintPure, Category = "Worms|Input")
+	bool CanUseMovementInput() const { return bMovementInputEnabled; }
+
+	/** Setzt die Input-Freigabe direkt (Headless-Tests, ohne Turn-State-Machine). */
+	void SetInputEnabledForTest(bool bInFull, bool bInMovementOnly) { SetTurnInputEnabled(bInFull, bInMovementOnly); }
+
+	/** Cycle zur naechsten Waffe im WeaponInventory; ruestet sie aus. */
+	UFUNCTION(BlueprintCallable, Category = "Worms|Weapons")
+	void CycleWeapon();
+
+	/** Aktuelle Waffe aus dem Inventory (Index 0 nach Cycling) oder nullptr. */
+	UFUNCTION(BlueprintPure, Category = "Worms|Weapons")
+	AWormWeaponToolBase* GetSelectedWeapon() const { return SelectedWeapon; }
+
+	/** Lade-State der Schusskraft-Action; in Tick auf CurrentChargePower anwenden. */
+	void ChargeFireStarted();
+	void ChargeFireCompleted();
+
+	/** CurrentChargePower direkt setzen (Headless-Tests); clamp auf 0.1..1.0. */
+	void SetChargePowerForTest(float Power) { CurrentChargePower = FMath::Clamp(Power, 0.1f, 1.0f); }
+
+	/** Startet den Fallschirm (PeakFallSpeed-Reset); nur wahlender Treffer-Effekt. */
+	void ActivateParachute();
+	void DeactivateParachute();
+
 	virtual bool IsSimulationSettled_Implementation() const override;
 
 protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	virtual void PossessedBy(AController* NewController) override;
+	virtual void UnPossessed() override;
 
 	// --- Test-Hooks (headless Automation; Tick/Physik in Testwelten nicht antreibbar) ---
 public:
@@ -117,6 +188,10 @@ public:
 	void SetFallingForTest(bool bInFalling) { bFalling = bInFalling; bIsFalling = bInFalling; }
 	void TriggerLandedForTest() { ProcessFallDamage(); }
 	void CheckKillZForTest() { if (GetActorLocation().Z < KillZ) { Health = 0.0f; Die(this); } }
+	void FireRopeForTest(const FVector& TargetLocation);
+	void DetachRopeForTest();
+	void AdjustRopeLengthForTest(float NewLength);
+	void ToggleJetpackForTest();
 protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
@@ -137,6 +212,49 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AActor> EquippedWeapon;
+
+	// --- Paket C: Input-Gating / Cycling / Charge / Gadgets ---
+
+	/** Input-Handler (an UEnhancedInputComponent gebunden; Axis-Signatur: FInputActionValue). */
+	void HandleMove(const FInputActionValue& Value);
+	void HandleLook(const FInputActionValue& Value);
+	void HandleJump();
+	void HandleAimToggle();
+	void HandleWeaponCycle();
+	void HandleChargeFireStarted();
+	void HandleChargeFireCompleted();
+	void HandleFireRope();
+	void HandleRopeLengthAdjust(const FInputActionValue& Value);
+	void HandleDetachRope();
+	void HandleJetpack();
+	void HandleParachute();
+
+	/** Wendet die Input-Gates auf Action-Ebene an; true wenn die Action erlaubt ist. */
+	bool IsActionAllowed(bool bRequiresFullInput) const;
+
+	/** Liest die aktuelle Turn-Phase und setzt die Input-Freigabe (pro Tick). */
+	void RefreshTurnInputGating();
+
+	/** MappingContexts des possessenden Controllers (Hot-Seat: Add/Remove symmetrisch). */
+	void ApplyInputMappingContexts(bool bAttach);
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UInputMappingContext>> ActiveMappingContexts;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AWormWeaponToolBase> SelectedWeapon;
+
+	bool bChargingFire = false;
+	bool bFullInputEnabled = false;
+	bool bMovementInputEnabled = false;
+
+	/** MappingContext-Add-Flag: nur entladen, wenn PossessedBy contexts attached hat. */
+	bool bMappingContextsAttached = false;
+
+	/** Turn-State-Machine-Cache (Invalidation bei Phasenwechsel). */
+	mutable TWeakObjectPtr<UWormTurnStateMachine> CachedTurnStateMachine;
+
+	/** Cache des GameMode-Zugriffs (PossessedBy/UnPossessed fuellen/leeren den Cache). */
+	mutable TWeakObjectPtr<AGameModeBase> CachedGameMode;
 
 	float LastFallZ = 0.0f;
 	float FallStartZ = 0.0f;

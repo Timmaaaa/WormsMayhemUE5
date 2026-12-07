@@ -2,6 +2,9 @@
 #include "Weapons/WormBallisticsComponent.h"
 #include "Weapons/WormPayloadEffect.h"
 #include "Weapons/WormWeaponDefinition.h"
+#include "GameMode/WormGameMode.h"
+#include "Turn/WormSchemeAsset.h"
+#include "Engine/World.h"
 
 AWormProjectileBase::AWormProjectileBase()
 {
@@ -16,6 +19,19 @@ void AWormProjectileBase::BeginPlay()
 	if (BallisticsComponent)
 	{
 		BallisticsComponent->OnProjectileHit.AddDynamic(this, &AWormProjectileBase::HandleHit);
+
+		// Paket C: identische Wind-/Gravitationsparameter wie die Ballistik-Vorschau.
+		// WindInfluence kommt aus der Waffendefinition (Fallback 1.0), falls gesetzt.
+		const float WindInfluenceValue = (WeaponDefinition && WeaponDefinition->WindInfluence != 0.0f)
+			? WeaponDefinition->WindInfluence : 1.0f;
+		if (AWormGameMode* GameMode = GetWorld() ? Cast<AWormGameMode>(GetWorld()->GetAuthGameMode()) : nullptr)
+		{
+			BallisticsComponent->SetWind(GameMode->WindVelocity, WindInfluenceValue);
+			if (GameMode->ActiveScheme)
+			{
+				BallisticsComponent->SetGravityScale(GameMode->ActiveScheme->GravityScale);
+			}
+		}
 	}
 }
 
