@@ -41,16 +41,16 @@ Built on Unreal Engine 5.8 with C++-first architecture, async voxel meshing, det
 ```
 ┌─────────────────────────────────────────────────────┐
 │                   WormsMayhem                       │
-│               (Game Entry Module)                    │
+│               (Game Entry Module)                   │
 ├─────────────────────────────────────────────────────┤
 │                   WormsCore                         │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────┐ │
-│  │  Voxel   │ │   Turn   │ │ Weapons  │ │Movement│ │
-│  │  Terrain │ │  State   │ │&Ballistics│ │ &Rope │ │
-│  │  System  │ │ Machine  │ │  System  │ │System  │ │
-│  └──────────┘ └──────────┘ └──────────┘ └────────┘ │
+│  ┌──────────┐ ┌──────────┐ ┌───────────┐ ┌────────┐ │
+│  │  Voxel   │ │   Turn   │ │ Weapons   │ │Movement│ │
+│  │  Terrain │ │  State   │ │&Ballistics│ │ &Rope  │ │
+│  │  System  │ │ Machine  │ │  System   │ │System  │ │
+│  └──────────┘ └──────────┘ └───────────┘ └────────┘ │
 ├─────────────────────────────────────────────────────┤
-│  Plugins: WormsBaseGame │ WormsModSDK              │
+│  Plugins: WormsBaseGame │ WormsModSDK               │
 └─────────────────────────────────────────────────────┘
 ```
 

@@ -4,6 +4,25 @@
   "version": "1.0.0",
   "author": "CommunityCreator",
   "loadOrder": 100,
+  "voicebanks": [
+    {
+      "voicebankId": "voicebank.community_heavy",
+      "slots": [
+        {
+          "eventTag": "Fire",
+          "file": "Audio/Fire.wav"
+        },
+        {
+          "eventTag": "Hurt",
+          "file": "Audio/Hurt.wav"
+        },
+        {
+          "eventTag": "MissingAudioTest",
+          "file": "Audio/DoesNotExist.wav"
+        }
+      ]
+    }
+  ],
   "schemes": [
     {
       "schemeId": "scheme.hyper_cluster",

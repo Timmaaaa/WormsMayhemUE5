@@ -108,6 +108,27 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Worms|Health")
 	FOnDamageTaken OnFallDamage;
 
+	// --- Paket E: Audio-/VFX-Game-Feel-Hooks (BlueprintNativeEvent; BP-Überschreibung) ---
+
+	/** Wird ausgelöst, wenn der possessende Wurm seine Waffe abfeuert. */
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Worms|Audio")
+	void OnWeaponFiredNative(AActor* FiredWeapon, float ChargePower);
+	virtual void OnWeaponFiredNative_Implementation(AActor* FiredWeapon, float ChargePower);
+
+	/** Wird ausgelöst, wenn das Ninja-Seil an Geometrie anschlägt (Anchor gesetzt). */
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Worms|Audio")
+	void OnRopeAttachedNative(const FVector& AnchorLocation);
+	virtual void OnRopeAttachedNative_Implementation(const FVector& AnchorLocation);
+
+	/** Wird ausgelöst, wenn der Wurm Schaden nimmt (HUD-/Audio-Feedback). */
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Worms|Audio")
+	void OnWormDamagedNative(float DamageAmount, AActor* DamageCauser);
+	virtual void OnWormDamagedNative_Implementation(float DamageAmount, AActor* DamageCauser);
+
+	/** Reset des Aim-Modus (z. B. bei Zugwechsel/UnPossessed; Kamera-Reset). */
+	UFUNCTION(BlueprintCallable, Category = "Worms|Camera")
+	void ResetAimMode();
+
 	UFUNCTION(BlueprintCallable, Category = "Worms|Health")
 	void ApplyDamage(float Damage, AActor* DamageCauser = nullptr);
 
@@ -169,6 +190,15 @@ public:
 
 	/** CurrentChargePower direkt setzen (Headless-Tests); clamp auf 0.1..1.0. */
 	void SetChargePowerForTest(float Power) { CurrentChargePower = FMath::Clamp(Power, 0.1f, 1.0f); }
+
+	/** HUD-Lesezugriff auf die geladene Waffe (Paket E). */
+	UFUNCTION(BlueprintPure, Category = "Worms|Weapons")
+	AWormWeaponToolBase* GetSelectedWeaponPublic() const { return SelectedWeapon; }
+
+	/** CurrentChargePower-Änderungs-Hook (HUD-Charge-Balken; BP-Überschreibung). */
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Worms|Weapons")
+	void OnChargePowerChangedNative(float NewPower);
+	virtual void OnChargePowerChangedNative_Implementation(float NewPower);
 
 	/** Startet den Fallschirm (PeakFallSpeed-Reset); nur wahlender Treffer-Effekt. */
 	void ActivateParachute();
@@ -246,6 +276,9 @@ private:
 	bool bChargingFire = false;
 	bool bFullInputEnabled = false;
 	bool bMovementInputEnabled = false;
+
+	/** Zuletzt gebroadcasteter Charge-Wert (Dedupe für HUD-Hook in Tick). */
+	float LastChargePower = -1.0f;
 
 	/** MappingContext-Add-Flag: nur entladen, wenn PossessedBy contexts attached hat. */
 	bool bMappingContextsAttached = false;

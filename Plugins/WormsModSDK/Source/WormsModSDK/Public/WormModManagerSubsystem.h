@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "StructUtils/InstancedStruct.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "WormVoicebank.h"
 #include "WormModManagerSubsystem.generated.h"
 
 class UAssetManager;
@@ -38,11 +39,31 @@ public:
 	 *  Unknown keys are skipped. Returns true if at least one property was overridden. */
 	bool ApplyPayloadOverride(const TSharedPtr<class FJsonObject>& OverrideObj, FInstancedStruct& Payload) const;
 
+	// --- Paket E: Community-Voicebanks ---
+
+	/** Voicebank-Manifest per ID (voicebanks[] in mod.json). nullptr wenn unbekannt. */
+	const FWormVoicebankManifest* GetVoicebank(const FString& VoicebankId) const;
+
+	/** Alle registrierten Voicebank-IDs. */
+	TArray<FString> GetAllVoicebankIds() const;
+
+	/**
+	 * Spielt den Sound-Slot eines Voicebank-Events. Fehlende/korrupte Dateien oder
+	 * Events fuehren nur zu einem Warning-Log (graceful Fallback, kein Crash).
+	 * Returns true wenn ein Sound abgespielt wurde.
+	 */
+	bool PlayVoiceEvent(const FString& VoicebankId, const FString& EventTag,
+		UObject* WorldContext, const FVector& Location) const;
+
+	/** Lädt eine WAV-Datei als USoundWave (PCM, 8/16/24/32-bit). nullptr bei Fehler. */
+	static USoundWave* LoadSoundWaveFromWavFile(const FString& FilePath, const FString& SoundName);
+
 private:
 	void ScanAndLoadMods();
 	void MountPakFiles(const FString& ModPath);
 	void ParseWeaponManifest(const TSharedPtr<class FJsonObject>& WeaponObj);
 	void ParseSchemeManifest(const TSharedPtr<class FJsonObject>& SchemeObj);
+	void ParseVoicebankManifest(const TSharedPtr<class FJsonObject>& VoicebankObj, const FString& ModDir, const FString& ModId);
 	void ApplyPayloadOverrides(const TSharedPtr<class FJsonObject>& OverrideObj, UWormWeaponDefinition* Definition);
 
 	UPROPERTY()
@@ -54,4 +75,8 @@ private:
 	TMap<FString, UWormWeaponDefinition*> WeaponDefinitions;
 	TMap<FString, TArray<UWormWeaponDefinition*>> ModWeapons;
 	TMap<FString, UWormSchemeAsset*> SchemeAssets;
+
+	/** Geladene Voicebanks (Paket E); Keys = VoicebankId. */
+	UPROPERTY()
+	TMap<FString, FWormVoicebankManifest> VoicebankManifests;
 };

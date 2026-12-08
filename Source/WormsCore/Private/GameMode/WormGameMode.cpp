@@ -7,6 +7,7 @@
 #include "Turn/WormTurnStateTurnStart.h"
 #include "Turn/WormTurnStateTurnEnd.h"
 #include "Movement/WormCharacter.h"
+#include "UI/WormHUDWidget.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Voxel/WormIslandGenerator.h"
@@ -14,6 +15,7 @@
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EngineUtils.h"
+#include "Blueprint/UserWidget.h"
 
 AWormGameMode::AWormGameMode()
 {
@@ -52,7 +54,36 @@ void AWormGameMode::StartPlay()
 	SpawnVoxelIsland();
 	SpawnWormsAtPlayerStarts();
 	SetupTeamQueues();
+	SpawnHUDForLocalPlayer();
 	StartNextTurn();
+}
+
+void AWormGameMode::SpawnHUDForLocalPlayer()
+{
+	// Paket E: HUD nur im echten Spiel (kein Commandlet) und nur bei lokalem Controller.
+	if (!DefaultHUDWidgetClass || IsRunningCommandlet() || !GetWorld())
+	{
+		return;
+	}
+
+	APlayerController* LocalPC = GetWorld()->GetFirstPlayerController();
+	if (!LocalPC || !LocalPC->IsLocalController())
+	{
+		return;
+	}
+
+	UWormHUDWidget* HUD = CreateWidget<UWormHUDWidget>(LocalPC, DefaultHUDWidgetClass);
+	if (!HUD)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("WormGameMode: HUD-Widget konnte nicht erzeugt werden"));
+		return;
+	}
+
+	HUD->AddToViewport();
+	HUD->BindToGameMode(this);
+	HUDWidgetInstance = HUD;
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: HUD gespawned und gebunden"));
 }
 
 void AWormGameMode::SpawnVoxelIsland()
@@ -365,9 +396,17 @@ void AWormGameMode::PossessNextWorm()
 		AWormCharacter* NextWorm = UpdatedTeam[CurrentWormIndex].Get();
 		if (NextWorm)
 		{
+			// Paket E: Hot-Seat — alter Wurm verlässt den Aim-Modus (Kamera-Reset),
+			// neuer Wurm bekommt den Controller + sanften ViewTarget-Blend.
+			if (ActiveWorm.Get() && ActiveWorm.Get() != NextWorm)
+			{
+				ActiveWorm->ResetAimMode();
+			}
+
 			APlayerController* PC = GetWorld()->GetFirstPlayerController();
 			if (PC)
 			{
+				PC->SetViewTargetWithBlend(NextWorm, 0.5f, EViewTargetBlendFunction::VTBlend_Cubic);
 				PC->Possess(NextWorm);
 			}
 

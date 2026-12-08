@@ -60,6 +60,13 @@ void AWormCharacter::Tick(float DeltaTime)
 	if (bChargingFire)
 	{
 		CurrentChargePower = FMath::Clamp(CurrentChargePower + ChargeRate * DeltaTime, 0.1f, 1.0f);
+
+		// Paket E: HUD-Hook bei Charge-Änderung (Dedupe ueber LastChargePower).
+		if (!FMath::IsNearlyEqual(CurrentChargePower, LastChargePower))
+		{
+			LastChargePower = CurrentChargePower;
+			OnChargePowerChangedNative(CurrentChargePower);
+		}
 	}
 
 	if (CameraBoom)
@@ -389,6 +396,9 @@ void AWormCharacter::ChargeFireCompleted()
 	{
 		const FVector FireDirection = GetActorForwardVector();
 		SelectedWeapon->Fire(GetActorLocation(), FireDirection, BaseFireForce * CurrentChargePower);
+
+		// Paket E: Audio-/VFX-Hook (BP-Überschreibung für Schuss-Sound/Effekte).
+		OnWeaponFiredNative(SelectedWeapon, CurrentChargePower);
 	}
 
 	if (AWormGameMode* GameMode = Cast<AWormGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr))
@@ -532,6 +542,12 @@ void AWormCharacter::FireRopeForTest(const FVector& TargetLocation)
 	if (RopeComponent)
 	{
 		RopeComponent->FireRope(TargetLocation);
+
+		// Paket E: Audio-/VFX-Hook bei Seil-Haftung (Anchor-Position).
+		if (RopeComponent->IsRopeAttached())
+		{
+			OnRopeAttachedNative(RopeComponent->GetAnchorPoint());
+		}
 	}
 }
 
@@ -577,6 +593,32 @@ void AWormCharacter::ToggleAimMode()
 void AWormCharacter::SetAimMode(bool bInAimMode)
 {
 	bAimMode = bInAimMode;
+}
+
+void AWormCharacter::ResetAimMode()
+{
+	// Paket E: Aim-Zoom-Reset bei Zugwechsel (Kamera-Boom/Tick-Interpolation übernimmt).
+	SetAimMode(false);
+}
+
+void AWormCharacter::OnWeaponFiredNative_Implementation(AActor* FiredWeapon, float ChargePower)
+{
+	// Default: nichts (BP-Klassen überschreiben für Sound-/VFX-Hooks).
+}
+
+void AWormCharacter::OnRopeAttachedNative_Implementation(const FVector& AnchorLocation)
+{
+	// Default: nichts (BP-Klassen überschreiben für Sound-/VFX-Hooks).
+}
+
+void AWormCharacter::OnWormDamagedNative_Implementation(float DamageAmount, AActor* DamageCauser)
+{
+	// Default: nichts (BP-Klassen überschreiben für Sound-/VFX-Hooks).
+}
+
+void AWormCharacter::OnChargePowerChangedNative_Implementation(float NewPower)
+{
+	// Default: nichts (BP-Klassen überschreiben für HUD-Charge-Balken).
 }
 
 void AWormCharacter::EquipWeapon(AActor* WeaponActor)
@@ -730,6 +772,9 @@ void AWormCharacter::ApplyDamage(float Damage, AActor* DamageCauser)
 
 	Health = FMath::Max(0.0f, Health - Damage);
 	OnDamageTaken.Broadcast(Damage, DamageCauser);
+
+	// Paket E: Audio-/VFX-Feedback-Hook (BP-Überschreibung).
+	OnWormDamagedNative(Damage, DamageCauser);
 
 	if (Health <= 0.0f)
 	{

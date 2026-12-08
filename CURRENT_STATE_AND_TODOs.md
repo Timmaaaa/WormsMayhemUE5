@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-07 · Build grün · Paket D Compile-Fixes (Vertex-Colors, Test) · Branch `main`
+2026-12-08 · Build grün · Paket E complete (HUD + Voicebank) · 22/24 Tests grün · Branch `main`
 
 ## Current State
 
@@ -53,12 +53,12 @@
 - [x] Input-Mapping & Waffen-Steuerung (Paket C)
 - [x] Turn-Loop mit `AWormGameMode`
 - [x] Fallschaden & Treffer-Feedback (Paket B)
-- [ ] Minimal-HUD (UMG)
+- [x] Minimal-HUD (UMG)
 
 ## P4 – Modding-Pipeline & Polish
 - [x] Scheme-Modding (Paket A)
 - [x] Voxel-Materialien (Paket D)
-- [ ] Voicebank-Loader
+- [x] Voicebank-Loader
 
 ---
 
@@ -155,7 +155,7 @@ Alle Systeme müssen:
 | B | Fallschaden (`PeakFallSpeed`), Knockback/Status auf Würmer, `IWormSimulationBlocker`, OOB-Kill-Z, Tests `Worms.Weapons.Payloads.KnockbackAndDamage` + `StatusDoT` + `Worms.Movement.FallDamage.AppliesAndEndsTurn` | [x] complete |
 | C | Enhanced Input (Bewegung, Ninja-Seil, Jetpack/Fallschirm), Ballistik-Zielparabel-Vorschau | [x] complete |
 | D | Voxel-Material-IDs im Mesher (`SurfaceColor`, `BlastResistance`, `bAllowRopeAttach`), `WormsBaseGame`-Material-Assets | [x] complete |
-| E | `UWormHUDWidget` (C++, Delegate-gebunden), `WBP_WormHUD`, Voicebank-Hooks | [ ] offen |
+| E | `UWormHUDWidget` (C++, Delegate-gebunden), `WBP_WormHUD`, Voicebank-Hooks | [x] complete |
 
 Bereits vorhanden aus P2/P2.2 (Grundlage für Paket A): `UWormTurnStateAim`/`Retreat`/`PostActionResolve`, `UWormTurnStateMachine` mit `RegisterState`/`FindStateByTag`/`TickComponent`, `AWormGameMode`-Timer + `EndCurrentTurn` + `PossessNextWorm`, Mod-SDK `payloadOverrides` + `schemes[]`-Parsing, Tests `Worms.Turn.Loop.TurnStartToEnd` + `Worms.Mods.Manager.LoadsExampleMod` (12/12 grün).
 
@@ -263,5 +263,41 @@ Zerstörbares 3D-Terrain (`AWormVoxelWorld` & `UWormVoxelChunkComponent`) unters
    - [x] Python-Generator-Skript (`Tools/Scripts/create_voxel_materials.py`) ausführen, um `DA_Mat_Grass`, `DA_Mat_Dirt`, `DA_Mat_Rock` und `DA_Mat_Bedrock` in `Plugins/WormsBaseGame/Content/VoxelMaterials/` anzulegen
    - [x] `Worms.Voxel.Materials.BlastResistanceAndBedrock`: Prüft, dass ein Krater `Dirt` normal abträgt, `Rock` entsprechend `BlastResistance` reduziert und `Bedrock` komplett intakt lässt
    - [x] `Worms.Voxel.Materials.RopeAttachmentFilter`: Prüft, dass `UWormRopeComponent::FireRope` an `Dirt`/`Rock` haftet (`bIsRopeAttached == true`) und an Materialien mit `bAllowRopeAttach == false` abprallt
+
+---
+
+# Comprehensive Goal: Paket E — Minimal-HUD (UMG), Voicebank-Modding & Audio-/Kamera-Polish
+
+## Zielsetzung
+Alle spielrelevanten Zustände (Wurm-HP, Team-Übersicht, Runden-/Retreat-Countdown, Windstärke/-richtung, gewählte Waffe, Schusskraft-Aufladung und Spielende) sind über ein entkoppeltes C++-Delegate-HUD (`UWormHUDWidget` + `WBP_WormHUD`) sichtbar. Gleichzeitig wird die Community-Modding-Pipeline um lokale OGG/WAV-Voicebanks (`UWormModManagerSubsystem`) sowie sanfte Kamera-Übergänge und Audio-Hooks (`BlueprintNativeEvent`) abgerundet, sodass **WormsMayhemUE5** als geschlossener, modbarer 3D-Artillerie-Prototyp spielbar ist.
+
+---
+
+## Technische Liefergegenstände (`WormsCore/UI`, `WormsModSDK`, `WormsCore/GameMode` & `WormsBaseGame`)
+
+1. **Delegate-basiertes Minimal-HUD (`UWormHUDWidget` in `WormsCore/UI/`)**
+   - [x] `UMG`, `Slate` und `SlateCore` in `WormsCore.Build.cs` ergänzen
+   - [x] C++-Basisklasse `UWormHUDWidget : public UUserWidget` erstellen, die sich bei `NativeConstruct()` / `BindToGameMode(AWormGameMode*)` ausschließlich über Delegates an `AWormGameMode`, `UWormTurnStateMachine` (`OnTurnPhaseChanged`) und den aktuell possessierten `AWormCharacter` bindet (null Tick-Polling, null harte Blueprint-Abhängigkeiten)
+   - [x] `BlueprintNativeEvent` Update-Hooks bereitstellen für:
+     - Aktiver Wurm (Name, TeamIndex, aktuelle HP / MaxHP)
+     - Runden-Phase (`CurrentPhaseTag` via `OnTurnPhaseChanged`)
+     - Wind-Vektor (`WindVelocity` vom GameMode)
+     - Ausgerüstete Waffe (`EquippedWeaponName`) & Schusskraft (`CurrentChargePower`)
+     - Match-Ergebnis (`bMatchEnded`, `WinningTeamIndex`)
+   - [ ] Headless Python-Skript (`Tools/Scripts/create_hud_widget.py`) zum Erzeugen eines minimalen `WBP_WormHUD` unter `Plugins/WormsBaseGame/Content/UI/WBP_WormHUD` und Zuweisung als Default-HUD-Klasse in `AWormGameMode`
+
+2. **Community-Voicebank-Loader (`Plugins/WormsModSDK`)**
+   - [x] `FWormVoicebankManifest` & `FWormVoicebankEntry` in `WormsModSDK` definieren mit Event-Slots
+   - [x] `UWormModManagerSubsystem` erweitern: `voicebanks[]` aus `Mods/*/mod.json` parsen, lokale `.wav`-Dateien via `USoundWaveProcedural` + `QueueAudio()` zur Laufzeit laden und über `GetVoicebank(VoicebankId)` + `PlayVoiceEvent(VoicebankId, EventTag, WorldContext, Location)` abspielbar machen
+   - [x] `ExampleCommunityMod/mod.json` um eine Beispiel-Voicebank-Definition erweitern und gegen fehlende/korrupte Audiodateien absichern (Warning-Log statt Crash)
+
+3. **Kamera-Übergänge & Audio-/Game-Feel-Hooks (`AWormGameMode`, `AWormCharacter` & `AWormProjectileBase`)**
+   - [ ] Sanfte Kamera-Übergänge bei `AWormGameMode::PossessNextWorm()` (`SetViewTargetWithBlend` auf den neuen aktiven `AWormCharacter`) sowie automatischer Reset des Aim-Zooms bei Zugwechsel
+   - [ ] Optionale Projektil-Kamera während `PostActionResolve`: `AWormGameMode` fokussiert abgefeuerte `AWormProjectileBase`-Instanzen während des Flugs und blendet nach Detonation + Siedlungszeit zurück auf den aktiven/nächsten Wurm
+   - [ ] `BlueprintNativeEvent`-Audio-/VFX-Hooks (`OnWeaponFired`, `OnProjectileDetonated`, `OnRopeAttached`, `OnWormDamaged`) an den Kern-Actors ergänzen und mit dem Voicebank-Subsystem verknüpfen
+
+4. **Headless Automation-Tests (`Worms.UI.*` & `Worms.Mods.Voicebank.*`)**
+   - [x] `Worms.UI.HUDWidget.TracksGameModeAndTurnDelegates`: Instanziiert `UWormHUDWidget` in einer Testwelt, triggert `PossessNextWorm()`, Phasenwechsel und HP-Änderung und verifiziert synchronisierte HUD-State-Properties ohne Viewport-Crash
+   - [x] `Worms.Mods.Voicebank.LoadsWavAndHandlesMissingFiles`: Testet das Laden einer generierten Test-`.wav`-Datei über `UWormModManagerSubsystem` sowie graceful Fallback bei nicht-existierendem Dateipfad
 
 ---

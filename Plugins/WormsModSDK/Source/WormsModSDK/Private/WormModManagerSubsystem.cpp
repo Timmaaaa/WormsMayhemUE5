@@ -13,6 +13,9 @@
 #include "Weapons/WormPayloadRegistry.h"
 #include "Turn/WormSchemeAsset.h"
 #include "UObject/SavePackage.h"
+#include "Sound/SoundWave.h"
+#include "Sound/SoundWaveProcedural.h"
+#include "Kismet/GameplayStatics.h"
 
 void UWormModManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -33,6 +36,7 @@ void UWormModManagerSubsystem::Deinitialize()
 	WeaponDefinitions.Empty();
 	ModWeapons.Empty();
 	SchemeAssets.Empty();
+	VoicebankManifests.Empty();
 	PayloadRegistry = nullptr;
 }
 
@@ -247,6 +251,194 @@ void UWormModManagerSubsystem::ParseWeaponManifest(const TSharedPtr<FJsonObject>
 	}
 }
 
+void UWormModManagerSubsystem::ParseVoicebankManifest(const TSharedPtr<FJsonObject>& VoicebankObj, const FString& ModDir, const FString& ModId)
+{
+	FString VoicebankId;
+	VoicebankObj->TryGetStringField(TEXT("voicebankId"), VoicebankId);
+	if (VoicebankId.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Voicebank manifest entry without voicebankId skipped"));
+		return;
+	}
+
+	FWormVoicebankManifest Manifest;
+	Manifest.VoicebankId = VoicebankId;
+	Manifest.ModId = ModId;
+
+	const TArray<TSharedPtr<FJsonValue>>* SlotsArray = nullptr;
+	if (VoicebankObj->TryGetArrayField(TEXT("slots"), SlotsArray))
+	{
+		for (const TSharedPtr<FJsonValue>& SlotValue : *SlotsArray)
+		{
+			const TSharedPtr<FJsonObject>* SlotObj = nullptr;
+			if (!SlotValue->TryGetObject(SlotObj) || !SlotObj->IsValid())
+			{
+				continue;
+			}
+
+			FWormVoicebankEntry Entry;
+			(*SlotObj)->TryGetStringField(TEXT("eventTag"), Entry.EventTag);
+			(*SlotObj)->TryGetStringField(TEXT("file"), Entry.RelativeFilePath);
+
+			if (Entry.EventTag.IsEmpty() || Entry.RelativeFilePath.IsEmpty())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("Voicebank '%s': unvollständiger Slot (eventTag/file) übersprungen"), *VoicebankId);
+				continue;
+			}
+
+			// WAV-Datei direkt laden; fehlende Dateien sind ein Warning, kein Crash.
+			const FString FullPath = FPaths::Combine(ModDir, Entry.RelativeFilePath);
+			if (!FPlatformFileManager::Get().GetPlatformFile().FileExists(*FullPath))
+			{
+				UE_LOG(LogTemp, Warning, TEXT("Voicebank '%s': Audiodatei fehlt (%s) — Slot '%s' ohne Sound"),
+					*VoicebankId, *Entry.RelativeFilePath, *Entry.EventTag);
+				Manifest.Entries.Add(MoveTemp(Entry));
+				continue;
+			}
+
+			Entry.SoundWave = LoadSoundWaveFromWavFile(FullPath, FString::Printf(TEXT("%s_%s"), *VoicebankId, *Entry.EventTag));
+			if (!Entry.SoundWave)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("Voicebank '%s': WAV konnte nicht geladen werden (%s)"), *VoicebankId, *FullPath);
+			}
+
+			Manifest.Entries.Add(MoveTemp(Entry));
+		}
+	}
+
+	VoicebankManifests.Add(VoicebankId, MoveTemp(Manifest));
+	UE_LOG(LogTemp, Log, TEXT("Registered voicebank: %s (%d Slots)"), *VoicebankId, VoicebankManifests[VoicebankId].Entries.Num());
+}
+
+const FWormVoicebankManifest* UWormModManagerSubsystem::GetVoicebank(const FString& VoicebankId) const
+{
+	return VoicebankManifests.Find(VoicebankId);
+}
+
+TArray<FString> UWormModManagerSubsystem::GetAllVoicebankIds() const
+{
+	TArray<FString> Result;
+	VoicebankManifests.GetKeys(Result);
+	return Result;
+}
+
+bool UWormModManagerSubsystem::PlayVoiceEvent(const FString& VoicebankId, const FString& EventTag,
+	UObject* WorldContext, const FVector& Location) const
+{
+	const FWormVoicebankManifest* Manifest = VoicebankManifests.Find(VoicebankId);
+	if (!Manifest)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PlayVoiceEvent: unbekannte Voicebank '%s'"), *VoicebankId);
+		return false;
+	}
+
+	const FWormVoicebankEntry* Entry = Manifest->FindEntry(EventTag);
+	if (!Entry || !Entry->SoundWave)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PlayVoiceEvent: Event '%s' in Voicebank '%s' nicht spielbar (fehlend/korrupt)"),
+			*EventTag, *VoicebankId);
+		return false;
+	}
+
+	UGameplayStatics::PlaySoundAtLocation(WorldContext, Entry->SoundWave, Location);
+	return true;
+}
+
+USoundWave* UWormModManagerSubsystem::LoadSoundWaveFromWavFile(const FString& FilePath, const FString& SoundName)
+{
+	TArray<uint8> FileBytes;
+	if (!FFileHelper::LoadFileToArray(FileBytes, *FilePath))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("LoadSoundWaveFromWavFile: Datei nicht lesbar: %s"), *FilePath);
+		return nullptr;
+	}
+
+	// RIFF/WAVE-Header parsen (44 Byte Standard-PCM-Chunk; variabler Chunk-Walk für Sicherheit).
+	if (FileBytes.Num() < 12
+		|| FMemory::Memcmp(FileBytes.GetData(), "RIFF", 4) != 0
+		|| FMemory::Memcmp(FileBytes.GetData() + 8, "WAVE", 4) != 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("LoadSoundWaveFromWavFile: keine gültige WAV-Datei: %s"), *FilePath);
+		return nullptr;
+	}
+
+	uint32 SampleRate = 0;
+	uint16 NumChannels = 0;
+	uint16 BitsPerSample = 0;
+	uint32 PcmDataOffset = 0;
+	uint32 PcmDataSize = 0;
+
+	const int32 FileBytesNum = static_cast<int32>(FileBytes.Num());
+
+	uint32 Pos = 12; // nach RIFF-Header + "WAVE"
+	while (static_cast<int32>(Pos) + 8 <= FileBytesNum)
+	{
+		const char* ChunkId = reinterpret_cast<const char*>(FileBytes.GetData() + Pos);
+		uint32 ChunkSize = *reinterpret_cast<const uint32*>(FileBytes.GetData() + Pos + 4);
+
+		if (FMemory::Memcmp(ChunkId, "fmt ", 4) == 0 && static_cast<int32>(Pos) + 8 + 16 <= FileBytesNum)
+		{
+			const uint8* Fmt = FileBytes.GetData() + Pos + 8;
+			// fmt-Chunk: AudioFormat(2) NumChannels(2) SampleRate(4) ByteRate(4) BlockAlign(2) BitsPerSample(2)
+			const uint16 AudioFormat = *reinterpret_cast<const uint16*>(Fmt);
+			if (AudioFormat != 1) // 1 = PCM; komprimiert wird abgelehnt
+			{
+				UE_LOG(LogTemp, Warning, TEXT("LoadSoundWaveFromWavFile: nur PCM unterstützt (Format %d): %s"), AudioFormat, *FilePath);
+				return nullptr;
+			}
+			NumChannels = *reinterpret_cast<const uint16*>(Fmt + 2);
+			SampleRate = *reinterpret_cast<const uint32*>(Fmt + 4);
+			BitsPerSample = *reinterpret_cast<const uint16*>(Fmt + 14);
+		}
+		else if (FMemory::Memcmp(ChunkId, "data", 4) == 0)
+		{
+			PcmDataOffset = Pos + 8;
+			PcmDataSize = ChunkSize;
+		}
+
+		Pos += 8 + ChunkSize + (ChunkSize & 1); // Chunks sind wort-gerichtet gepaddet
+	}
+
+	if (SampleRate == 0 || NumChannels == 0 || BitsPerSample == 0 || PcmDataSize == 0 || static_cast<int32>(PcmDataOffset) >= FileBytesNum)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("LoadSoundWaveFromWavFile: fmt-/data-Chunk unvollständig: %s"), *FilePath);
+		return nullptr;
+	}
+
+	const int32 BytesPerFrame = (BitsPerSample / 8) * NumChannels;
+	if (BytesPerFrame <= 0 || PcmDataSize < static_cast<uint32>(BytesPerFrame))
+	{
+		return nullptr;
+	}
+
+	const int32 NumFrames = static_cast<int32>(PcmDataSize) / BytesPerFrame;
+	const uint8* PcmDataPtr = FileBytes.GetData() + PcmDataOffset;
+
+	// USoundWaveProcedural: Runtime-PCM via QueueAudio(). UE 5.8 kann rohes PCM
+	// nicht aus CompressedData parsen; der procedural-Puffer liefert die Daten.
+	USoundWaveProcedural* SoundWave = NewObject<USoundWaveProcedural>(
+		GetTransientPackage(), USoundWaveProcedural::StaticClass(), *SoundName, RF_Transient);
+	if (!SoundWave)
+	{
+		return nullptr;
+	}
+
+	SoundWave->SampleByteSize = BytesPerFrame;
+	SoundWave->SetSampleRate(SampleRate);
+	SoundWave->SetImportedSampleRate(SampleRate);
+	SoundWave->NumChannels = NumChannels;
+	SoundWave->SetNumFrames(NumFrames);
+	// Duration ist private in USoundWave (UE 5.8); kein oeffentlicher Setter.
+	// GetDuration() liefert 0 fuer procedural waves ohne explizites Duration-Set.
+	// Die Frame-Anzahl ueber SetNumFrames/GetNumFrames ist der zuverlaessige Proxy.
+	SoundWave->SoundGroup = SOUNDGROUP_Voice;
+
+	// PCM-Daten in den Audio-FIFO der procedural wave kopieren.
+	SoundWave->QueueAudio(PcmDataPtr, PcmDataSize);
+
+	return SoundWave;
+}
+
 void UWormModManagerSubsystem::ScanAndLoadMods()
 {
 	const FString ModsDir = FPaths::ProjectDir() / TEXT("Mods");
@@ -318,6 +510,20 @@ void UWormModManagerSubsystem::ScanAndLoadMods()
 					if (SchemeValue->TryGetObject(SchemeObj))
 					{
 						ParseSchemeManifest(*SchemeObj);
+					}
+				}
+			}
+
+			// Parse voicebanks array if present (Paket E)
+			const TArray<TSharedPtr<FJsonValue>>* VoicebanksArray;
+			if (ManifestObj->TryGetArrayField(TEXT("voicebanks"), VoicebanksArray))
+			{
+				for (const TSharedPtr<FJsonValue>& VoicebankValue : *VoicebanksArray)
+				{
+					const TSharedPtr<FJsonObject>* VoicebankObj;
+					if (VoicebankValue->TryGetObject(VoicebankObj))
+					{
+						ParseVoicebankManifest(*VoicebankObj, ModDir, Manifest.ModId);
 					}
 				}
 			}

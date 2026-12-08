@@ -39,4 +39,12 @@ void AWormWeaponToolBase::Fire(const FVector& StartLocation, const FVector& Dire
 
 	// Schusskraft-Skalierung: Basis-Kraft * aktuelle Charge (0.1..1.0).
 	Projectile->LaunchProjectile(SafeDirection * ChargePower);
+
+	// Paket E: Audio-/VFX-Hook (BP-Überschreibung für Sound/Effekte).
+	OnWeaponFiredNative(StartLocation, ChargePower);
+}
+
+void AWormWeaponToolBase::OnWeaponFiredNative_Implementation(const FVector& StartLocation, float ChargePower)
+{
+	// Default: nichts (BP-Klassen überschreiben für Sound-/VFX-Hooks).
 }

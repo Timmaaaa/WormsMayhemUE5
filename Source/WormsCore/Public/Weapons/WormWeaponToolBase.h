@@ -30,7 +30,19 @@ public:
 	 */
 	void Fire(const FVector& StartLocation, const FVector& Direction, float ChargePower);
 
+	/** Anzeige-Name der Waffe (HUD); Fallback auf ActorName. */
+	FText GetWeaponDisplayName() const { return DisplayName.IsEmpty() ? FText::FromString(GetActorNameOrLabel()) : DisplayName; }
+
+	/** Paket E: Audio-/VFX-Hook, wenn diese Waffe feuert (BP-Überschreibung). */
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Weapons")
+	void OnWeaponFiredNative(const FVector& StartLocation, float ChargePower);
+	virtual void OnWeaponFiredNative_Implementation(const FVector& StartLocation, float ChargePower);
+
 protected:
+	/** Anzeige-Name der Waffe (HUD); leer = Actor-Name als Fallback. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapons")
+	FText DisplayName;
+
 	/** Projectile-Klasse, die diese Waffe abfeuert. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapons")
 	TSubclassOf<AWormProjectileBase> ProjectileClass;

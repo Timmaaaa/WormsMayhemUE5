@@ -3,12 +3,14 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameplayTagContainer.h"
+#include "Templates/SubclassOf.h"
 #include "WormGameMode.generated.h"
 
 class UWormSchemeAsset;
 class UWormTurnStateMachine;
 class UWormTurnStateBase;
 class AWormCharacter;
+class UWormHUDWidget;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWormPossessed, AWormCharacter*, NewWorm);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTurnEnded);
@@ -31,6 +33,14 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Wind")
 	FVector WindVelocity = FVector::ZeroVector;
 
+	/** HUD-Klasse, die in StartPlay() für den lokalen PlayerController gespawnt wird (Paket E). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HUD")
+	TSubclassOf<UWormHUDWidget> DefaultHUDWidgetClass;
+
+	/** Instanz des gespawnten HUDs (nullptr in Commandlets/Headless-Tests). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "HUD")
+	TObjectPtr<UWormHUDWidget> HUDWidgetInstance;
+
 	UPROPERTY(BlueprintAssignable, Category = "Turn")
 	FOnWormPossessed OnWormPossessed;
 
@@ -48,6 +58,21 @@ public:
 
 	void PossessNextWorm();
 	void RegisterWorm(AWormCharacter* Worm, int32 InTeamIndex);
+
+	/** HUD-Zugriff: aktiver Wurm + Team-Queue (Paket E; headless tests). */
+	TArray<AWormCharacter*> GetTeamQueue(int32 TeamIndex) const
+	{
+		TArray<AWormCharacter*> Result;
+		const TArray<TObjectPtr<AWormCharacter>>& Queue = TeamIndex == 0 ? Team0Queue : Team1Queue;
+		for (const TObjectPtr<AWormCharacter>& Worm : Queue)
+		{
+			if (Worm)
+			{
+				Result.Add(Worm.Get());
+			}
+		}
+		return Result;
+	}
 
 	/** Removes an eliminated worm from the team queues. */
 	void RemoveWormFromQueue(AWormCharacter* Worm);
@@ -72,6 +97,13 @@ public:
 
 	UWormTurnStateMachine* GetTurnStateMachine() const { return TurnStateMachine; }
 
+	/** Paket E: Team-Queue-Größe (HUD-Match-Ende/Sieger-Bestimmung). */
+	UFUNCTION(BlueprintPure, Category = "HUD")
+	int32 GetTeamQueueSize(int32 TeamIndex) const
+	{
+		return TeamIndex == 0 ? Team0Queue.Num() : Team1Queue.Num();
+	}
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turn")
 	TObjectPtr<UWormTurnStateMachine> TurnStateMachine;
@@ -87,6 +119,7 @@ private:
 	UWormTurnStateBase* FindStateByTagName(const TCHAR* TagName) const;
 	void SpawnVoxelIsland();
 	void SpawnWormsAtPlayerStarts();
+	void SpawnHUDForLocalPlayer();
 
 	UPROPERTY()
 	TArray<TObjectPtr<AWormCharacter>> Team0Queue;
