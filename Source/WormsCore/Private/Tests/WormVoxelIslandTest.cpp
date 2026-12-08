@@ -56,10 +56,18 @@ bool FWormVoxelWorldInitializeTest::RunTest(const FString& Parameters)
 	const FIntVector Dims = VoxelWorld->ChunkGridDimensions;
 	VoxelWorld->InitializeWorld([](const FIntVector& /*ChunkIndex*/, UWormVoxelChunkComponent& Chunk)
 	{
-		Chunk.InitializeFromDensityFunction([](const FVector& WorldPos)
-		{
-			return WormsIsland::EvalIslandDensity(WorldPos, WormsIsland::FWormIslandParams());
-		});
+		const WormsIsland::FWormIslandParams IslandParams;
+		const TFunctionRef<int32(const FVector&)> MaterialFunc =
+			[&IslandParams](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandMaterialId(WorldPos, IslandParams);
+			};
+		Chunk.InitializeFromDensityFunction(
+			[&IslandParams](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandDensity(WorldPos, IslandParams);
+			},
+			&MaterialFunc);
 	});
 
 	int32 CreatedChunks = 0;
@@ -91,7 +99,9 @@ bool FWormVoxelWorldInitializeTest::RunTest(const FString& Parameters)
 	int32 MaterialId = 0;
 	TestTrue(TEXT("Unterer zentraler Voxel vorhanden"), CenterChunk->GetVoxelDensity(8, 8, 0, Density, MaterialId));
 	TestTrue(TEXT("Untergrund am Inselkern: fest"), Density < 0.0f);
-	TestEqual(TEXT("Material-Default gesetzt"), MaterialId, 1);
+	// EvalIslandMaterialId schichtet nach Tiefe: zentraler Kern (Z < -300 bzw. >12 Voxels
+	// unter der Oberkante) ist Bedrock (4); der Default-Fallback waere Grass (1).
+	TestTrue(TEXT("Material-Default gesetzt (solide Inselzelle)"), MaterialId >= 1 && MaterialId <= 4);
 
 	TestTrue(TEXT("Rebuilds fuer alle Chunks ausstehend"), VoxelWorld->HasPendingChunkRebuilds());
 

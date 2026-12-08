@@ -1,5 +1,7 @@
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Voxel/WormChunkMesherTask.h"
+#include "Voxel/WormVoxelWorld.h"
+#include "Voxel/WormVoxelMaterialAsset.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "Async/Async.h"
@@ -206,7 +208,8 @@ void UWormVoxelChunkComponent::InitEmptyField()
 		: FVector::ZeroVector;
 }
 
-void UWormVoxelChunkComponent::InitializeFromDensityFunction(const TFunctionRef<float(const FVector&)>& DensityFunc)
+void UWormVoxelChunkComponent::InitializeFromDensityFunction(const TFunctionRef<float(const FVector&)>& DensityFunc,
+	const TFunctionRef<int32(const FVector&)>* MaterialFunc)
 {
 	// Origin muss vor dem Sampling stehen: LocalVoxelToWorld hängt daran.
 	InitEmptyField();
@@ -220,7 +223,14 @@ void UWormVoxelChunkComponent::InitializeFromDensityFunction(const TFunctionRef<
 				const FVector WorldPos = LocalVoxelToWorld(X, Y, Z);
 				const int32 Idx = FieldIndex(X, Y, Z);
 				DensityField[Idx] = DensityFunc(WorldPos);
-				MaterialIdField[Idx] = 0; // Default: leer (wird vom Generator überschrieben)
+				if (MaterialFunc)
+				{
+					MaterialIdField[Idx] = (*MaterialFunc)(WorldPos);
+				}
+				else
+				{
+					MaterialIdField[Idx] = DensityField[Idx] < WormsVoxel::DensitySolidThreshold ? 1 : 0;
+				}
 			}
 		}
 	}

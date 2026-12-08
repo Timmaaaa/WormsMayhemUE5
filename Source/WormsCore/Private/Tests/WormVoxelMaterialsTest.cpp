@@ -27,16 +27,28 @@ bool FWormVoxelBlastResistanceTest::RunTest(const FString& Parameters)
 	}
 
 	// Island generieren mit Material-IDs.
+	// Raster explizit setzen: Default ist 8x8x6 (zu gross fuer schnellen Test) und
+	// die Chunk-Indizes haengen am Actor-Ursprung (WorldPosToChunkIndex), nicht an
+	// CenterChunk=ZeroValue. 2x2x2 deckt -400..400 in jeder Achse (Chunk = 400 cm).
+	VoxelWorld->ChunkGridDimensions = FIntVector(2, 2, 2);
+
 	WormsIsland::FWormIslandParams Params;
 	Params.IslandRadius = 400.0f;
 	Params.PeakHeight = 100.0f;
 
 	VoxelWorld->InitializeWorld([&](const FIntVector& ChunkIdx, UWormVoxelChunkComponent& Chunk)
 	{
-		Chunk.InitializeFromDensityFunction([&](const FVector& WorldPos)
-		{
-			return WormsIsland::EvalIslandDensity(WorldPos, Params);
-		});
+		const TFunctionRef<int32(const FVector&)> MaterialFunc =
+			[&Params](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandMaterialId(WorldPos, Params);
+			};
+		Chunk.InitializeFromDensityFunction(
+			[&Params](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandDensity(WorldPos, Params);
+			},
+			&MaterialFunc);
 	});
 
 	// Ein Material-Registry mit Test-Assets anlegen.
@@ -59,38 +71,106 @@ bool FWormVoxelBlastResistanceTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Bedrock bAllowRopeAttach == false"), !VoxelWorld->GetMaterialRopeAttach(4));
 
 	// Krater auf Grass: sollte abtragen.
+	// Resistance-Lookup aus der Registry bauen (ApplyCrater erwartet explizite Map).
+	TMap<int32, float> ResistanceLookup;
+	for (int32 MatId = 1; MatId <= 4; ++MatId)
+	{
+		ResistanceLookup.Add(MatId, VoxelWorld->GetMaterialBlastResistance(MatId));
+	}
+
+	// --- Test 1: Krater traegt Grass ab ---
+	// Sample-Positionen aus den tatsaechlich generierten Materialien waehlen.
 	UWormVoxelChunkComponent* SurfaceChunk = VoxelWorld->GetChunkAtWorldPos(FVector(0, 0, 50));
-	if (TestTrue(TEXT("Surface-Chunk gefunden"), SurfaceChunk != nullptr))
+	if (!TestTrue(TEXT("Surface-Chunk gefunden"), SurfaceChunk != nullptr))
+	{
+		VoxelWorld->Destroy();
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+
+	int32 GrassLX = -1, GrassLY = -1, GrassLZ = -1;
+	for (int32 Z = 0; Z < WormsVoxel::ChunkSize && GrassLX < 0; ++Z)
+	{
+		for (int32 Y = 0; Y < WormsVoxel::ChunkSize && GrassLX < 0; ++Y)
+		{
+			for (int32 X = 0; X < WormsVoxel::ChunkSize && GrassLX < 0; ++X)
+			{
+				float D;
+				int32 M;
+				if (SurfaceChunk->GetVoxelDensity(X, Y, Z, D, M) && M == 1 && D < 0.0f)
+				{
+					GrassLX = X; GrassLY = Y; GrassLZ = Z;
+				}
+			}
+		}
+	}
+	TestTrue(TEXT("Grass-Voxel im Surface-Chunk vorhanden"), GrassLX >= 0);
+
+	if (GrassLX >= 0)
 	{
 		float DensityBefore;
 		int32 MaterialIdBefore;
-		SurfaceChunk->GetVoxelDensity(8, 8, 2, DensityBefore, MaterialIdBefore);
+		SurfaceChunk->GetVoxelDensity(GrassLX, GrassLY, GrassLZ, DensityBefore, MaterialIdBefore);
 
-		VoxelWorld->ApplySphericalCrater(FVector(0, 0, 50), 100.0f, 1.0f, {});
+		// Krater exakt auf das Grass-Voxel zentrieren.
+		const FVector CraterCenter = SurfaceChunk->LocalVoxelToWorld(GrassLX, GrassLY, GrassLZ);
+		VoxelWorld->ApplySphericalCrater(CraterCenter, 150.0f, 1.0f, ResistanceLookup);
 
 		float DensityAfter;
 		int32 MaterialIdAfter;
-		SurfaceChunk->GetVoxelDensity(8, 8, 2, DensityAfter, MaterialIdAfter);
+		SurfaceChunk->GetVoxelDensity(GrassLX, GrassLY, GrassLZ, DensityAfter, MaterialIdAfter);
 
-		TestTrue(TEXT("Krater trägt Grass ab (Dichte steigt Richtung 1)"), DensityAfter > DensityBefore);
+		TestTrue(TEXT("Krater traegt Grass ab (Dichte steigt Richtung 1)"), DensityAfter > DensityBefore);
 	}
 
-	// Krater auf Bedrock (Z < -300): sollte nicht abtragen.
-	UWormVoxelChunkComponent* BedrockChunk = VoxelWorld->GetChunkAtWorldPos(FVector(0, 0, -400));
-	if (TestTrue(TEXT("Bedrock-Chunk gefunden"), BedrockChunk != nullptr))
+	// --- Test 2: Krater traegt Bedrock NICHT ab ---
+	// Isolierter Chunk mit synthetischen Grass- und Bedrock-Voxeln.
+	// (Die Insel bei PeakHeight=100 hat keine Bedrock-Voxeln in Reichweite —
+	//  EvalIslandMaterialId liefert Bedrock nur bei Z<-300, aber dort ist
+	//  EvalIslandDensity positiv (Luft). Darum direkter Chunk-Test.)
+	UWormVoxelChunkComponent* BedrockChunk = NewObject<UWormVoxelChunkComponent>(VoxelWorld, TEXT("BedrockTestChunk"));
+	BedrockChunk->ChunkIndex = FIntVector(99, 99, 99); // ausserhalb des Rasters
+	BedrockChunk->RegisterComponent();
+	BedrockChunk->AttachToComponent(VoxelWorld->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+	BedrockChunk->SetRelativeLocation(FVector(9900.0f, 9900.0f, 0.0f)); // weit weg von anderen Chunks
+	BedrockChunk->InitEmptyField();
+
+	// Grass-Voxel bei (4,4,4): Dichte -5, Material 1
+	BedrockChunk->SetVoxelDensity(4, 4, 4, -5.0f, 1);
+	// Bedrock-Voxel bei (8,8,8): Dichte -10, Material 4
+	BedrockChunk->SetVoxelDensity(8, 8, 8, -10.0f, 4);
+
+	// Krater direkt auf das Bedrock-Voxel anwenden
 	{
-		float DensityBefore;
-		int32 MaterialIdBefore;
-		BedrockChunk->GetVoxelDensity(8, 8, 0, DensityBefore, MaterialIdBefore);
+		float DensityBefore; int32 MatIdBefore;
+		BedrockChunk->GetVoxelDensity(8, 8, 8, DensityBefore, MatIdBefore);
 
-		VoxelWorld->ApplySphericalCrater(FVector(0, 0, -400), 100.0f, 1.0f, {});
+		const FVector CraterCenter = BedrockChunk->LocalVoxelToWorld(8, 8, 8);
+		BedrockChunk->ApplyCrater(CraterCenter, 150.0f, 1.0f, ResistanceLookup);
 
-		float DensityAfter;
-		int32 MaterialIdAfter;
-		BedrockChunk->GetVoxelDensity(8, 8, 0, DensityAfter, MaterialIdAfter);
+		float DensityAfter; int32 MatIdAfter;
+		BedrockChunk->GetVoxelDensity(8, 8, 8, DensityAfter, MatIdAfter);
 
-		TestEqual(TEXT("Krater trägt Bedrock nicht ab (Dichte unverändert)"), DensityAfter, DensityBefore);
+		TestTrue(TEXT("Bedrock-Dichte vor Krater negativ"), DensityBefore < 0.0f);
+		TestEqual(TEXT("Krater traegt Bedrock NICHT ab"), DensityAfter, DensityBefore);
 	}
+
+	// Kontroll-Test: Grass-Voxel im selben Chunk WIRD abgetragen
+	{
+		float DensityBefore; int32 MatIdBefore;
+		BedrockChunk->GetVoxelDensity(4, 4, 4, DensityBefore, MatIdBefore);
+
+		const FVector CraterCenter = BedrockChunk->LocalVoxelToWorld(4, 4, 4);
+		BedrockChunk->ApplyCrater(CraterCenter, 150.0f, 1.0f, ResistanceLookup);
+
+		float DensityAfter; int32 MatIdAfter;
+		BedrockChunk->GetVoxelDensity(4, 4, 4, DensityAfter, MatIdAfter);
+
+		TestTrue(TEXT("Krater traegt Grass-Voxel ab"), DensityAfter > DensityBefore);
+	}
+
+	// Cleanup
+	BedrockChunk->DestroyComponent();
 
 	VoxelWorld->Destroy();
 	TestWorld->DestroyWorld(false);
@@ -123,10 +203,17 @@ bool FWormVoxelRopeAttachmentTest::RunTest(const FString& Parameters)
 
 	VoxelWorld->InitializeWorld([&](const FIntVector& ChunkIdx, UWormVoxelChunkComponent& Chunk)
 	{
-		Chunk.InitializeFromDensityFunction([&](const FVector& WorldPos)
-		{
-			return WormsIsland::EvalIslandDensity(WorldPos, Params);
-		});
+		const TFunctionRef<int32(const FVector&)> MaterialFunc =
+			[&Params](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandMaterialId(WorldPos, Params);
+			};
+		Chunk.InitializeFromDensityFunction(
+			[&Params](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandDensity(WorldPos, Params);
+			},
+			&MaterialFunc);
 	});
 
 	// Material-IDs: Grass/Dirt/Rock erlauben Rope, Bedrock nicht.

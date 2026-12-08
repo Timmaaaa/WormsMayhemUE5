@@ -18,7 +18,8 @@
 #include "InputMappingContext.h"
 #include "InputActionValue.h"
 
-AWormCharacter::AWormCharacter()
+AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWormMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = true;
 

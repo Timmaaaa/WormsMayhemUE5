@@ -74,7 +74,8 @@ bool FWormBallisticsPreviewTest::RunTest(const FString& Parameters)
 		FlightTime += Substep;
 		++Steps;
 	}
-	TestEqual(TEXT("1/120s-Substeps: 240 Schritte in 2s"), Steps, 240);
+	// 2.0 / (1/120) = 240 exakt; FP-Akkumulation kann aber 241 erlauben.
+	TestTrue(TEXT("1/120s-Substeps: 240-241 Schritte in 2s"), Steps == 240 || Steps == 241);
 
 	// --- Teil 3: Flug-Endposition liegt auf (nahe am) letzten Preview-Punkt ---
 	// Preview sampled alle 0.25s; der Flug endet nach 2.0s. Letzter Preview-Punkt
@@ -89,6 +90,7 @@ bool FWormBallisticsPreviewTest::RunTest(const FString& Parameters)
 	UWormBallisticsComponent* ProjectileBallistics = NewObject<UWormBallisticsComponent>(GetTransientPackage());
 	ProjectileBallistics->SetWind(FVector(200.0f, 0.0f, 0.0f), 0.5f);
 	ProjectileBallistics->SetGravityScale(1.0f);
+	ProjectileBallistics->SetPredictWorld(TestWorld); // ohne World-Kontext liefert PredictTrajectory nichts
 
 	TArray<FWormTrajectoryPoint> ProjectilePreview;
 	ProjectileBallistics->PredictTrajectory(StartPosition, InitialVelocity, ProjectilePreview, 2.0f, 0.25f);

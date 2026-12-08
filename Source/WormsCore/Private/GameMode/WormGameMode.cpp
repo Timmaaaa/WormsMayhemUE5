@@ -101,10 +101,18 @@ void AWormGameMode::SpawnVoxelIsland()
 
 	VoxelWorld->InitializeWorld([](const FIntVector& /*ChunkIndex*/, UWormVoxelChunkComponent& Chunk)
 	{
-		Chunk.InitializeFromDensityFunction([](const FVector& WorldPos)
-		{
-			return WormsIsland::EvalIslandDensity(WorldPos, WormsIsland::FWormIslandParams());
-		});
+		const WormsIsland::FWormIslandParams IslandParams;
+		const TFunctionRef<int32(const FVector&)> MaterialFunc =
+			[&IslandParams](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandMaterialId(WorldPos, IslandParams);
+			};
+		Chunk.InitializeFromDensityFunction(
+			[&IslandParams](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandDensity(WorldPos, IslandParams);
+			},
+			&MaterialFunc);
 	});
 
 	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Voxel-Insel initialisiert (%dx%dx%d Chunks)"),

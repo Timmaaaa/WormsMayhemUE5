@@ -46,7 +46,7 @@ class WORMSCORE_API AWormCharacter : public ACharacter, public IWormSimulationBl
 	GENERATED_BODY()
 
 public:
-	AWormCharacter();
+	AWormCharacter(const FObjectInitializer& ObjectInitializer);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Health")
 	float Health = 100.0f;

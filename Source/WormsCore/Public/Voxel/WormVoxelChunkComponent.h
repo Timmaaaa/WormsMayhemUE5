@@ -77,8 +77,9 @@ public:
 	/** Füllt das SDF-Feld mit Nullen und cached den Chunk-Origin (vor jedem Sampling aufrufen). */
 	void InitEmptyField();
 
-	/** Füllt den Chunk initial mit einer Dichte-Funktion (Weltkoordinaten -> Dichte 0..1). */
-	void InitializeFromDensityFunction(const TFunctionRef<float(const FVector&)>& DensityFunc);
+	/** Füllt den Chunk initial mit Dichte- (und optional Material-) Funktion. */
+	void InitializeFromDensityFunction(const TFunctionRef<float(const FVector&)>& DensityFunc,
+		const TFunctionRef<int32(const FVector&)>* MaterialFunc = nullptr);
 
 	/** Direktzugriff auf das SDF-Feld (für den Mesher-Task). */
 	const TArray<float>& GetDensityField() const { return DensityField; }
