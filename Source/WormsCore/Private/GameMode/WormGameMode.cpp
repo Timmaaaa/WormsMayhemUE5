@@ -8,6 +8,8 @@
 #include "Turn/WormTurnStateTurnEnd.h"
 #include "Movement/WormCharacter.h"
 #include "Weapons/WormProjectileBase.h"
+#include "Weapons/WormWeaponDefinition.h"
+#include "Weapons/WormPayloadRegistry.h"
 #include "UI/WormHUDWidget.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
@@ -17,6 +19,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EngineUtils.h"
 #include "Blueprint/UserWidget.h"
+#include "HAL/PlatformFileManager.h"
 
 AWormGameMode::AWormGameMode()
 {
@@ -46,6 +49,66 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 	{
 		TurnTimeRemaining = ActiveScheme->TurnTimeSeconds;
 	}
+
+	// P2/P2.2: Runtime-Payloads fuer alle Waffen-DAs unter /Game/Weapons bauen.
+	PayloadRegistry = NewObject<UWormPayloadRegistry>(this);
+	PayloadRegistry->Initialize();
+	PopulateWeaponPayloads();
+}
+
+void AWormGameMode::PopulateWeaponPayloads()
+{
+	if (!PayloadRegistry)
+	{
+		return;
+	}
+
+	const FString WeaponsDir = FPaths::ProjectContentDir() / TEXT("Weapons");
+	if (!FPlatformFileManager::Get().GetPlatformFile().DirectoryExists(*WeaponsDir))
+	{
+		return;
+	}
+
+	int32 ScannedCount = 0;
+	int32 PopulatedCount = 0;
+
+	FPlatformFileManager::Get().GetPlatformFile().IterateDirectory(*WeaponsDir,
+		[this, &WeaponsDir, &ScannedCount, &PopulatedCount](const TCHAR* FileNameOrDirectory, bool bIsDirectory)
+		{
+			if (bIsDirectory)
+			{
+				return true;
+			}
+
+			const FString FileName(FileNameOrDirectory);
+			if (FPaths::GetExtension(FileName) != TEXT("uasset"))
+			{
+				return true;
+			}
+			++ScannedCount;
+
+			const FString BaseName = FPaths::GetBaseFilename(FileName);
+			const FSoftObjectPath AssetPath(FString::Printf(TEXT("/Game/Weapons/%s.%s"), *BaseName, *BaseName));
+
+			UWormWeaponDefinition* Definition = Cast<UWormWeaponDefinition>(AssetPath.TryLoad());
+			if (!Definition || Definition->DefaultPayloadName.IsEmpty())
+			{
+				return true;
+			}
+
+			const int32 PayloadsBefore = Definition->OnDetonatePayloads.Num();
+			Definition->EnsureDefaultPayload(*PayloadRegistry);
+			if (Definition->OnDetonatePayloads.Num() > PayloadsBefore)
+			{
+				++PopulatedCount;
+				UE_LOG(LogTemp, Log, TEXT("WormGameMode: Runtime-Payload '%s' fuer %s erzeugt"),
+					*Definition->DefaultPayloadName, *BaseName);
+			}
+			return true;
+		});
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: %d Waffen-Payload(s) zur Laufzeit befuellt (%d uasset-Dateien geprueft)"),
+		PopulatedCount, ScannedCount);
 }
 
 void AWormGameMode::StartPlay()

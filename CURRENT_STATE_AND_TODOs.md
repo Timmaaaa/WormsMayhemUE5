@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-08 · Build grün · Paket E complete (HUD + Voicebank + Kamera) · 24/24 Tests grün · Branch `main`
+2026-12-08 · Build grün · 26/26 Tests grün · Runtime-Waffen-Payloads via `UWormPayloadRegistry` (P2) · Branch `main`
 
 ## Current State
 
@@ -18,7 +18,7 @@
 - **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, Material-Registry), `UWormVoxelChunkComponent` (16³ SDF, Material-IDs), `FWormChunkMesherTask` (async, Vertex-Colors), `WormsIsland::EvalIslandDensity` + `EvalIslandMaterialId`
 - **WormsCore/Turn**: `UWormTurnStateMachine`, States: `TurnStart`, `Aim`, `PostActionResolve`, `Retreat`, `TurnEnd`
 - **WormsCore/Movement**: `AWormCharacter` (Health, PeakFallSpeed, Knockback, Status), `UWormMovementComponent` (Jetpack, Parachute, NinjaRope), `UWormRopeComponent` (WrapPoints, bAllowRopeAttach-Check)
-- **WormsCore/Weapons**: `UWormBallisticsComponent` (1/120s Substeps, PredictTrajectory), `AWormProjectileBase`, `UWormPayloadRegistry` (Crater/Knockback/Cluster/Status)
+- **WormsCore/Weapons**: `UWormBallisticsComponent` (1/120s Substeps, PredictTrajectory), `AWormProjectileBase`, `UWormPayloadRegistry` (Crater/Knockback/Cluster/Status), `UWormWeaponDefinition.DefaultPayloadName` + `EnsureDefaultPayload()` (Runtime-Payloads; GameMode `PopulateWeaponPayloads()` fuellt alle `/Game/Weapons`-DAs in `InitGame`)
 - **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, Wind, ActiveScheme, TurnStates)
 - **WormsModSDK**: `UWormModManagerSubsystem` (Mods/*/mod.json, Payload-Overrides, Schemes)
 - **WormsBaseGame**: Content-only. `Content/VoxelMaterials` leer
@@ -39,7 +39,7 @@
 ## P2 – Vertical Slice
 - [x] Ninja-Seil-Wrapping an Voxel-Kratern
 - [x] Hot-Seat-Turn-Loop mit StateMachine
-- [~] 7 Waffen-DAs headless erzeugt (Payloads via `UWormPayloadRegistry`)
+- [x] 7 Waffen-DAs headless erzeugt (Payloads via `UWormPayloadRegistry`)
 - [x] Mod-Loading via ExampleCommunityMod
 - [x] 12/12 Tests grün
 

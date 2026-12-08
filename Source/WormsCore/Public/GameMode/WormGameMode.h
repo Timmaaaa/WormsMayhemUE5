@@ -12,6 +12,7 @@ class UWormTurnStateBase;
 class AWormCharacter;
 class AWormProjectileBase;
 class UWormHUDWidget;
+class UWormPayloadRegistry;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWormPossessed, AWormCharacter*, NewWorm);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTurnEnded);
@@ -53,6 +54,13 @@ public:
 
 	/** Fokus-Kamera auf Projektil während PostActionResolve (Paket E). */
 	void FocusCameraOnProjectile();
+
+	/**
+	 * P2/P2.2: Baut zur Laufzeit die Detonations-Payloads aller Waffen-DAs unter
+	 * /Game/Weapons ueber UWormPayloadRegistry (DefaultPayloadName -> FInstancedStruct).
+	 * Idempotent; DAs mit bereits gesetzten Payloads bleiben unveraendert.
+	 */
+	void PopulateWeaponPayloads();
 
 	/** Advances the turn cycle: TurnStart -> PlayerControl (or PostActionResolve on timeout). */
 	void StartTurnCycle();
@@ -114,9 +122,16 @@ public:
 		return TeamIndex == 0 ? Team0Queue.Num() : Team1Queue.Num();
 	}
 
+	/** P2/P2.2: Registry-Zugriff (Headless-Tests). */
+	UWormPayloadRegistry* GetPayloadRegistry() const { return PayloadRegistry; }
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turn")
 	TObjectPtr<UWormTurnStateMachine> TurnStateMachine;
+
+	/** P2/P2.2: Runtime-Registry fuer Waffen-Payload-Builder (builtin). */
+	UPROPERTY()
+	TObjectPtr<UWormPayloadRegistry> PayloadRegistry;
 
 private:
 	void SetupTeamQueues();

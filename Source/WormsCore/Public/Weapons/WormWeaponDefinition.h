@@ -6,6 +6,8 @@
 #include "WormPayloadEffect.h"
 #include "WormWeaponDefinition.generated.h"
 
+class UWormPayloadRegistry;
+
 UCLASS(Blueprintable, BlueprintType)
 class WORMSCORE_API UWormWeaponDefinition : public UPrimaryDataAsset
 {
@@ -23,4 +25,18 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Payloads")
 	TArray<FInstancedStruct> OnDetonatePayloads;
+
+	/**
+	 * Name eines Payload-Builder-Eintrags in UWormPayloadRegistry (z. B. "Crater").
+	 * FInstancedStruct-Payloads lassen sich in .uassets/Python nicht serialisieren;
+	 * der Name wird stattdessen zur Laufzeit im Registry-Builder aufgelöst.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Payloads")
+	FString DefaultPayloadName;
+
+	/**
+	 * Baut DefaultPayloadName ueber die Registry in OnDetonatePayloads (idempotent:
+	 * ueberspringt, wenn bereits Payloads vorhanden sind oder der Name leer/unbekannt ist).
+	 */
+	void EnsureDefaultPayload(UWormPayloadRegistry& Registry);
 };
