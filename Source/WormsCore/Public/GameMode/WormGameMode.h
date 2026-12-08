@@ -10,6 +10,7 @@ class UWormSchemeAsset;
 class UWormTurnStateMachine;
 class UWormTurnStateBase;
 class AWormCharacter;
+class AWormProjectileBase;
 class UWormHUDWidget;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWormPossessed, AWormCharacter*, NewWorm);
@@ -46,6 +47,12 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Turn")
 	FOnTurnEnded OnTurnEnded;
+
+	/** Registriert ein aktives Projektil für Projektil-Kamera-Verfolgung (Paket E). */
+	void RegisterActiveProjectile(AWormProjectileBase* Projectile);
+
+	/** Fokus-Kamera auf Projektil während PostActionResolve (Paket E). */
+	void FocusCameraOnProjectile();
 
 	/** Advances the turn cycle: TurnStart -> PlayerControl (or PostActionResolve on timeout). */
 	void StartTurnCycle();
@@ -88,6 +95,9 @@ public:
 
 	UFUNCTION()
 	void HandleWormFallDamage(float DamageAmount, AActor* DamageCauser);
+
+	UFUNCTION()
+	void HandleProjectileLanded(const FVector& LandLocation);
 
 	UFUNCTION(BlueprintPure, Category = "Turn")
 	FGameplayTag GetCurrentPhaseTag() const;
@@ -132,6 +142,11 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AWormCharacter> ActiveWorm;
+
+	UPROPERTY()
+	TArray<TObjectPtr<AWormProjectileBase>> ActiveProjectiles;
+
+	TObjectPtr<AWormProjectileBase> CameraFollowProjectile;
 
 	int32 CurrentTeamIndex = 0;
 	int32 CurrentWormIndex = 0;

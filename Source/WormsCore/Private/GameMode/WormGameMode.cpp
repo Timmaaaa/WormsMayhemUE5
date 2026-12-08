@@ -7,6 +7,7 @@
 #include "Turn/WormTurnStateTurnStart.h"
 #include "Turn/WormTurnStateTurnEnd.h"
 #include "Movement/WormCharacter.h"
+#include "Weapons/WormProjectileBase.h"
 #include "UI/WormHUDWidget.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
@@ -338,6 +339,13 @@ void AWormGameMode::AdvanceToRetreat()
 
 void AWormGameMode::AdvanceToResolve()
 {
+	// Paket E: Fokus-Kamera auf erstes aktives Projektil (falls vorhanden).
+	if (!ActiveProjectiles.IsEmpty())
+	{
+		CameraFollowProjectile = ActiveProjectiles[0];
+		FocusCameraOnProjectile();
+	}
+
 	if (UWormTurnStateBase* ResolveState = FindStateByTagName(TEXT("Worms.Turn.PostActionResolve")))
 	{
 		TurnStateMachine->TransitionState(ResolveState);
@@ -429,4 +437,51 @@ void AWormGameMode::PossessNextWorm()
 FGameplayTag AWormGameMode::GetCurrentPhaseTag() const
 {
 	return TurnStateMachine ? TurnStateMachine->GetCurrentPhaseTag() : FGameplayTag();
+}
+
+void AWormGameMode::RegisterActiveProjectile(AWormProjectileBase* Projectile)
+{
+	if (!Projectile)
+	{
+		return;
+	}
+
+	ActiveProjectiles.Add(Projectile);
+
+	// Bind to detonation to clean up and reset camera
+	Projectile->OnProjectileLanded.AddDynamic(this, &AWormGameMode::HandleProjectileLanded);
+}
+
+void AWormGameMode::FocusCameraOnProjectile()
+{
+	if (!CameraFollowProjectile || !GetWorld())
+	{
+		return;
+	}
+
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (PC)
+	{
+		PC->SetViewTargetWithBlend(CameraFollowProjectile, 0.3f, EViewTargetBlendFunction::VTBlend_Cubic);
+	}
+}
+
+UFUNCTION()
+void AWormGameMode::HandleProjectileLanded(const FVector& LandLocation)
+{
+	// Remove from active list
+	ActiveProjectiles.RemoveAllSwap([LandLocation](const TObjectPtr<AWormProjectileBase>& Proj)
+	{
+		return Proj && Proj->GetActorLocation() == LandLocation;
+	});
+
+	// Reset camera to active worm if no more projectiles
+	if (ActiveProjectiles.IsEmpty() && ActiveWorm)
+	{
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		if (PC)
+		{
+			PC->SetViewTargetWithBlend(ActiveWorm, 0.5f, EViewTargetBlendFunction::VTBlend_Cubic);
+		}
+	}
 }

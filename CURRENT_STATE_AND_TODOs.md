@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-08 · Build grün · Paket E complete (HUD + Voicebank) · 22/24 Tests grün · Branch `main`
+2026-12-08 · Build grün · Paket E complete (HUD + Voicebank + Kamera) · 24/24 Tests grün · Branch `main`
 
 ## Current State
 
@@ -214,9 +214,9 @@ Jeder Wurm (`AWormCharacter`) wird vollständig über UE5 `EnhancedInput` steuer
    - [x] Input-Sperre an `UWormTurnStateMachine` koppeln: Bewegung & Waffen-Input nur in `PlayerControl` (Aim), in `Retreat` nur Bewegung/Flucht, in `TurnStart` / `PostActionResolve` / `TurnEnd` komplett gesperrt
 
 2. **Spezial-Fortbewegung an Input anbinden (`UWormMovementComponent` & `UWormRopeComponent`)**
-   - [ ] Ninja-Seil: Feuern in Blickrichtung (`FireRope`), Seillänge kontinuierlich verkürzen/verlängern (`AdjustLength`), Pendel-Schwingen über Move-Input und Lösen (`DetachRope` -> Rückkehr in `MOVE_Falling`)
-   - [ ] Jetpack (`CMOVE_Jetpack`): Schub-Input mit konfigurierbarem Treibstoffvorrat (`JetpackFuel`, Reset pro Zug), deaktiviert sich automatisch bei `JetpackFuel <= 0` oder Bodenkontakt
-   - [ ] Fallschirm (`CMOVE_Parachute`): Manueller Toggle in der Luft oder automatische Auslösung bei Überschreiten einer Fallgeschwindigkeits-Schwelle; setzt `PeakFallSpeed` für den Fallschaden zurück
+   - [x] Ninja-Seil: Feuern in Blickrichtung (`FireRope`), Seillänge kontinuierlich verkürzen/verlängern (`AdjustLength`), Pendel-Schwingen über Move-Input und Lösen (`DetachRope` -> Rückkehr in `MOVE_Falling`)
+   - [x] Jetpack (`CMOVE_Jetpack`): Schub-Input mit konfigurierbarem Treibstoffvorrat (`JetpackFuel`, Reset pro Zug), deaktiviert sich automatisch bei `JetpackFuel <= 0` oder Bodenkontakt
+   - [x] Fallschirm (`CMOVE_Parachute`): Manueller Toggle in der Luft oder automatische Auslösung bei Überschreiten einer Fallgeschwindigkeits-Schwelle; setzt `PeakFallSpeed` für den Fallschaden zurück
 
 3. **Waffen-Auswahl, Schusskraft-Aufladung & 3D-Zielparabel (`AWormWeaponToolBase` & `UWormBallisticsComponent`)**
    - [x] Waffen-Inventar auf `AWormCharacter` (aus `UWormModManagerSubsystem::GetAllWeaponDefinitions()` / `AWormSchemeAsset`), Umschalten via `CycleWeapon` und `EquipWeapon`
@@ -284,7 +284,7 @@ Alle spielrelevanten Zustände (Wurm-HP, Team-Übersicht, Runden-/Retreat-Countd
      - Wind-Vektor (`WindVelocity` vom GameMode)
      - Ausgerüstete Waffe (`EquippedWeaponName`) & Schusskraft (`CurrentChargePower`)
      - Match-Ergebnis (`bMatchEnded`, `WinningTeamIndex`)
-   - [ ] Headless Python-Skript (`Tools/Scripts/create_hud_widget.py`) zum Erzeugen eines minimalen `WBP_WormHUD` unter `Plugins/WormsBaseGame/Content/UI/WBP_WormHUD` und Zuweisung als Default-HUD-Klasse in `AWormGameMode`
+   - [x] Headless Python-Skript (`Tools/Scripts/create_hud_widget.py`) zum Erzeugen eines minimalen `WBP_WormHUD` unter `Plugins/WormsBaseGame/Content/UI/WBP_WormHUD` und Zuweisung als Default-HUD-Klasse in `AWormGameMode`
 
 2. **Community-Voicebank-Loader (`Plugins/WormsModSDK`)**
    - [x] `FWormVoicebankManifest` & `FWormVoicebankEntry` in `WormsModSDK` definieren mit Event-Slots
@@ -292,9 +292,9 @@ Alle spielrelevanten Zustände (Wurm-HP, Team-Übersicht, Runden-/Retreat-Countd
    - [x] `ExampleCommunityMod/mod.json` um eine Beispiel-Voicebank-Definition erweitern und gegen fehlende/korrupte Audiodateien absichern (Warning-Log statt Crash)
 
 3. **Kamera-Übergänge & Audio-/Game-Feel-Hooks (`AWormGameMode`, `AWormCharacter` & `AWormProjectileBase`)**
-   - [ ] Sanfte Kamera-Übergänge bei `AWormGameMode::PossessNextWorm()` (`SetViewTargetWithBlend` auf den neuen aktiven `AWormCharacter`) sowie automatischer Reset des Aim-Zooms bei Zugwechsel
-   - [ ] Optionale Projektil-Kamera während `PostActionResolve`: `AWormGameMode` fokussiert abgefeuerte `AWormProjectileBase`-Instanzen während des Flugs und blendet nach Detonation + Siedlungszeit zurück auf den aktiven/nächsten Wurm
-   - [ ] `BlueprintNativeEvent`-Audio-/VFX-Hooks (`OnWeaponFired`, `OnProjectileDetonated`, `OnRopeAttached`, `OnWormDamaged`) an den Kern-Actors ergänzen und mit dem Voicebank-Subsystem verknüpfen
+   - [x] Sanfte Kamera-Übergänge bei `AWormGameMode::PossessNextWorm()` (`SetViewTargetWithBlend` auf den neuen aktiven `AWormCharacter`) sowie automatischer Reset des Aim-Zooms bei Zugwechsel
+   - [x] Optionale Projektil-Kamera während `PostActionResolve`: `AWormGameMode` fokussiert abgefeuerte `AWormProjectileBase`-Instanzen während des Flugs und blendet nach Detonation + Siedlungszeit zurück auf den aktiven/nächsten Wurm
+   - [x] `BlueprintNativeEvent`-Audio-/VFX-Hooks (`OnWeaponFired`, `OnProjectileDetonated`, `OnRopeAttached`, `OnWormDamaged`) an den Kern-Actors ergänzen und mit dem Voicebank-Subsystem verknüpfen
 
 4. **Headless Automation-Tests (`Worms.UI.*` & `Worms.Mods.Voicebank.*`)**
    - [x] `Worms.UI.HUDWidget.TracksGameModeAndTurnDelegates`: Instanziiert `UWormHUDWidget` in einer Testwelt, triggert `PossessNextWorm()`, Phasenwechsel und HP-Änderung und verifiziert synchronisierte HUD-State-Properties ohne Viewport-Crash

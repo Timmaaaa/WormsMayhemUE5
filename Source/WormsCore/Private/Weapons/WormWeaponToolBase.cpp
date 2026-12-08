@@ -1,6 +1,7 @@
 #include "Weapons/WormWeaponToolBase.h"
 #include "Weapons/WormProjectileBase.h"
 #include "Weapons/WormBallisticsComponent.h"
+#include "GameMode/WormGameMode.h"
 #include "Engine/World.h"
 
 AWormWeaponToolBase::AWormWeaponToolBase()
@@ -39,6 +40,12 @@ void AWormWeaponToolBase::Fire(const FVector& StartLocation, const FVector& Dire
 
 	// Schusskraft-Skalierung: Basis-Kraft * aktuelle Charge (0.1..1.0).
 	Projectile->LaunchProjectile(SafeDirection * ChargePower);
+
+	// Paket E: Projektil für Kamera-Verfolgung registrieren.
+	if (AWormGameMode* GameMode = GetWorld() ? Cast<AWormGameMode>(GetWorld()->GetAuthGameMode()) : nullptr)
+	{
+		GameMode->RegisterActiveProjectile(Projectile);
+	}
 
 	// Paket E: Audio-/VFX-Hook (BP-Überschreibung für Sound/Effekte).
 	OnWeaponFiredNative(StartLocation, ChargePower);

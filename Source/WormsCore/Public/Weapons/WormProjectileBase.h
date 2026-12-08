@@ -37,6 +37,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Ballistics")
 	FOnProjectileLanded OnProjectileLanded;
 
+	/** BlueprintNativeEvent-Hook: wird bei Detonation aufgerufen (Audio/VFX/Kamera). */
+	UFUNCTION(BlueprintNativeEvent, Category = "Weapons")
+	void OnProjectileDetonated(const FVector& ImpactPoint);
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ballistics")
 	TObjectPtr<UWormBallisticsComponent> BallisticsComponent;

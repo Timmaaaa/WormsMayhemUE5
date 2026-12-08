@@ -77,4 +77,10 @@ void AWormProjectileBase::Detonate(const FVector& ImpactPoint)
 	ExecutePayloads(ExtraPayloads);
 
 	OnProjectileLanded.Broadcast(ImpactPoint);
+	OnProjectileDetonated(ImpactPoint);
+}
+
+void AWormProjectileBase::OnProjectileDetonated_Implementation(const FVector& ImpactPoint)
+{
+	// Default: nichts (BP-Klassen überschreiben für Sound-/VFX-Hooks).
 }
