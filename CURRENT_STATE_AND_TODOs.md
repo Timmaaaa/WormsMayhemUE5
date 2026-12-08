@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-08 · Build grün · 26/26 Tests grün · Runtime-Waffen-Payloads via `UWormPayloadRegistry` (P2) · Branch `main`
+2026-12-08 · Build grün · 26/26 Tests grün · Runtime-Waffen-Payloads via `UWormPayloadRegistry` (P2 + P2.2 complete) · Branch `main`
 
 ## Current State
 
@@ -44,7 +44,7 @@
 - [x] 12/12 Tests grün
 
 ## P2.2 – Vertical Slice (Abschluss)
-- [~] Weapon-Payloads in DAs: Runtime via `UWormPayloadRegistry`, Editor-Nachtrag optional
+- [x] Weapon-Payloads in DAs: Runtime via `UWormPayloadRegistry`, Editor-Nachtrag optional
 - [x] Mod-SDK Payload-Overrides + Schemes mit Safe-Clamping
 - [x] Doku-Sync: QWEN.md auf UE 5.8
 - [x] Turn-States + GameMode-Verdrahtung
