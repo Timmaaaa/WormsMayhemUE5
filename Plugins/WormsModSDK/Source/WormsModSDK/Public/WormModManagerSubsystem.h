@@ -10,6 +10,7 @@ class UAssetManager;
 class UWormWeaponDefinition;
 class UWormPayloadRegistry;
 class UWormSchemeAsset;
+class FPakPlatformFile;
 
 UCLASS()
 class WORMSMODSDK_API UWormModManagerSubsystem : public UGameInstanceSubsystem
@@ -60,7 +61,9 @@ public:
 
 private:
 	void ScanAndLoadMods();
-	void MountPakFiles(const FString& ModPath);
+	void MountPakFiles();
+	/** Entfernt alle gemounteten Pak-Dateien wieder aus dem PlatformFileManager (Crash-Fix: Shutdown-Assertion). */
+	void UnmountPakFiles();
 	void ParseWeaponManifest(const TSharedPtr<class FJsonObject>& WeaponObj);
 	void ParseSchemeManifest(const TSharedPtr<class FJsonObject>& SchemeObj);
 	void ParseVoicebankManifest(const TSharedPtr<class FJsonObject>& VoicebankObj, const FString& ModDir, const FString& ModId);
@@ -79,4 +82,7 @@ private:
 	/** Geladene Voicebanks (Paket E); Keys = VoicebankId. */
 	UPROPERTY()
 	TMap<FString, FWormVoicebankManifest> VoicebankManifests;
+
+	/** Gemountete Pak-Dateien; muessen vor Shutdown wieder entfernt werden. */
+	TArray<FPakPlatformFile*> MountedPakFiles;
 };

@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · Build grün (Editor + Game) · 26/26 Automation-Tests grün · P5.1 Greybox-Meshes (Character/Projektil/Rope) verdrahtet · Input-Assets + Ballistik-Preview + Voxel-Material verifiziert · Bekannter Alt-Crash: Standalone-AssetRegistry (BufferReader-Assertion, vor-session-Logs) · Branch `main`
+2026-12-09 · Startup-Crash behoben: Mod-Pak-Mount vor AssetRegistry-Scan + `RemovePlatformFile` in `Deinitialize()` (Shutdown-Assertion `FoundElement == PlatformFileToRemove` tot, Clean-Quit verifiziert) · Build grün (Editor + Game) · 26/26 Automation-Tests grün · Branch `main`
 
 ## Current State
 
@@ -19,7 +19,7 @@
 - **WormsCore/Weapons**: `UWormBallisticsComponent` (`1/120s` Substeps, `PredictTrajectory`), `AWormProjectileBase`, `UWormPayloadRegistry` (Crater/Knockback/Cluster/Status), `UWormWeaponDefinition` (`DefaultPayloadName` + `EnsureDefaultPayload()`, `AWormGameMode::PopulateWeaponPayloads()` in `InitGame`)
 - **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, Wind, `ActiveScheme`, `TurnStates`, `SetViewTargetWithBlend`, Projektil-Kamera, `DefaultHUDWidgetClass`)
 - **WormsCore/UI**: `UWormHUDWidget` (Delegate-basiert, null Tick-Polling)
-- **WormsModSDK**: `UWormModManagerSubsystem` (`Mods/*/mod.json`, Payload-Overrides, `schemes[]` mit Safe-Clamping, Runtime-WAV-Voicebank-Loader, `.pak`-Mount)
+- **WormsModSDK**: `UWormModManagerSubsystem` (`Mods/*/mod.json`, Payload-Overrides, `schemes[]` mit Safe-Clamping, Runtime-WAV-Voicebank-Loader, `.pak`-Mount + Clean-Unmount via `RemovePlatformFile` in `Deinitialize()`; Mount läuft vor `LoadMods()` + erzwungenem AssetRegistry-Scan)
 - **Content & Plugins**: `Content/Maps/TestIsland.umap`, `Content/Weapons/` (8 Waffen-DAs mit `DefaultPayloadName`), `Plugins/WormsBaseGame/Content/` (`VoxelMaterials/DA_Mat_*`, `UI/WBP_WormHUD`), `Mods/ExampleCommunityMod/` (`mod.json`, `ExampleMod.pak`)
 - **Tools/**: `CodeGraphMCP/worms_graph_mcp.py`, `Scripts/` (`create_test_map.py`, `create_voxel_materials.py`, `create_hud_widget.py`, `set_weapon_default_payloads.py`, `create_input_assets.py`)
 

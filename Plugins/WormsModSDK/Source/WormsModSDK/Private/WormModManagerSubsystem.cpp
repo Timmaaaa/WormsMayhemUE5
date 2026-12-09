@@ -1,5 +1,6 @@
 #include "WormModManagerSubsystem.h"
 #include "Engine/AssetManager.h"
+#include "Modules/ModuleManager.h"
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -26,12 +27,27 @@ void UWormModManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	PayloadRegistry = NewObject<UWormPayloadRegistry>(this);
 	PayloadRegistry->Initialize();
 
+	// Mod-Assets (und Pak-Dateien) muessen vor dem ersten AssetLoad im Editor geladen werden.
+	// Der Engine-Load (ueber UAssetManager / Scan) haengt sonst am pakierten AssetRegistry.
+	FModuleManager::Get().LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get().ScanPathsSynchronous(
+		TArray<FString>{ FPaths::ProjectContentDir() }, /*bForceRefresh=*/true);
+
+	// Pak-Dateien vor dem AssetManager-Scan (LoadMods) mounten, damit die Assets im AssetRegistry landen.
+	MountPakFiles();
+
 	LoadMods();
 }
 
 void UWormModManagerSubsystem::Deinitialize()
 {
 	Super::Deinitialize();
+
+	// Gemountete Pak-Dateien vor dem Shutdown entfernen. Bleiben die FPakPlatformFile-
+	// Instanzen im PlatformFileManager haengen, assertiert die Engine beim Shutdown
+	// ("FoundElement == PlatformFileToRemove" in PlatformFileManager.cpp).
+	// RemovePlatformFile ist laut Header nach Engine-Init heikel, aber noetig:
+	// ohne Removal stirbt die Instanz waehrend des PakFile-Teardowns und assertiert.
+	UnmountPakFiles();
 
 	WeaponDefinitions.Empty();
 	ModWeapons.Empty();
@@ -532,40 +548,95 @@ void UWormModManagerSubsystem::ScanAndLoadMods()
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Mod manifest JSON invalid: %s"), *ManifestPath);
 		}
-
-		MountPakFiles(ModDir);
 	}
 }
 
-void UWormModManagerSubsystem::MountPakFiles(const FString& ModPath)
+void UWormModManagerSubsystem::MountPakFiles()
 {
-	TArray<FString> PakFiles;
-	FPlatformFileManager::Get().GetPlatformFile().FindFiles(PakFiles, *ModPath, TEXT("pak"));
-
-	for (const FString& PakFile : PakFiles)
+	const FString ModsDir = FPaths::ProjectDir() / TEXT("Mods");
+	if (!FPlatformFileManager::Get().GetPlatformFile().DirectoryExists(*ModsDir))
 	{
-		const FString PakFilePath = FPaths::Combine(ModPath, PakFile);
+		return;
+	}
 
-		FPakPlatformFile* PakPlatformFile = new FPakPlatformFile();
-		IPlatformFile* InnerPlatformFile = &FPlatformFileManager::Get().GetPlatformFile();
-		if (!PakPlatformFile->Initialize(InnerPlatformFile, TEXT("")))
+	TArray<FString> ModDirs;
+	FPlatformFileManager::Get().GetPlatformFile().IterateDirectory(*ModsDir,
+		[&ModDirs](const TCHAR* FilenameOrDirectory, bool bIsDirectory)
 		{
-			delete PakPlatformFile;
-			UE_LOG(LogTemp, Error, TEXT("Failed to initialize Pak platform file: %s"), *PakFilePath);
+			if (bIsDirectory)
+			{
+				ModDirs.Add(FilenameOrDirectory);
+			}
+			return true;
+		});
+
+	for (const FString& ModDir : ModDirs)
+	{
+		TArray<FString> PakFiles;
+		FPlatformFileManager::Get().GetPlatformFile().FindFiles(PakFiles, *ModDir, TEXT("pak"));
+
+		for (const FString& PakFile : PakFiles)
+		{
+			const FString PakFilePath = FPaths::Combine(ModDir, PakFile);
+
+			FPakPlatformFile* PakPlatformFile = new FPakPlatformFile();
+			IPlatformFile* InnerPlatformFile = &FPlatformFileManager::Get().GetPlatformFile();
+			if (!PakPlatformFile->Initialize(InnerPlatformFile, TEXT("")))
+			{
+				delete PakPlatformFile;
+				UE_LOG(LogTemp, Error, TEXT("Failed to initialize Pak platform file: %s"), *PakFilePath);
+				continue;
+			}
+
+			if (PakPlatformFile->Mount(*PakFilePath, 0, *ModDir))
+			{
+				const bool bInserted = FPlatformFileManager::Get().InsertPlatformFile(PakPlatformFile);
+				if (!bInserted)
+				{
+					// Insert fehlgeschlagen: Mount ruegaengig machen, sonst leakt die Instanz.
+					PakPlatformFile->Unmount(*PakFilePath);
+					delete PakPlatformFile;
+					UE_LOG(LogTemp, Error, TEXT("Failed to insert Pak platform file: %s"), *PakFilePath);
+					continue;
+				}
+
+				MountedPakFiles.Add(PakPlatformFile);
+				UE_LOG(LogTemp, Log, TEXT("Mounted Pak File: %s"), *PakFilePath);
+			}
+			else
+			{
+				delete PakPlatformFile;
+				UE_LOG(LogTemp, Error, TEXT("Failed to mount Pak file: %s"), *PakFilePath);
+			}
+		}
+	}
+}
+
+void UWormModManagerSubsystem::UnmountPakFiles()
+{
+	if (MountedPakFiles.IsEmpty())
+	{
+		return;
+	}
+
+	const int32 RemovedCount = MountedPakFiles.Num();
+
+	for (FPakPlatformFile* PakPlatformFile : MountedPakFiles)
+	{
+		if (!PakPlatformFile)
+		{
 			continue;
 		}
 
-		if (PakPlatformFile->Mount(*PakFilePath, 0, *ModPath))
-		{
-			const bool bInserted = FPlatformFileManager::Get().InsertPlatformFile(PakPlatformFile);
-			const bool bTopmostIsPak = (&FPlatformFileManager::Get().GetPlatformFile()) == PakPlatformFile;
-			UE_LOG(LogTemp, Log, TEXT("Mounted Pak File: %s (Inserted=%d, TopmostIsPak=%d)"),
-				*PakFilePath, bInserted ? 1 : 0, bTopmostIsPak ? 1 : 0);
-		}
-		else
-		{
-			delete PakPlatformFile;
-			UE_LOG(LogTemp, Error, TEXT("Failed to mount Pak file: %s"), *PakFilePath);
-		}
+		// Instanz aus dem PlatformFileManager entfernen, BEVOR sie stirbt.
+		// Bleibt die FPakPlatformFile-Instanz im Manager haengen, assertiert die Engine
+		// beim Shutdown ("FoundElement == PlatformFileToRemove" in PlatformFileManager.cpp),
+		// weil sie dann waehrend/ohne korrekten Removal-Pfad geleert wird.
+		FPlatformFileManager::Get().RemovePlatformFile(PakPlatformFile);
+
+		delete PakPlatformFile;
 	}
+
+	MountedPakFiles.Empty();
+	UE_LOG(LogTemp, Log, TEXT("UnmountPakFiles: %d Mod-Paks entfernt"), RemovedCount);
 }
