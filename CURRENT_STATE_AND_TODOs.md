@@ -55,11 +55,11 @@
 - [x] **Airdrop-Crates (`AWormCratePickup`)**: Fallschirm-Kisten (HP-Reward) mit `IWormSimulationBlocker`, Spawn bei `TurnStart` via `SpawnCrateForCurrentTurn()` + `Collect()` mit `Heal()` + Test `Worms.World.CrateDropPickup`
 
 ### P5.3 – Klassischer 2D-Modus („mit allem drum und dran“)
-- [ ] **Scheme- & Mod-Flag (`UWormSchemeAsset` & `WormsModSDK`)**: `bIs2DMode`, `PlaneY` (`0.0f`) und `CameraDistance2D` (`1800.0f`) ergänzen + JSON-Support (`"is2DMode"`, `"planeY"`, `"cameraDistance2D"`) in `UWormModManagerSubsystem` + Default-Scheme `DA_Scheme_Classic2D` & `Set2DModeEnabled(bool)`
-- [ ] **2D-Physik-, Ballistik- & Bewegungs-Lock (`Y = PlaneY`)**: Links/Rechts-Bewegung entlang X (`Yaw = 0°`/`180°`), stufenloses Pitch-Zielen (`-85°` bis `+85°`), Vorwärtssprung + klassischer **Backflip** (`IA_Backflip`), strikter Y-Plane-Lock (`WindVelocity.Y = 0`, `Velocity.Y = 0`, `Y = PlaneY`) für Würmer, Projektile, Cluster-Splitter, Ninja-Seil und Crates
-- [ ] **2D-Kamera & 2D-Fadenkreuz**: Seitliche 2D-Kamera entlang der Y-Achse (Zoom per Mausrad, sanftes Tracking auf aktiven Wurm & Projektile) + sichtbares 2D-Ziel-Fadenkreuz vor dem Wurm in der X-Z-Ebene
-- [ ] **2D-Voxel-Querschnittsinsel (`AWormVoxelWorld`)**: Im 2D-Modus schmale Querschnittsinsel (begrenzte Y-Tiefe mit `Grass`/`Dirt`/`Rock`/`Bedrock`-Schichtung + Bögen/Höhlen) erzeugen und Krater über die gesamte Y-Tiefe ausstanzen
-- [ ] **2D-HUD & Automation-Tests**: Links/Rechts-Windbalken + `bIs2DMode`-Status im `UWormHUDWidget` + Tests `Worms.Mode2D.PlaneLockAndBackflip` und `Worms.Mode2D.VoxelSliceAndCrater`
+- [x] **Scheme- & Mod-Flag (`UWormSchemeAsset` & `WormsModSDK`)**: `bIs2DMode`, `PlaneY` (`0.0f`) und `CameraDistance2D` (`1800.0f`) ergänzt + JSON-Support (`"is2DMode"`, `"planeY"`, `"cameraDistance2D"`) in `UWormModManagerSubsystem` + Default-Scheme `DA_Scheme_Classic2D` & `Set2DModeEnabled(bool)`
+- [x] **2D-Physik-, Ballistik- & Bewegungs-Lock (`Y = PlaneY`)**: Links/Rechts-Bewegung entlang X (`Yaw = 0°`/`180°`), stufenloses Pitch-Zielen (`-85°` bis `+85°`), Vorwärtssprung + klassischer **Backflip** (`IA_Backflip`), strikter Y-Plane-Lock (`WindVelocity.Y = 0`, `Velocity.Y = 0`, `Y = PlaneY`) für Würmer, Projektile, Cluster-Splitter, Ninja-Seil und Crates
+- [x] **2D-Kamera & 2D-Fadenkreuz**: Seitliche 2D-Kamera entlang der Y-Achse (Zoom per Mausrad, sanftes Tracking auf aktiven Wurm & Projektile) + sichtbares 2D-Ziel-Fadenkreuz vor dem Wurm in der X-Z-Ebene
+- [x] **2D-Voxel-Querschnittsinsel (`AWormVoxelWorld`)**: Im 2D-Modus schmale Querschnittsinsel (begrenzte Y-Tiefe mit `Grass`/`Dirt`/`Rock`/`Bedrock`-Schichtung + Bögen/Höhlen) erzeugen und Krater über die gesamte Y-Tiefe ausstanzen
+- [x] **2D-HUD & Automation-Tests**: Links/Rechts-Windbalken + `bIs2DMode`-Status im `UWormHUDWidget` + Tests `Worms.Mode2D.PlaneLockAndBackflip` und `Worms.Mode2D.VoxelSliceAndCrater`
 
 ### P5.4 – Packaging & Mod-Distribution
 - [ ] **Headless Cook & Package (`Win64`)**: `RunUAT.bat BuildCookRun` für `WormsMayhem` (`Win64 Development`) testen und sicherstellen, dass `/Game/Weapons/*`, `/Game/Input/*`, `/Game/Schemes/*`, `WormsBaseGame` und externe `Mods/*/` im gepackten Build für 3D- und 2D-Modus geladen werden

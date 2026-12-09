@@ -38,6 +38,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Wind")
 	FVector WindVelocity = FVector::ZeroVector;
 
+	/** True, wenn der 2D-Modus aktiv ist (aus ActiveScheme->bIs2DMode in InitGame). */
+	UPROPERTY(BlueprintReadOnly, Category = "2D")
+	bool bIs2DModeActive = false;
+
 	/** HUD-Klasse, die in StartPlay() für den lokalen PlayerController gespawnt wird (Paket E). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "HUD")
 	TSubclassOf<UWormHUDWidget> DefaultHUDWidgetClass;

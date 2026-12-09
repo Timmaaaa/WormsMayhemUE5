@@ -31,4 +31,18 @@ public:
 	/** Wasseranstieg pro Zug in cm, sobald Sudden Death aktiv ist. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Turn|SuddenDeath")
 	float WaterRisePerTurn = 150.0f;
+
+	// --- P5.3: 2D-Modus ---
+
+	/** Aktiviert den klassischen 2D-Modus (Y-Plane-Lock, Seitenkamera). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "2D|Mode")
+	bool bIs2DMode = false;
+
+	/** Y-Koordinate der 2D-Spiellebene (Wuermer/Projektil bleiben auf dieser Y-Ebene). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "2D|Mode")
+	float PlaneY = 0.0f;
+
+	/** Kammerabstand der 2D-Seitenkamera (Laenge des Camera-Booms). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "2D|Mode")
+	float CameraDistance2D = 1800.0f;
 };

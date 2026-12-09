@@ -61,6 +61,7 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 	if (ActiveScheme)
 	{
 		TurnTimeRemaining = ActiveScheme->TurnTimeSeconds;
+		bIs2DModeActive = ActiveScheme->bIs2DMode;
 	}
 
 	// P2/P2.2: Runtime-Payloads fuer alle Waffen-DAs unter /Game/Weapons bauen.
@@ -128,6 +129,12 @@ void AWormGameMode::StartPlay()
 {
 	Super::StartPlay();
 
+	// P5.3: 2D-Modus — Wind nur in X-Richtung.
+	if (bIs2DModeActive)
+	{
+		WindVelocity.Y = 0.0f;
+	}
+
 	SpawnVoxelIsland();
 	SpawnWormsAtPlayerStarts();
 	SetupTeamQueues();
@@ -189,20 +196,51 @@ void AWormGameMode::SpawnVoxelIsland()
 		return;
 	}
 
-	VoxelWorld->InitializeWorld([](const FIntVector& /*ChunkIndex*/, UWormVoxelChunkComponent& Chunk)
+	VoxelWorld->InitializeWorld([this](const FIntVector& /*ChunkIndex*/, UWormVoxelChunkComponent& Chunk)
 	{
 		const WormsIsland::FWormIslandParams IslandParams;
-		const TFunctionRef<int32(const FVector&)> MaterialFunc =
-			[&IslandParams](const FVector& WorldPos)
-			{
-				return WormsIsland::EvalIslandMaterialId(WorldPos, IslandParams);
-			};
-		Chunk.InitializeFromDensityFunction(
-			[&IslandParams](const FVector& WorldPos)
-			{
-				return WormsIsland::EvalIslandDensity(WorldPos, IslandParams);
-			},
-			&MaterialFunc);
+
+		// P5.3: 2D-Modus — schmale Querschnittsinsel (begrenzte Y-Tiefe).
+		if (bIs2DModeActive)
+		{
+			const float PlaneYVal = ActiveScheme ? ActiveScheme->PlaneY : 0.0f;
+			const float YHalfWidth = 200.0f; // ±200 cm um PlaneY
+
+			// Y-Tiefe begrenzen: Dichte auf Luft (2.0) setzen außerhalb [PlaneY-200, PlaneY+200].
+			const TFunctionRef<float(const FVector&)> DensityFunc =
+				[&IslandParams, PlaneYVal, YHalfWidth](const FVector& WorldPos)
+				{
+					const float BaseDensity = WormsIsland::EvalIslandDensity(WorldPos, IslandParams);
+					if (FMath::Abs(WorldPos.Y - PlaneYVal) > YHalfWidth)
+					{
+						return 2.0f; // Definitiv Luft.
+					}
+					return BaseDensity;
+				};
+
+			const TFunctionRef<int32(const FVector&)> MaterialFunc =
+				[&IslandParams](const FVector& WorldPos)
+				{
+					return WormsIsland::EvalIslandMaterialId(WorldPos, IslandParams);
+				};
+
+			Chunk.InitializeFromDensityFunction(DensityFunc, &MaterialFunc);
+		}
+		else
+		{
+			// 3D-Standard: Volle Insel.
+			const TFunctionRef<int32(const FVector&)> MaterialFunc =
+				[&IslandParams](const FVector& WorldPos)
+				{
+					return WormsIsland::EvalIslandMaterialId(WorldPos, IslandParams);
+				};
+			Chunk.InitializeFromDensityFunction(
+				[&IslandParams](const FVector& WorldPos)
+				{
+					return WormsIsland::EvalIslandDensity(WorldPos, IslandParams);
+				},
+				&MaterialFunc);
+		}
 	});
 
 	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Voxel-Insel initialisiert (%dx%dx%d Chunks)"),
@@ -322,6 +360,13 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 			{
 				Worm->FallDamageMultiplier = ActiveScheme->FallDamageMultiplier;
 				Worm->GetCharacterMovement()->GravityScale = ActiveScheme->GravityScale;
+
+				// P5.3: 2D-Modus an Wurm propagieren.
+				if (ActiveScheme->bIs2DMode)
+				{
+					Worm->PlaneY = ActiveScheme->PlaneY;
+					Worm->Set2DModeEnabled(true);
+				}
 			}
 
 			// Wire elimination: remove from team queues + abort turn if active

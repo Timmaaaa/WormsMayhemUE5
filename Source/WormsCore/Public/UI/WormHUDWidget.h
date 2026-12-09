@@ -80,6 +80,10 @@ public:
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "HUD|Match")
 	int32 WinningTeamIndex = -1;
 
+	/** True wenn der 2D-Modus aktiv ist (P5.3). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "HUD|2D")
+	bool bIs2DMode = false;
+
 	// --- Blueprint-Hooks (BP-Überschreibung, z. B. Widget-Aktualisierung) ---
 
 	/** Wird bei jedem Phasenwechsel der Turn-State-Machine aufgerufen. */

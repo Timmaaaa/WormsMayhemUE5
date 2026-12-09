@@ -130,6 +130,24 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Worms|Camera")
 	void ResetAimMode();
 
+	// --- P5.3: 2D-Modus ---
+
+	/** Aktiviert/deaktiviert den 2D-Plane-Lock fuer diesen Wurm. */
+	UFUNCTION(BlueprintCallable, Category = "Worms|2D")
+	void Set2DModeEnabled(bool bEnabled);
+
+	/** True, solange der 2D-Plane-Lock aktiv ist. */
+	UFUNCTION(BlueprintPure, Category = "Worms|2D")
+	bool Is2DModeEnabled() const { return b2DModeEnabled; }
+
+	/** Y-Koordinate der 2D-Spiellebene (wird bei Set2DModeEnabled uebernommen). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Worms|2D")
+	float PlaneY = 0.0f;
+
+	/** Klassischer Backflip: Aufwaerts-Impuls + 360-Grad-Pitch-Rotation ueber die X-Achse. */
+	UFUNCTION(BlueprintCallable, Category = "Worms|2D")
+	void DoBackflip();
+
 	UFUNCTION(BlueprintCallable, Category = "Worms|Health")
 	void ApplyDamage(float Damage, AActor* DamageCauser = nullptr);
 
@@ -255,6 +273,15 @@ private:
 	void ToggleAimMode();
 
 	bool bAimMode = false;
+
+	/** P5.3: 2D-Plane-Lock aktiv (Y wird auf PlaneY geclampt, Wind.Y=0). */
+	bool b2DModeEnabled = false;
+
+	/** P5.3: Fortschritts-Rotator des Backflips (Pitch-Umdrehung). */
+	float BackflipRotation = 0.0f;
+
+	/** P5.3: True, solange ein Backflip laeuft. */
+	bool bBackflipping = false;
 
 	UPROPERTY()
 	TObjectPtr<AActor> EquippedWeapon;

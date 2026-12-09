@@ -84,6 +84,45 @@ void AWormCharacter::Tick(float DeltaTime)
 	// Paket C: Input-Gating an die aktuelle Turn-Phase koppeln.
 	RefreshTurnInputGating();
 
+	// P5.3: 2D-Plane-Lock — Y auf PlaneY clamen, Velocity.Y nullen.
+	if (b2DModeEnabled)
+	{
+		FVector Loc = GetActorLocation();
+		if (!FMath::IsNearlyEqual(Loc.Y, PlaneY))
+		{
+			Loc.Y = PlaneY;
+			SetActorLocation(Loc, false);
+		}
+
+		if (MoveComp->Velocity.Y != 0.0f)
+		{
+			FVector Vel = MoveComp->Velocity;
+			Vel.Y = 0.0f;
+			MoveComp->Velocity = Vel;
+		}
+
+		// P5.3: Backflip-Rotation antreiben (360° Pitch über X-Achse).
+		if (bBackflipping)
+		{
+			BackflipRotation += 720.0f * DeltaTime;
+			if (BackflipRotation >= 360.0f)
+			{
+				bBackflipping = false;
+				BackflipRotation = 0.0f;
+				// Rotation auf Ausgangswert zurücksetzen.
+				FRotator ResetRot = GetActorRotation();
+				ResetRot.Pitch -= 360.0f;
+				SetActorRotation(ResetRot);
+			}
+			else
+			{
+				FRotator CurrentRot = GetActorRotation();
+				CurrentRot.Pitch += 720.0f * DeltaTime;
+				SetActorRotation(CurrentRot);
+			}
+		}
+	}
+
 	// Paket C: Schusskraft waehrend Aufladung hochziehen (0.1 -> 1.0).
 	if (bChargingFire)
 	{
@@ -683,6 +722,46 @@ void AWormCharacter::ResetAimMode()
 {
 	// Paket E: Aim-Zoom-Reset bei Zugwechsel (Kamera-Boom/Tick-Interpolation übernimmt).
 	SetAimMode(false);
+}
+
+void AWormCharacter::Set2DModeEnabled(bool bEnabled)
+{
+	b2DModeEnabled = bEnabled;
+
+	if (bEnabled && CameraBoom)
+	{
+		// 2D: Seitkamera (Yaw 90°, Pitch 0°) → Wurm von der Seite.
+		CameraBoom->SetRelativeRotation(FRotator(0.0f, 90.0f, 0.0f));
+		CameraBoom->SetUsingAbsoluteRotation(true);
+		CameraBoom->TargetArmLength = 1800.0f;
+	}
+	else if (CameraBoom)
+	{
+		// 3D-Reset: Rückbau auf Standard-Third-Person-Kamera.
+		CameraBoom->SetRelativeRotation(FRotator(-25.0f, 0.0f, 0.0f));
+		CameraBoom->SetUsingAbsoluteRotation(false);
+	}
+}
+
+void AWormCharacter::DoBackflip()
+{
+	if (!b2DModeEnabled || bBackflipping)
+	{
+		return;
+	}
+
+	bBackflipping = true;
+	BackflipRotation = 0.0f;
+
+	// Aufwärts-Impuls (Sprung nach oben, Start des Backflips).
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		FVector Vel = MoveComp->Velocity;
+		Vel.Z = 600.0f;
+		MoveComp->Velocity = Vel;
+	}
+
+	// Laufende Animation: Tick() treibt BackflipRotation hoch, bis 360°.
 }
 
 void AWormCharacter::OnWeaponFiredNative_Implementation(AActor* FiredWeapon, float ChargePower)

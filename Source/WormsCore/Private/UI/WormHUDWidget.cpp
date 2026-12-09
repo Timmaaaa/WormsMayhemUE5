@@ -25,8 +25,9 @@ void UWormHUDWidget::BindToGameMode(AWormGameMode* InGameMode)
 
 	InGameMode->OnWormPossessed.AddDynamic(this, &UWormHUDWidget::HandleWormPossessed);
 
-	// Initialzustand spiegeln (Wind + Match-Ender-Check + aktiver Wurm).
+	// Initialzustand spiegeln (Wind + Match-Ender-Check + aktiver Wurm + 2D-Flag).
 	WindVelocity = InGameMode->WindVelocity;
+	bIs2DMode = InGameMode->bIs2DModeActive;
 	RefreshMatchState();
 	HandleWormPossessed(InGameMode->GetActiveWorm());
 

@@ -183,11 +183,24 @@ void UWormModManagerSubsystem::ParseSchemeManifest(const TSharedPtr<FJsonObject>
 	SchemeObj->TryGetNumberField(TEXT("gravityScale"), GravityScale);
 	SchemeObj->TryGetNumberField(TEXT("fallDamageMultiplier"), FallDamageMultiplier);
 
+	// P5.3: 2D-Modus-Flags aus mod.json.
+	bool bIs2DMode = false;
+	SchemeObj->TryGetBoolField(TEXT("is2DMode"), bIs2DMode);
+	double PlaneY = 0.0;
+	SchemeObj->TryGetNumberField(TEXT("planeY"), PlaneY);
+	double CameraDistance2D = 1800.0;
+	SchemeObj->TryGetNumberField(TEXT("cameraDistance2D"), CameraDistance2D);
+
 	// Safe-Clamping: fehlerhafte Mods duerfen das Spiel nicht zum Absturz bringen
 	Scheme->TurnTimeSeconds = static_cast<float>(FMath::Clamp(TurnTime, 5.0, 600.0));
 	Scheme->RetreatTimeSeconds = static_cast<float>(FMath::Clamp(RetreatTime, 0.0, 120.0));
 	Scheme->GravityScale = static_cast<float>(FMath::Clamp(GravityScale, 0.1, 5.0));
 	Scheme->FallDamageMultiplier = static_cast<float>(FMath::Clamp(FallDamageMultiplier, 0.0, 10.0));
+
+	// P5.3: 2D-Modus-Werte anwenden (Safe-Clamping fuer PlaneY/Abstand).
+	Scheme->bIs2DMode = bIs2DMode;
+	Scheme->PlaneY = static_cast<float>(FMath::Clamp(PlaneY, -100000.0, 100000.0));
+	Scheme->CameraDistance2D = static_cast<float>(FMath::Clamp(CameraDistance2D, 400.0, 10000.0));
 
 	if (TurnTime < 0.0 || RetreatTime < 0.0 || GravityScale <= 0.0 || FallDamageMultiplier < 0.0)
 	{

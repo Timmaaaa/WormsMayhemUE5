@@ -26,7 +26,9 @@ void UWormBallisticsComponent::Launch(const FVector& InitialVelocity)
 		CurrentPosition = OwnerPawn->GetActorLocation();
 	}
 
+	// P5.3: 2D-Plane-Lock — Y-Achse der Ballistik nullen.
 	CurrentVelocity = InitialVelocity;
+	CurrentVelocity.Y = 0.0f;
 	bInFlight = true;
 }
 
@@ -48,11 +50,16 @@ void UWormBallisticsComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	// Identische Parameter wie PredictTrajectory: gleiche Substeps, Gravitation und Wind.
 	const FVector Gravity = World->GetGravityZ() * GravityScale * FVector::UpVector;
 
+	// P5.3: 2D-Plane-Lock — Velocity.Y und Wind.Y nullen.
+	CurrentVelocity.Y = 0.0f;
+	FVector LocalWind = WindVelocity;
+	LocalWind.Y = 0.0f;
+
 	float RemainingTime = DeltaTime;
 	while (RemainingTime > 0.0f && bInFlight)
 	{
 		const float StepTime = FMath::Min(RemainingTime, SubstepDeltaTime);
-		PerformSubstep(StepTime, Gravity, WindVelocity);
+		PerformSubstep(StepTime, Gravity, LocalWind);
 		RemainingTime -= StepTime;
 	}
 }
@@ -72,8 +79,13 @@ void UWormBallisticsComponent::PredictTrajectory(const FVector& StartPosition, c
 	// gleiche Gravitation (GravityScale) und gleicher Wind-Term (Wind * WindInfluenceScale).
 	const FVector Gravity = World->GetGravityZ() * GravityScale * FVector::UpVector;
 
+	// P5.3: 2D-Plane-Lock — Velocity.Y und Wind.Y nullen.
 	FVector Position = StartPosition;
 	FVector Velocity = InitialVelocity;
+	Velocity.Y = 0.0f;
+	FVector LocalWind = WindVelocity;
+	LocalWind.Y = 0.0f;
+
 	float Elapsed = 0.0f;
 	float TimeSinceSample = 0.0f;
 
@@ -83,7 +95,7 @@ void UWormBallisticsComponent::PredictTrajectory(const FVector& StartPosition, c
 	while (Elapsed < MaxTime)
 	{
 		// Exakt wie PerformSubstep: Acceleration = Gravity + (Wind * WindInfluenceScale)
-		const FVector Acceleration = Gravity + (WindVelocity * WindInfluenceScale);
+		const FVector Acceleration = Gravity + (LocalWind * WindInfluenceScale);
 		Velocity += Acceleration * SubstepDeltaTime;
 		const FVector NewPosition = Position + Velocity * SubstepDeltaTime;
 		Elapsed += SubstepDeltaTime;
