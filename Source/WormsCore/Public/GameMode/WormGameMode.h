@@ -15,6 +15,7 @@ class UWormHUDWidget;
 class UWormPayloadRegistry;
 class ADirectionalLight;
 class ASkyLight;
+class AWormCratePickup;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWormPossessed, AWormCharacter*, NewWorm);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTurnEnded);
@@ -117,6 +118,46 @@ public:
 
 	UWormTurnStateMachine* GetTurnStateMachine() const { return TurnStateMachine; }
 
+	// --- P5.2: Sudden Death & Wasseranstieg ---
+
+	/** Anzahl begonnener Zuege (0 vor dem ersten Zug; hochgezaehlt bei jedem StartTurnCycle). */
+	UFUNCTION(BlueprintPure, Category = "Turn")
+	int32 GetCompletedTurnCount() const { return CompletedTurnCount; }
+
+	/** Aktueller Wasserpegel (Z-Koordinate) fuer Sudden Death; StartPlay initialisiert ihn auf KillZ. */
+	UFUNCTION(BlueprintPure, Category = "Turn")
+	float GetCurrentWaterZ() const { return CurrentWaterZ; }
+
+	/** True, sobald CompletedTurnCount >= Scheme->SuddenDeathTurnThreshold. */
+	UFUNCTION(BlueprintPure, Category = "Turn")
+	bool IsSuddenDeathActive() const;
+
+	/** Erhoeht den Wasserpegel um Scheme->WaterRisePerTurn (nur bei aktivem Sudden Death). */
+	void RaiseWaterLevel();
+
+	// --- P5.2: Munitions-Limit & Turn-Skip ---
+
+	/** Liefert die verbleibende Munition der aktuellen Waffe des Wurms (-1 = unendlich). */
+	UFUNCTION(BlueprintPure, Category = "Weapons")
+	int32 GetAmmoCount(AWormCharacter* Worm) const;
+
+	/** Verbraucht 1 Schuss fuer die aktuelle Waffe des Wurms; false bei 0 Munition. */
+	bool ConsumeAmmo(AWormCharacter* Worm);
+
+	/** Setzt die Munition einer Waffe zurueck (-1 = unendlich; sonst Definition->AmmoCount). */
+	void ResetWeaponAmmo(AWormCharacter* Worm);
+
+	/** Bricht den aktiven Zug ab und gibt ihn an den naechsten Wurm (SkipTurn-Action). */
+	void SkipActiveTurn();
+
+	// --- P5.2: Airdrop-Crates ---
+
+	/** Spawned eine Airdrop-Kiste an zufaelliger X-Position des aktiven Wurms (TurnStart). */
+	void SpawnCrateForCurrentTurn();
+
+	/** Alle aktiven Crate-Actoren (Test-/HUD-Zugriff). */
+	TArray<AWormCratePickup*> GetActiveCrates() const { return ActiveCrates; }
+
 	/** Paket E: Team-Queue-Größe (HUD-Match-Ende/Sieger-Bestimmung). */
 	UFUNCTION(BlueprintPure, Category = "HUD")
 	int32 GetTeamQueueSize(int32 TeamIndex) const
@@ -172,4 +213,25 @@ private:
 	float TurnTimeRemaining = 0.0f;
 	bool bTurnActive = false;
 	bool bShotFired = false;
+
+	// --- P5.2 ---
+
+	/** Zaehler begonnener Zuege (Sudden Death + Wasseranstieg). */
+	int32 CompletedTurnCount = 0;
+
+	/** Wasserpegel-Z (Sudden Death); StartPlay: InitWaterPlane + KillZ. */
+	float CurrentWaterZ = 0.0f;
+
+	/** Sichtbare Wasser-Plane (Sudden Death); in StartPlay via SpawnWaterPlane erzeugt. */
+	UPROPERTY(Transient)
+	TObjectPtr<AActor> WaterPlaneActor;
+
+	/** Munition pro Waffe: Key = Wurf, Value = Waffendefinition-Pfad -> Rest-Munition (-1 = unendlich). */
+	TMap<TObjectPtr<AWormCharacter>, TMap<FString, int32>> AmmoByWorm;
+
+	/** Aktive Airdrop-Crates (TurnStart-Spawn; Einsammeln bei Wurf-Kollision). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<AWormCratePickup>> ActiveCrates;
+
+	void SpawnWaterPlane();
 };

@@ -1,0 +1,79 @@
+Log file: C:\Users\Tim\AppData\Local\UnrealBuildTool\Log.txt
+Determining max actions to execute in parallel (24 physical cores, 24 logical cores)
+  Executing up to 24 processes, one per physical core
+  Requested 1.5 GB memory per action, 31.4 GB available: limiting max parallel actions to 20
+Using 'git status' to determine working set for adaptive non-unity build (D:\REPOSITORY\WormsMayhemUE5).
+UbaStorageServer - Previous run was not gracefully shutdown. Reparsing cas directory C:\ProgramData\Epic\UnrealBuildAccelerator\cas\ to check for added/missing/corrupt files (Saved 2026-12-09 14:56:19)
+UbaStorageServer - Validated storage (size 0b) in <1ms
+UbaServer - Listening on 0.0.0.0:1345
+Building WormsMayhemEditor...
+===== Toolchain Information =====
+Using ISPC compiler (D:\Epic Games\UE_5.8\UE_5.8\Engine\Source\ThirdParty\Intel\ISPC\bin\Windows\ispc.exe)
+  Intel(r) Implicit SPMD Program Compiler (Intel(r) ISPC), 1.24.0 (build commit  @ 20250404, LLVM 18.1.2) 
+Using Visual Studio 14.44.35230 toolchain (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207) and Windows 10.0.22621.0 SDK (C:\Program Files (x86)\Windows Kits\10).
+[Adaptive Build] Excluded from WormsCore unity file: WormGameMode.cpp, WormCharacter.cpp, Worms.Turn.SuddenDeathWaterRiseTest.cpp, Worms.Weapons.AmmoAndSkipTurnTest.cpp, Worms.World.CrateDropPickupTest.cpp, WormWeaponDefinition.cpp, WormWeaponToolBase.cpp, WormCratePickup.cpp
+[Adaptive Build] Excluded from WormsMayhem unity file: WormsMayhemGameMode.cpp
+===== End Toolchain Information =====
+Using Unreal Build Accelerator local executor to run 1 action(s)
+  CPU 24 physical cores, 24 logical cores
+  Memory 31.4 GB physical, 37.74 GB/45.01 GB committed
+  UBA Storage capacity 40 GB
+[1/1] WriteMetadata WormsMayhemEditor.target [NoUba]
+
+Total time in Unreal Build Accelerator local executor: 2.42 seconds
+Output binary: D:\Epic Games\UE_5.8\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe
+
+Result: Succeeded
+Total execution time: 4.35 seconds
+Trace written to file C:\Users\Tim\AppData\Local\UnrealBuildTool\Trace.uba with size 3.5kb
+Log file: C:\Users\Tim\AppData\Local\UnrealBuildTool\Log.txt
+Determining max actions to execute in parallel (24 physical cores, 24 logical cores)
+  Executing up to 24 processes, one per physical core
+  Requested 1.5 GB memory per action, 31.4 GB available: limiting max parallel actions to 20
+Using 'git status' to determine working set for adaptive non-unity build (D:\REPOSITORY\WormsMayhemUE5).
+Creating makefile for WormsMayhem (no existing makefile)
+UbaServer - Listening on 0.0.0.0:1345
+UHT compiled-in object format Default
+Building WormsMayhem...
+===== Toolchain Information =====
+Using ISPC compiler (D:\Epic Games\UE_5.8\UE_5.8\Engine\Source\ThirdParty\Intel\ISPC\bin\Windows\ispc.exe)
+  Intel(r) Implicit SPMD Program Compiler (Intel(r) ISPC), 1.24.0 (build commit  @ 20250404, LLVM 18.1.2) 
+Using Visual Studio 14.44.35230 toolchain (C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207) and Windows 10.0.22621.0 SDK (C:\Program Files (x86)\Windows Kits\10).
+[Adaptive Build] Excluded from WormsMayhem unity file: WormsMayhemGameMode.cpp
+[Adaptive Build] Excluded from WormsCore unity file: WormGameMode.cpp, WormCharacter.cpp, Worms.Turn.SuddenDeathWaterRiseTest.cpp, Worms.Weapons.AmmoAndSkipTurnTest.cpp, Worms.World.CrateDropPickupTest.cpp, WormWeaponDefinition.cpp, WormWeaponToolBase.cpp, WormCratePickup.cpp
+===== End Toolchain Information =====
+Using Unreal Build Accelerator local executor to run 23 action(s)
+  CPU 24 physical cores, 24 logical cores
+  Memory 31.4 GB physical, 38.34 GB/45.01 GB committed
+  UBA Storage capacity 40 GB
+[1/23] Compile [x64] SharedPCH.Engine.Project.ValApi.ValExpApi.Cpp20.cpp
+[2/23] Copy WormsMayhem-Default.rc2
+[3/23] Copy D3D12Core.dll
+[4/23] Copy d3d12SDKLayers.dll
+[5/23] Copy DirectML.dll
+[6/23] Copy tbb12.dll
+[7/23] Copy tbbmalloc.dll
+[8/23] Compile [x64] Module.WormsCore.cpp
+[9/23] Compile [x64] WormCharacter.cpp
+[10/23] Compile [x64] WormCratePickup.cpp
+[11/23] Compile [x64] WormGameMode.cpp
+[12/23] Compile [x64] WormWeaponDefinition.cpp
+[13/23] Compile [x64] WormWeaponToolBase.cpp
+[14/23] Compile [x64] Worms.Turn.SuddenDeathWaterRiseTest.cpp
+[15/23] Compile [x64] Worms.Weapons.AmmoAndSkipTurnTest.cpp
+[16/23] Compile [x64] Worms.World.CrateDropPickupTest.cpp
+[17/23] Compile [x64] Module.WormsMayhem.gen.cpp
+[18/23] Compile [x64] WormsMayhem.cpp
+[19/23] Compile [x64] WormsMayhemGameMode.cpp
+[20/23] Compile [x64] Module.WormsModSDK.cpp
+[21/23] Compile Resource [x64] WormsMayhem-Default.rc2
+[22/23] Link [x64] WormsMayhem.exe
+   Bibliothek "D:\REPOSITORY\WormsMayhemUE5\Binaries\Win64\WormsMayhem.lib" und Objekt "D:\REPOSITORY\WormsMayhemUE5\Binaries\Win64\WormsMayhem.exp" werden erstellt.
+[23/23] WriteMetadata WormsMayhem.target [NoUba]
+
+Total time in Unreal Build Accelerator local executor: 109.93 seconds
+Output binary: D:\REPOSITORY\WormsMayhemUE5\Binaries\Win64\WormsMayhem.exe
+
+Result: Succeeded
+Total execution time: 118.32 seconds
+Trace written to file C:\Users\Tim\AppData\Local\UnrealBuildTool\Trace.uba with size 21.0kb

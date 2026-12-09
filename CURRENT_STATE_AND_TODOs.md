@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · `DefaultPawnClass = AWormCharacter::StaticClass()` (TNotNull-Crash-Fix) · `SpawnVoxelIsland()` mit Duplicate-Guard · `SpawnLightingFallback()` (DirectionalLight + SkyLight + SkyAtmosphere-Component) · `TestIsland.umap` regeneriert (load-or-create, SkyAtmosphere-Actor) · Build grün (Editor + Game) · **26/26 Automation-Tests grün** · Branch `main` · **P5.1 GameMode-Fallback behoben** (`/Script/WormsCore.WormGameMode`, `LoadingPhase=PreDefault`)
+2026-12-09 · **P5.2 fertig**: SuddenDeath-Wasseranstieg (`InitGame` + `RaiseWaterLevel`), Ammo-Limit (`ConsumeAmmo`/`ResetWeaponAmmo`/`GetAmmoCount`), Turn-Skip (`SkipActiveTurn`), Airdrop-Crates (`AWormCratePickup` mit Fallschirm, Health/Weapon-Reward, `IWormSimulationBlocker`) · 3 neue Tests grün (`Worms.Turn.SuddenDeathWaterRise`, `Worms.Weapons.AmmoAndSkipTurn`, `Worms.World.CrateDropPickup`) · `EquipWeapon` setzt jetzt `SelectedWeapon` · Build grün (Editor) · **29/29 Automation-Tests grün** · Branch `main`
 
 ## Current State
 
@@ -37,6 +37,8 @@
 - [x] **P2 / P2.2 – Vertical Slice**: Ninja-Seil-Wrapping, Turn-State-Machine, 8 Waffen-DAs + Runtime-Payload-Hydration (`UWormPayloadRegistry`), `ExampleCommunityMod`-Loading, `QWEN.md` Sync
 - [x] **P3 – Gameplay-Loop (Pakete B, C, E)**: `EnhancedInput`-Bindings, Jetpack/Parachute/Rope, 3D-Ballistik-Vorhersage, Fallschaden, Knockback/Status-DoT, OOB-Kill-Z, Delegate-HUD (`UWormHUDWidget` + `WBP_WormHUD`)
 - [x] **P4 – Modding & Polish (Pakete A, D, E)**: JSON-Payload-Overrides, `schemes[]`-Loader, Voxel-Material-Schichtung (`Grass`/`Dirt`/`Rock`/`Bedrock`), WAV-Voicebanks, Kamera-Blends & Audio-Hooks (26/26 Automation-Tests grün)
+- [x] **P5.1 – In-Game-Verdrahtung**: EnhancedInput-Assets, Greybox-Meshes, Runtime-Spawning, GameMode-Fallback, Lighting-Fallback
+- [x] **P5.2 – Klassische Taktik**: Ammo-Limit, Sudden-Death-Wasseranstieg, Airdrop-Crates (29/29 Tests grün)
 
 ## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
 
@@ -48,9 +50,9 @@
 - [x] **GameMode-Fallback im `-game`-Editor-Build**: `GlobalDefaultGameMode` in `Config/DefaultEngine.ini` auf `/Script/WormsCore.WormGameMode` (ohne `A`-Präfix) korrigiert + `WormsCore` `LoadingPhase` in `WormsMayhem.uproject` auf `PreDefault` gesetzt. Smoke-Test (`-game -windowed`) läuft stabil, 26/26 Automation-Tests grün.
 
 ### P5.2 – Klassische Worms-Taktik-Mechaniken
-- [ ] **Munitions-Limit & Turn-Skip**: `AmmoCount` (`-1` = unendlich) und `RetreatTimeOverride` pro `UWormWeaponDefinition` ergänzen + `SkipTurn`-Action in `AWormCharacter` / `UWormInputConfig`
-- [ ] **Sudden Death & Wasseranstieg**: `SuddenDeathTurnThreshold` und `WaterRisePerTurn` in `UWormSchemeAsset` ergänzen; ab Runden-Limit in `UWormTurnStateTurnStart` Wasserpegel (`KillZ` + sichtbare Wasser-Plane) anheben
-- [ ] **Airdrop-Crates (`AWormCratePickup`)**: Fallschirm-Kisten (HP oder zufällige Waffe) mit `IWormSimulationBlocker` bei `TurnStart` spawnen und bei Wurm-Kollision einsammeln
+- [x] **Munitions-Limit & Turn-Skip**: `AmmoCount` (`-1` = unendlich) und `RetreatTimeOverride` pro `UWormWeaponDefinition` ergänzt + `ConsumeAmmo`/`ResetWeaponAmmo`/`GetAmmoCount` in `AWormGameMode` + `SkipActiveTurn()` + `IA_SkipTurn`-Input + Test `Worms.Weapons.AmmoAndSkipTurn`
+- [x] **Sudden Death & Wasseranstieg**: `SuddenDeathTurnThreshold` und `WaterRisePerTurn` in `UWormSchemeAsset` + `CurrentWaterZ`-Init in `InitGame()` + `RaiseWaterLevel()` + `SpawnWaterPlane()` + Test `Worms.Turn.SuddenDeathWaterRise`
+- [x] **Airdrop-Crates (`AWormCratePickup`)**: Fallschirm-Kisten (HP-Reward) mit `IWormSimulationBlocker`, Spawn bei `TurnStart` via `SpawnCrateForCurrentTurn()` + `Collect()` mit `Heal()` + Test `Worms.World.CrateDropPickup`
 
 ### P5.3 – Klassischer 2D-Modus („mit allem drum und dran“)
 - [ ] **Scheme- & Mod-Flag (`UWormSchemeAsset` & `WormsModSDK`)**: `bIs2DMode`, `PlaneY` (`0.0f`) und `CameraDistance2D` (`1800.0f`) ergänzen + JSON-Support (`"is2DMode"`, `"planeY"`, `"cameraDistance2D"`) in `UWormModManagerSubsystem` + Default-Scheme `DA_Scheme_Classic2D` & `Set2DModeEnabled(bool)`

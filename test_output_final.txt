@@ -1,0 +1,67 @@
+LogCsvProfiler: Display: Metadata set : zenstreaming="0"
+LogCsvProfiler: Display: Metadata set : systemresolution.resx="1280"
+LogCsvProfiler: Display: Metadata set : systemresolution.resy="720"
+LogAudio: Display: Pre-Initializing Audio Device Manager...
+LogAudio: Display: AudioInfo: 'OPUS' Registered
+LogAudioDebug: Display: Lib vorbis DLL was dynamically loaded.
+LogAudio: Display: AudioInfo: 'OGG' Registered
+LogAudio: Display: AudioInfo: 'ADPCM' Registered
+LogAudio: Display: AudioInfo: 'PCM' Registered
+LogAudio: Display: AudioInfo: 'BINKA' Registered
+LogAudio: Display: AudioInfo: 'RADA' Registered
+LogAudio: Display: Audio Device Manager Pre-Initialized
+RenderDocPlugin: Display: RenderDoc plugin will not be loaded. Use '-AttachRenderDoc' on the cmd line or enable 'renderdoc.AutoAttach' in the plugin settings.
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Log is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.CSV is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Horde is disabled for this application
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: true, Async Post Load: true, Multithreaded: false
+LogCsvProfiler: Display: Metadata set : systemresolution.resx="2560"
+LogCsvProfiler: Display: Metadata set : systemresolution.resy="1600"
+LogHAL: Display: Platform has ~ 32 GB [33717420032 / 34359738368 / 32], which maps to Largest [LargestMinGB=32, LargerMinGB=12, DefaultMinGB=8, SmallerMinGB=6, SmallestMinGB=0)
+LogCsvProfiler: Display: Metadata set : extradevelopmentmemorymb="0"
+LogWindowsTouchpad: Display: CacheForceMaxTouchpadSensitivityMode SetMaxTouchpadSensitivity
+LogObj: Display: Attempting to load config data for Default__SlateThemeManager before the Class has been constructed/registered/linked (likely during module loading or early startup). This will result in the load silently failing and should be fixed.
+LogCsvProfiler: Display: Metadata set : verbatimrhiname="Null"
+LogCsvProfiler: Display: Metadata set : rhiname="Null"
+LogCsvProfiler: Display: Metadata set : rhifeaturelevel="SM6"
+LogCsvProfiler: Display: Metadata set : shaderplatform="PCD3D_SM6"
+LogCsvProfiler: Display: Metadata set : gpu=""
+LogCsvProfiler: Display: Metadata set : gpudriver=""
+LogAssetRegistry: Error: Failed to load premade asset registry. LoadResult == 1.
+LogConfig: Display: Read in platform Android ini files took 0.01 seconds
+LogConfig: Display: Read in platform IOS ini files took 0.01 seconds
+LogConfig: Display: Read in platform Linux ini files took 0.02 seconds
+LogConfig: Display: Read in platform Mac ini files took 0.01 seconds
+LogConfig: Display: Read in platform TVOS ini files took 0.01 seconds
+LogConfig: Display: Read in platform VisionOS ini files took 0.01 seconds
+LogDeviceProfileManager: Display: Deviceprofile LinuxArm64Editor not found.
+LogDeviceProfileManager: Display: Deviceprofile LinuxArm64 not found.
+LogCsvProfiler: Display: Metadata set : deviceprofile="Windows"
+LogStreaming: Display: FlushAsyncLoading(8): 8 QueuedPackages, 0 AsyncPackages
+LogWindows: Error: appError called: Assertion failed: ReaderPos + Num <= ReaderSize [File:D:\build\++UE5\Sync\Engine\Source\Runtime\Core\Public\Serialization\BufferReader.h] [Line: 52] 
+
+
+LogThreadingWindows: Error: Runnable thread IOThreadPool #2 crashed.
+LogWindows: Error: === Critical error: ===
+LogWindows: Error: 
+LogWindows: Error: Assertion failed: ReaderPos + Num <= ReaderSize [File:D:\build\++UE5\Sync\Engine\Source\Runtime\Core\Public\Serialization\BufferReader.h] [Line: 52] 
+LogWindows: Error: 
+LogWindows: Error: 
+LogWindows: Error: 
+LogWindows: Error: [Callstack] 0x00007ff74e403f38 WormsMayhem.exe!FDebug::CheckVerifyFailedImpl2() []
+LogWindows: Error: [Callstack] 0x00007ff74e4f33ab WormsMayhem.exe!FBufferReaderBase::Serialize() []
+LogWindows: Error: [Callstack] 0x00007ff74e171b43 WormsMayhem.exe!operator<<() []
+LogWindows: Error: [Callstack] 0x00007ff74e4bebe1 WormsMayhem.exe!operator<<() []
+LogWindows: Error: [Callstack] 0x00007ff74ed97891 WormsMayhem.exe!operator<<() []
+LogWindows: Error: [Callstack] 0x00007ff74ed9567a WormsMayhem.exe!operator<<() []
+LogWindows: Error: [Callstack] 0x00007ff74eb83854 WormsMayhem.exe!FAsyncArchive::ReadCallback() []
+LogWindows: Error: [Callstack] 0x00007ff74e24e358 WormsMayhem.exe!IAsyncReadRequest::SetComplete() []
+LogWindows: Error: [Callstack] 0x00007ff74e240653 WormsMayhem.exe!FGenericReadRequest::PerformRequest() []
+LogWindows: Error: [Callstack] 0x00007ff74e225754 WormsMayhem.exe!FAsyncTaskBase::DoWork() []
+LogWindows: Error: [Callstack] 0x00007ff74e22444e WormsMayhem.exe!FAsyncTaskBase::DoThreadedWork() []
+LogWindows: Error: [Callstack] 0x00007ff74e3032a8 WormsMayhem.exe!FQueuedThread::Run() []
+LogWindows: Error: [Callstack] 0x00007ff74e7779e8 WormsMayhem.exe!FRunnableThreadWin::Run() []
+LogWindows: Error: [Callstack] 0x00007ff74e7713e5 WormsMayhem.exe!FRunnableThreadWin::GuardedRun() []
+LogWindows: Error: [Callstack] 0x00007ffe58efdda7 KERNEL32.DLL!UnknownFunction []
+LogWindows: Error: 
+LogWindows: Error: Crash in runnable thread IOThreadPool #2

@@ -61,4 +61,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input|Actions|Gadgets")
 	TObjectPtr<UInputAction> ParachuteAction;
+
+	// --- P5.2: Turn-Skip ---
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Input|Actions|Turn")
+	TObjectPtr<UInputAction> SkipTurnAction;
 };

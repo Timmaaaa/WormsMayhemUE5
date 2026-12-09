@@ -54,6 +54,7 @@ def create_input_actions():
         ("IA_CycleWeapon", unreal.InputActionValueType.BOOLEAN),
         ("IA_ChargeFire", unreal.InputActionValueType.BOOLEAN),
         ("IA_DetachRope", unreal.InputActionValueType.BOOLEAN),
+        ("IA_SkipTurn", unreal.InputActionValueType.BOOLEAN),
     ]
 
     for name, vtype in defs:
@@ -87,6 +88,7 @@ def create_imcs(actions):
             ("IA_Jetpack", "Q"),
             ("IA_Parachute", "F"),
             ("IA_CycleWeapon", "Tab"),
+            ("IA_SkipTurn", "X"),
         ]
         for action_name, key_name in mappings:
             ia = actions.get(action_name)
@@ -164,6 +166,7 @@ def create_input_config(imcs, actions):
         "DetachRopeAction": "IA_DetachRope",
         "JetpackAction": "IA_Jetpack",
         "ParachuteAction": "IA_Parachute",
+        "SkipTurnAction": "IA_SkipTurn",
     }
     for prop_name, action_name in prop_map.items():
         action = actions.get(action_name)

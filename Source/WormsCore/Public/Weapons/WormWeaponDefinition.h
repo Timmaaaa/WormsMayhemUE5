@@ -23,6 +23,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ballistics")
 	float WindInfluence = 1.0f;
 
+	// --- P5.2: Taktik-Mechaniken ---
+
+	/** Maximale Schussanzahl pro Waffe; -1 = unendlich. Wird pro Wurm zurueckgesetzt, wenn die Waffe neu eingesammelt/gewaehlt wird. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Tactics")
+	int32 AmmoCount = -1;
+
+	/** Optionales Override fuer die Retreat-Zeit dieser Waffe (Sekunden); <= 0 = Scheme-RetreatTimeSeconds nutzen. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Tactics")
+	float RetreatTimeOverride = 0.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Payloads")
 	TArray<FInstancedStruct> OnDetonatePayloads;
 

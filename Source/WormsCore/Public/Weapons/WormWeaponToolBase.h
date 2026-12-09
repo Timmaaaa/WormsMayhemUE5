@@ -7,6 +7,7 @@
 #include "WormWeaponToolBase.generated.h"
 
 class AWormProjectileBase;
+class UWormWeaponDefinition;
 
 UCLASS()
 class WORMSCORE_API AWormWeaponToolBase : public AActor, public IWormSimulationBlocker
@@ -53,4 +54,12 @@ protected:
 
 	/** True, solange diese Waffe die aktuelle Auswahl des possessenden Wurms ist. */
 	bool bSelected = false;
+
+public:
+	/** P5.2: Weapon-Definition-Referenz (für AmmoCount). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapons")
+	TObjectPtr<UWormWeaponDefinition> WeaponDefinition;
+
+	/** Setzt die Weapon-Definition (Headless-Tests). */
+	void SetWeaponDefinitionForTest(UWormWeaponDefinition* InDef) { WeaponDefinition = InDef; }
 };

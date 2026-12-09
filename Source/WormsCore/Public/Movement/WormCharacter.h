@@ -133,6 +133,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Worms|Health")
 	void ApplyDamage(float Damage, AActor* DamageCauser = nullptr);
 
+	/** Heilt den Wurm (positiver Wert); capped bei MaxHealth. */
+	UFUNCTION(BlueprintCallable, Category = "Worms|Health")
+	void Heal(float HealthAmount);
+
 	void EquipWeapon(AActor* WeaponActor);
 
 	UFUNCTION(BlueprintPure, Category = "Worms")
@@ -270,6 +274,7 @@ private:
 	void HandleDetachRope();
 	void HandleJetpack();
 	void HandleParachute();
+	void HandleSkipTurn();
 
 	/** Wendet die Input-Gates auf Action-Ebene an; true wenn die Action erlaubt ist. */
 	bool IsActionAllowed(bool bRequiresFullInput) const;

@@ -8,6 +8,7 @@
 #include "Turn/WormTurnStateTurnEnd.h"
 #include "Movement/WormCharacter.h"
 #include "Weapons/WormProjectileBase.h"
+#include "Weapons/WormWeaponToolBase.h"
 #include "WormsCore.h"
 #include "Weapons/WormWeaponDefinition.h"
 #include "Weapons/WormPayloadRegistry.h"
@@ -15,6 +16,7 @@
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Voxel/WormIslandGenerator.h"
+#include "World/WormCratePickup.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -24,6 +26,7 @@
 #include "EngineUtils.h"
 #include "Blueprint/UserWidget.h"
 #include "HAL/PlatformFileManager.h"
+#include "Components/StaticMeshComponent.h"
 
 AWormGameMode::AWormGameMode()
 {
@@ -36,6 +39,9 @@ AWormGameMode::AWormGameMode()
 void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
+
+	// P5.2: Sudden Death Wasserpegel initial (KillZ default).
+	CurrentWaterZ = -500.0f;
 
 	TurnStates.Empty();
 	TurnStates.Add(NewObject<UWormTurnStateTurnStart>(this));
@@ -127,6 +133,11 @@ void AWormGameMode::StartPlay()
 	SetupTeamQueues();
 	SpawnLightingFallback();
 	SpawnHUDForLocalPlayer();
+
+	// P5.2: Sudden Death Wasser-Plane initialisieren (bei KillZ).
+	CurrentWaterZ = -500.0f; // KillZ default
+	SpawnWaterPlane();
+
 	StartNextTurn();
 }
 
@@ -444,9 +455,39 @@ void AWormGameMode::StartTurnCycle()
 	bTurnActive = true;
 	TurnTimeRemaining = ActiveScheme ? ActiveScheme->TurnTimeSeconds : 45.0f;
 
+	// P5.2: Zug-Zähler hochzählen und Sudden Death prüfen.
+	++CompletedTurnCount;
+	if (IsSuddenDeathActive())
+	{
+		RaiseWaterLevel();
+
+		// Alle Würmer unter dem neuen Wasserpegel eliminieren.
+		for (const TObjectPtr<AWormCharacter>& Worm : Team0Queue)
+		{
+			if (Worm && Worm->GetActorLocation().Z < CurrentWaterZ)
+			{
+				Worm->ApplyDamage(9999.0f, this);
+			}
+		}
+		for (const TObjectPtr<AWormCharacter>& Worm : Team1Queue)
+		{
+			if (Worm && Worm->GetActorLocation().Z < CurrentWaterZ)
+			{
+				Worm->ApplyDamage(9999.0f, this);
+			}
+		}
+	}
+
 	if (UWormTurnStateBase* StartState = FindStateByTagName(TEXT("Worms.Turn.TurnStart")))
 	{
 		TurnStateMachine->TransitionState(StartState);
+	}
+
+	// P5.2: Airdrop-Crate mit konfigurierbarer Wahrscheinlichkeit spawnen.
+	const float CrateSpawnChance = 0.3f; // 30% Chance pro Turn
+	if (FMath::FRand() < CrateSpawnChance)
+	{
+		SpawnCrateForCurrentTurn();
 	}
 
 	// TurnStart ist ein kurzer Uebergang: direkt in PlayerControl (Aim)
@@ -492,6 +533,33 @@ void AWormGameMode::AdvanceToRetreat()
 	{
 		TurnStateMachine->TransitionState(RetreatState);
 	}
+}
+
+bool AWormGameMode::IsSuddenDeathActive() const
+{
+	if (!ActiveScheme)
+	{
+		return false;
+	}
+	return CompletedTurnCount >= ActiveScheme->SuddenDeathTurnThreshold;
+}
+
+void AWormGameMode::RaiseWaterLevel()
+{
+	if (!ActiveScheme || !IsSuddenDeathActive())
+	{
+		return;
+	}
+
+	CurrentWaterZ += ActiveScheme->WaterRisePerTurn;
+
+	// Wasser-Plane visuell aktualisieren.
+	if (WaterPlaneActor)
+	{
+		WaterPlaneActor->SetActorLocation(FVector(0.0f, 0.0f, CurrentWaterZ));
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Sudden Death aktiv — Wasserpegel jetzt %.0f cm"), CurrentWaterZ);
 }
 
 void AWormGameMode::AdvanceToResolve()
@@ -640,5 +708,150 @@ void AWormGameMode::HandleProjectileLanded(const FVector& LandLocation)
 		{
 			PC->SetViewTargetWithBlend(ActiveWorm, 0.5f, EViewTargetBlendFunction::VTBlend_Cubic);
 		}
+	}
+}
+
+int32 AWormGameMode::GetAmmoCount(AWormCharacter* Worm) const
+{
+	if (!Worm || !AmmoByWorm.Contains(Worm))
+	{
+		return -1; // Unendlich, wenn keine Daten.
+	}
+
+	const TMap<FString, int32>& WeaponAmmoMap = AmmoByWorm[Worm];
+	AWormWeaponToolBase* SelectedWeapon = Worm->GetSelectedWeapon();
+	if (!SelectedWeapon)
+	{
+		return -1;
+	}
+
+	const FString WeaponPath = SelectedWeapon->GetPathName();
+	const int32* AmmoPtr = WeaponAmmoMap.Find(WeaponPath);
+	return AmmoPtr ? *AmmoPtr : -1;
+}
+
+bool AWormGameMode::ConsumeAmmo(AWormCharacter* Worm)
+{
+	if (!Worm)
+	{
+		return false;
+	}
+
+	int32 CurrentAmmo = GetAmmoCount(Worm);
+	if (CurrentAmmo == 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("WormGameMode: Wurf hat keine Munition mehr"));
+		return false;
+	}
+
+	if (CurrentAmmo > 0)
+	{
+		FString WeaponPath = Worm->GetSelectedWeapon()->GetPathName();
+		int32& AmmoRef = AmmoByWorm[Worm].FindOrAdd(WeaponPath, CurrentAmmo);
+		AmmoRef--;
+	}
+
+	return true;
+}
+
+void AWormGameMode::ResetWeaponAmmo(AWormCharacter* Worm)
+{
+	if (!Worm)
+	{
+		return;
+	}
+
+	AmmoByWorm.Add(Worm);
+
+	AWormWeaponToolBase* Weapon = Worm->GetSelectedWeapon();
+	if (Weapon && Weapon->WeaponDefinition)
+	{
+		int32 InitialAmmo = Weapon->WeaponDefinition->AmmoCount;
+		if (InitialAmmo > 0)
+		{
+			FString WeaponPath = Weapon->GetPathName();
+			AmmoByWorm[Worm].Add(WeaponPath, InitialAmmo);
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Ammo reset fuer %s: %d"), *WeaponPath, InitialAmmo);
+		}
+	}
+}
+
+void AWormGameMode::SkipActiveTurn()
+{
+	if (!bTurnActive || !ActiveWorm)
+	{
+		return;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Aktiver Wurm überspringt Zug"));
+	bTurnActive = false;
+	AdvanceToResolve();
+	AdvanceToTurnEnd();
+	PossessNextWorm();
+	StartTurnCycle();
+}
+
+void AWormGameMode::SpawnCrateForCurrentTurn()
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+
+	// Fallback: ersten registrierten Wurm verwenden, wenn kein ActiveWorm gesetzt.
+	AWormCharacter* TargetWorm = ActiveWorm;
+	if (!TargetWorm)
+	{
+		TargetWorm = Team0Queue.Num() > 0 ? Team0Queue[0].Get() : (Team1Queue.Num() > 0 ? Team1Queue[0].Get() : nullptr);
+	}
+	if (!TargetWorm)
+	{
+		return;
+	}
+
+	const FVector WormLocation = TargetWorm->GetActorLocation();
+	const FVector SpawnLocation(WormLocation.X + FMath::FRandRange(-300.0f, 300.0f), WormLocation.Y + FMath::FRandRange(-300.0f, 300.0f), WormLocation.Z + 800.0f);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	AWormCratePickup* Crate = GetWorld()->SpawnActor<AWormCratePickup>(AWormCratePickup::StaticClass(), SpawnLocation, FRotator::ZeroRotator, SpawnParams);
+	if (Crate)
+	{
+		ActiveCrates.Add(Crate);
+
+		// Default-Reward: Health (Weapon-DA-Load als Placeholder).
+		Crate->SetRewardHealth(50.0f);
+
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Airdrop-Crate bei (%.0f, %.0f, %.0f) gespawnt"),
+			SpawnLocation.X, SpawnLocation.Y, SpawnLocation.Z);
+	}
+}
+
+void AWormGameMode::SpawnWaterPlane()
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	// Placeholder: AActor mit StaticMesh (Plane) bei CurrentWaterZ.
+	AActor* WaterActor = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), FVector(0.0f, 0.0f, CurrentWaterZ), FRotator::ZeroRotator, SpawnParams);
+	if (WaterActor)
+	{
+		UStaticMeshComponent* PlaneMesh = NewObject<UStaticMeshComponent>(WaterActor);
+		PlaneMesh->RegisterComponent();
+		PlaneMesh->AttachToComponent(WaterActor->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+		static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaneObj(TEXT("/Engine/BasicShapes/Plane.Plane"));
+		if (PlaneObj.Succeeded())
+		{
+			PlaneMesh->SetStaticMesh(PlaneObj.Object);
+			PlaneMesh->SetRelativeScale3D(FVector(50.0f, 50.0f, 1.0f));
+		}
+		WaterPlaneActor = WaterActor;
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Wasser-Plane bei Z=%.0f gespawnt"), CurrentWaterZ);
 	}
 }

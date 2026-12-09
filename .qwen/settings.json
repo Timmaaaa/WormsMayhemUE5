@@ -51,7 +51,7 @@
     ]
   },
   "model": {
-    "name": "qwen4-fast-64k",
+    "name": "qwen4-fast",
     "baseUrl": "",
     "generationConfig": {
       "contextWindowSize": 143360

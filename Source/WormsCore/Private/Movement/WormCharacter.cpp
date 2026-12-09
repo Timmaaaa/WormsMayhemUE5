@@ -201,6 +201,10 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 		{
 			EnhancedInput->BindAction(InputConfig->ParachuteAction, ETriggerEvent::Started, this, &AWormCharacter::HandleParachute);
 		}
+		if (InputConfig->SkipTurnAction)
+		{
+			EnhancedInput->BindAction(InputConfig->SkipTurnAction, ETriggerEvent::Started, this, &AWormCharacter::HandleSkipTurn);
+		}
 		return;
 	}
 
@@ -545,6 +549,19 @@ void AWormCharacter::HandleParachute()
 	ActivateParachute();
 }
 
+void AWormCharacter::HandleSkipTurn()
+{
+	if (!IsActionAllowed(true))
+	{
+		return;
+	}
+
+	if (AWormGameMode* GameMode = Cast<AWormGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr))
+	{
+		GameMode->SkipActiveTurn();
+	}
+}
+
 void AWormCharacter::CycleWeapon()
 {
 	if (WeaponInventory.IsEmpty())
@@ -691,6 +708,11 @@ void AWormCharacter::OnChargePowerChangedNative_Implementation(float NewPower)
 void AWormCharacter::EquipWeapon(AActor* WeaponActor)
 {
 	EquippedWeapon = WeaponActor;
+
+	if (AWormWeaponToolBase* WeaponBase = Cast<AWormWeaponToolBase>(WeaponActor))
+	{
+		SelectedWeapon = WeaponBase;
+	}
 
 	if (EquippedWeapon)
 	{
@@ -847,6 +869,17 @@ void AWormCharacter::ApplyDamage(float Damage, AActor* DamageCauser)
 	{
 		Die(DamageCauser);
 	}
+}
+
+void AWormCharacter::Heal(float HealthAmount)
+{
+	if (HealthAmount <= 0.0f || Health <= 0.0f)
+	{
+		return;
+	}
+
+	Health = FMath::Min(MaxHealth, Health + HealthAmount);
+	UE_LOG(LogTemp, Log, TEXT("AWormCharacter: Heal %f -> Health %f"), HealthAmount, Health);
 }
 
 void AWormCharacter::Die(AActor* /*DamageCauser*/)
