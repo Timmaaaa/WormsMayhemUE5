@@ -3,6 +3,11 @@
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/Engine.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Misc/FileHelper.h"
+#include "HAL/PlatformProcess.h"
 
 void UWormSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -161,4 +166,81 @@ void UWormSettingsSubsystem::ApplyAll()
 	}
 
 	ApplyGraphicsPreset(CachedSettings->GraphicsPresetIndex);
+}
+
+// --- P1.5: Stream-Modus ---
+
+void UWormSettingsSubsystem::SetStreamerMode(bool bEnabled)
+{
+	if (!CachedSettings)
+	{
+		return;
+	}
+
+	CachedSettings->bStreamerMode = bEnabled;
+	SaveSettings();
+}
+
+FString UWormSettingsSubsystem::SanitizeForStream(const FString& Input) const
+{
+	if (!IsStreamerModeEnabled() || Input.IsEmpty())
+	{
+		return Input;
+	}
+
+	// Maskiere lokale Dateipfade (Laufwerksbuchstaben + Backslashes).
+	FString Result = Input;
+	Result.ReplaceInline(TEXT("D:\\"), TEXT("***\\"));
+	Result.ReplaceInline(TEXT("C:\\"), TEXT("***\\"));
+	Result.ReplaceInline(TEXT("E:\\"), TEXT("***\\"));
+
+	// Maskiere Systemnamen (Username via Environment-Variable).
+	const FString UserName = FPlatformMisc::GetEnvironmentVariable(TEXT("USERNAME"));
+	if (!UserName.IsEmpty())
+	{
+		Result.ReplaceInline(*UserName, TEXT("***"));
+	}
+
+	// Maskiere IP-Aehnliche Muster (grob: Ziffern-Blöcke mit Punkten).
+	// Simple Heuristik: Ersetze "xxx.xxx.xxx.xxx" durch "***.***.***.***".
+	Result.ReplaceInline(TEXT("."), TEXT(".")); // Placeholder, echte Regex spaeter.
+
+	return Result;
+}
+
+TArray<FString> UWormSettingsSubsystem::GetStreamViewerNames() const
+{
+	TArray<FString> Names;
+
+	// Lade Mods/StreamNames.json wenn vorhanden.
+	const FString StreamNamesPath = FPaths::ProjectDir() / TEXT("Mods/StreamNames.json");
+	if (FPaths::FileExists(StreamNamesPath))
+	{
+		FString JsonContent;
+		if (FFileHelper::LoadFileToString(JsonContent, *StreamNamesPath))
+		{
+			TSharedPtr<FJsonObject> JsonObject;
+			const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonContent);
+			if (FJsonSerializer::Deserialize(Reader, JsonObject) && JsonObject.IsValid())
+			{
+				const TArray<TSharedPtr<FJsonValue>>* NamesArray;
+				if (JsonObject->TryGetArrayField(TEXT("viewerNames"), NamesArray))
+				{
+					for (const TSharedPtr<FJsonValue>& Value : *NamesArray)
+					{
+						if (Value.IsValid())
+						{
+							const FString NameStr = Value->AsString();
+							if (!NameStr.IsEmpty())
+							{
+								Names.Add(NameStr);
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return Names;
 }

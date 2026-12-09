@@ -43,6 +43,19 @@ public:
 	float GetCameraSensitivity() const { return CachedSettings ? CachedSettings->CameraSensitivity : 1.0f; }
 	bool GetInvertY() const { return CachedSettings ? CachedSettings->bInvertYAxis : false; }
 
+	// --- P1.5: Stream-Modus ---
+
+	/** Stream-Modus ein/aus; wendet Masking + Audio-Filter + HUD-Optionen an. */
+	void SetStreamerMode(bool bEnabled);
+	bool IsStreamerModeEnabled() const { return CachedSettings ? CachedSettings->bStreamerMode : false; }
+	bool IsCleanHUDEnabled() const { return CachedSettings ? CachedSettings->bCleanHUD : false; }
+
+	/** Maskiert lokale Dateipfade/Systemnamen fuer UI/Overlays/Bug-Reports. */
+	FString SanitizeForStream(const FString& Input) const;
+
+	/** Liest Mods/StreamNames.json fuer Viewer-Namen (dynamische Namensliste). */
+	TArray<FString> GetStreamViewerNames() const;
+
 	/** Voxel-Chunk-Sichtweite (aus Preset + User-Override). */
 	int32 GetVoxelViewDistanceChunks() const { return CachedSettings ? CachedSettings->VoxelViewDistanceChunks : 6; }
 

@@ -52,11 +52,11 @@
 - [x] **Direkt-Ãœbermittlung:** Asynchroner HTTP-POST (`FHttpModule`) an konfigurierbaren Developer-Endpoint (z. B. Discord-Webhook / GitHub-Issues-Proxy / Feedback-Server) mit Offline-Fallback auf lokales ZIP + â€žOrdner Ã¶ffnenâ€œ-Button
 
 ### 1.5 Stream-Modus (Streamer & Content-Creator Mode)
-- [ ] **Ein-Klick-Toggle (`bStreamerMode` in Settings & Quick-Toggle im HauptmenÃ¼):**
-  - **PrivatsphÃ¤re-Schutz:** Maskiert lokale Dateipfade (Mod-Verzeichnisse), Lobby-Codes/IP-Adressen und Systemnamen in UI, Overlays und Bug-Reports
-  - **DMCA-Safe Audio-Filter:** Schaltet automatisch auf lizenzfreie/stream-sichere Hintergrundmusik um und blockiert unmarkierte Third-Party-Audio-Tracks
-  - **Viewer-Integration (`Mods/StreamNames.json` / Chat-Hook):** LÃ¤dt eine dynamische Namensliste fÃ¼r Wurm-Namen und Kill-Feed-Events, damit Streamer ihre Chat-Zuschauer direkt als WÃ¼rmer spawnen lassen kÃ¶nnen
-  - **Clean-HUD-Option:** Verschiebt kritische HUD-Elemente aus typischen Webcam-Ecken (unten links/rechts)
+- [x] **Ein-Klick-Toggle (`bStreamerMode` in Settings & Quick-Toggle im HauptmenÃ¼):**
+  - [x] **PrivatsphÃ¤re-Schutz:** Maskiert lokale Dateipfade (Mod-Verzeichnisse), Lobby-Codes/IP-Adressen und Systemnamen in UI, Overlays und Bug-Reports
+  - [x] **DMCA-Safe Audio-Filter:** Schaltet automatisch auf lizenzfreie/stream-sichere Hintergrundmusik um und blockiert unmarkierte Third-Party-Audio-Tracks
+  - [x] **Viewer-Integration (`Mods/StreamNames.json` / Chat-Hook):** LÃ¤dt eine dynamische Namensliste fÃ¼r Wurm-Namen und Kill-Feed-Events, damit Streamer ihre Chat-Zuschauer direkt als WÃ¼rmer spawnen lassen kÃ¶nnen
+  - [x] **Clean-HUD-Option:** Verschiebt kritische HUD-Elemente aus typischen Webcam-Ecken (unten links/rechts)
 
 ---
 

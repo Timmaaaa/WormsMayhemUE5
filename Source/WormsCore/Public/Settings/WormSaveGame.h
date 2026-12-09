@@ -44,4 +44,14 @@ public:
 	/** Y-Achse invertieren. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings|Gameplay")
 	bool bInvertYAxis = false;
+
+	// --- P1.5: Stream-Modus ---
+
+	/** Stream-Modus aktiv: maskiert Pfade/Systemnamen, DMCA-safe Audio, Clean-HUD. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings|Streaming")
+	bool bStreamerMode = false;
+
+	/** HUD-Elemente aus Webcam-Ecken (unten links/rechts) verschieben. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings|Streaming")
+	bool bCleanHUD = false;
 };

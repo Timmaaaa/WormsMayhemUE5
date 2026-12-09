@@ -84,6 +84,16 @@ public:
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "HUD|2D")
 	bool bIs2DMode = false;
 
+	// --- P1.5: Stream-Modus ---
+
+	/** True wenn Stream-Modus aktiv (Clean-HUD, maskierte Pfade). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "HUD|Streaming")
+	bool bStreamerMode = false;
+
+	/** Kill-Feed-Eintraege (Viewer-Namen wenn Stream-Modus). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "HUD|Streaming")
+	TArray<FString> KillFeedEntries;
+
 	// --- Blueprint-Hooks (BP-Überschreibung, z. B. Widget-Aktualisierung) ---
 
 	/** Wird bei jedem Phasenwechsel der Turn-State-Machine aufgerufen. */
@@ -105,6 +115,9 @@ public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "HUD")
 	void HandleMatchEnded(int32 WinnerTeamIndex);
 	virtual void HandleMatchEnded_Implementation(int32 WinnerTeamIndex);
+
+	/** Fuegt einen Kill-Feed-Eintrag hinzu (Viewer-Name wenn Stream-Modus). */
+	void AddKillFeedEntry(const FString& KillerName, const FString& VictimName);
 
 protected:
 	virtual void NativeDestruct() override;

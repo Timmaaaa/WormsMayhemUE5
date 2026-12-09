@@ -3,6 +3,8 @@
 #include "Movement/WormCharacter.h"
 #include "Turn/WormTurnStateMachine.h"
 #include "Weapons/WormWeaponToolBase.h"
+#include "Settings/WormSettingsSubsystem.h"
+#include "Engine/GameInstance.h"
 
 void UWormHUDWidget::BindToGameMode(AWormGameMode* InGameMode)
 {
@@ -25,9 +27,22 @@ void UWormHUDWidget::BindToGameMode(AWormGameMode* InGameMode)
 
 	InGameMode->OnWormPossessed.AddDynamic(this, &UWormHUDWidget::HandleWormPossessed);
 
-	// Initialzustand spiegeln (Wind + Match-Ender-Check + aktiver Wurm + 2D-Flag).
+	// Initialzustand spiegeln (Wind + Match-Ender-Check + aktiver Wurm + 2D-Flag + Stream-Modus).
 	WindVelocity = InGameMode->WindVelocity;
 	bIs2DMode = InGameMode->bIs2DModeActive;
+
+	// P1.5: Stream-Modus-Status vom Settings-Subsystem lesen (via WorldContext).
+	if (const UWorld* World = InGameMode->GetWorld(); World)
+	{
+		if (UGameInstance* GI = World->GetGameInstance(); GI)
+		{
+			if (const UWormSettingsSubsystem* Settings = GI->GetSubsystem<UWormSettingsSubsystem>())
+			{
+				bStreamerMode = Settings->IsStreamerModeEnabled();
+			}
+		}
+	}
+
 	RefreshMatchState();
 	HandleWormPossessed(InGameMode->GetActiveWorm());
 
@@ -111,6 +126,25 @@ void UWormHUDWidget::HandleWormDeath(AWormCharacter* DeadWorm)
 		bBoundWormDead = true;
 		RefreshActiveWormState();
 		RefreshMatchState();
+
+		// P1.5: Kill-Feed-Eintrag (Viewer-Name wenn Stream-Modus).
+		if (bStreamerMode)
+		{
+			const FString VictimName = DeadWorm ? DeadWorm->GetName() : TEXT("Unknown");
+			AddKillFeedEntry(TEXT("System"), VictimName);
+		}
+	}
+}
+
+void UWormHUDWidget::AddKillFeedEntry(const FString& KillerName, const FString& VictimName)
+{
+	const FString Entry = FString::Printf(TEXT("%s eliminated %s"), *KillerName, *VictimName);
+	KillFeedEntries.Add(Entry);
+
+	// Behalte maximal 5 Eintraege.
+	if (KillFeedEntries.Num() > 5)
+	{
+		KillFeedEntries.RemoveAt(0);
 	}
 }
 
