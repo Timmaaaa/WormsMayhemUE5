@@ -39,6 +39,7 @@
 - [x] **P4 – Modding & Polish (Pakete A, D, E)**: JSON-Payload-Overrides, `schemes[]`-Loader, Voxel-Material-Schichtung (`Grass`/`Dirt`/`Rock`/`Bedrock`), WAV-Voicebanks, Kamera-Blends & Audio-Hooks (26/26 Automation-Tests grün)
 - [x] **P5.1 – In-Game-Verdrahtung**: EnhancedInput-Assets, Greybox-Meshes, Runtime-Spawning, GameMode-Fallback, Lighting-Fallback
 - [x] **P5.2 – Klassische Taktik**: Ammo-Limit, Sudden-Death-Wasseranstieg, Airdrop-Crates (29/29 Tests grün)
+- [x] **P5.4 – Packaging**: Headless Cook & Package via `BuildCookRun` (IO Store, Oodle, 31/31 Tests)
 
 ## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
 
