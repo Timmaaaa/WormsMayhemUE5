@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · Gameplay-Tag CDO-Init behoben (Native Tags via `UE_DEFINE_GAMEPLAY_TAG`, Konstruktoren setzen `PhaseTag`) · Runtime-Lighting-Fallback (`SpawnLightingFallback`) · Build grün (Editor + Game) · 26/26 Automation-Tests grün · Branch `main`
+2026-12-09 · Alle Gameplay-Tags (Turn + Status) via `UE_DEFINE_GAMEPLAY_TAG` (CDO-Sicher) · Runtime-Lighting-Fallback · Build grün (Editor + Game) · 26/26 Automation-Tests grün · `-game`-Modus läuft ohne Ensures/Errors · Branch `main`
 
 ## Current State
 

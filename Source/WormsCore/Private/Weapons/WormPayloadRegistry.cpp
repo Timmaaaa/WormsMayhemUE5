@@ -1,5 +1,6 @@
 #include "Weapons/WormPayloadRegistry.h"
 #include "Weapons/WormPayloadEffect.h"
+#include "WormsCoreTags.h"
 
 void UWormPayloadRegistry::Initialize()
 {
@@ -51,7 +52,7 @@ void UWormPayloadRegistry::RegisterBuiltinBuilders()
 	Builders.Add(TEXT("StatusDoT"), FWormPayloadBuilderDelegate::CreateLambda([]() -> FInstancedStruct
 	{
 		FWormStatusPayload P;
-		P.StatusTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Status.Poison"));
+		P.StatusTag = Worms_Status_Poison;
 		P.Duration = 3.0f;
 		P.TickDamage = 10.0f;
 		P.Radius = 300.0f;

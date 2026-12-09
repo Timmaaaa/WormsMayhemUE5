@@ -3,7 +3,7 @@
 #include "Movement/WormCharacter.h"
 #include "Weapons/WormPayloadEffect.h"
 #include "Weapons/WormPayloadRegistry.h"
-#include "GameplayTagContainer.h"
+#include "WormsCoreTags.h"
 
 #if !UE_BUILD_SHIPPING
 
@@ -27,7 +27,7 @@ bool FWormStatusDoTTest::RunTest(const FString& Parameters)
 	}
 
 	const FVector ImpactPoint(0.0f, 0.0f, 0.0f);
-	const FGameplayTag PoisonTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Status.Poison"));
+	const FGameplayTag PoisonTag = Worms_Status_Poison;
 
 	// 1. Status-Payload anwenden (direkt)
 	FWormStatusPayload Status;
