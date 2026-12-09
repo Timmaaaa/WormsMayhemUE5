@@ -67,7 +67,7 @@
 - [x] **Waffen-Regeln:** Munitions-Limits (`AmmoCount`, `-1` = unendlich), `RetreatTimeOverride` pro Waffe und `SkipTurn`-Aktion
 - [x] **Sudden Death & Wasseranstieg:** Ab `SuddenDeathTurnThreshold` in `UWormSchemeAsset` steigt der Wasser-/Lava-Pegel (`KillZ` + sichtbare WasserflÃ¤che) pro Runde an; optionales Sudden-Death-Event (z. B. Giftgas oder 1-HP-Modus)
 - [x] **Interaktive Level-Props (`AWormDestructibleProp`):** Explodierende Ã–lfÃ¤sser (Kettenreaktionen + Feuer-Payload), AnnÃ¤herungsminen und Nachschub-Kisten (`AWormCratePickup` fÃ¼r HP/Waffen als `IWormSimulationBlocker`)
-- [ ] **Combat-Juice:** Partikel-Explosionen (Niagara), Krater-Rauch, Camera-Shake bei Detonationen, Wurm-Animationen (Laufen, Zielen, Seil-HÃ¤ngen, Jubeln, Treffer) und UI-Schadenszahlen (`-45 HP`)
+- [x] **Combat-Juice:** Partikel-Explosionen (Niagara), Krater-Rauch, Camera-Shake bei Detonationen, Wurm-Animationen (Laufen, Zielen, Seil-HÃ¤ngen, Jubeln, Treffer) und UI-Schadenszahlen (`-45 HP`)
 
 ### 2.2 KI-Gegner (`AWormAIController`)
 *Unverzichtbar fÃ¼r Solo-Matches, die 3 Levels und die OpenWorld-Forts.*

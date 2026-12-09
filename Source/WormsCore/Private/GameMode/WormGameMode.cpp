@@ -14,6 +14,7 @@
 #include "Weapons/WormPayloadRegistry.h"
 #include "UI/WormHUDWidget.h"
 #include "UI/WormMainMenuWidget.h"
+#include "UI/WormCombatFeedback.h"
 #include "Settings/WormSettingsSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Voxel/WormVoxelWorld.h"
@@ -938,5 +939,34 @@ void AWormGameMode::SpawnWaterPlane()
 		}
 		WaterPlaneActor = WaterActor;
 		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Wasser-Plane bei Z=%.0f gespawnt"), CurrentWaterZ);
+	}
+}
+
+void AWormGameMode::SpawnCombatFeedback(const FVector& ImpactPoint, float Intensity)
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+
+	// Lazy-Init: CombatFeedback-Actor spawnen (einmalig).
+	if (!CombatFeedbackActor)
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		CombatFeedbackActor = GetWorld()->SpawnActor<AWormCombatFeedback>(AWormCombatFeedback::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	}
+
+	if (CombatFeedbackActor)
+	{
+		CombatFeedbackActor->SpawnExplosionEffects(ImpactPoint, Intensity);
+	}
+}
+
+void AWormGameMode::SpawnDamageNumberAtLocation(const FVector& WorldLocation, float DamageAmount)
+{
+	if (CombatFeedbackActor)
+	{
+		CombatFeedbackActor->SpawnDamageNumber(WorldLocation, DamageAmount);
 	}
 }

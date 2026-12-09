@@ -17,6 +17,7 @@ class UWormPayloadRegistry;
 class ADirectionalLight;
 class ASkyLight;
 class AWormCratePickup;
+class AWormCombatFeedback;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWormPossessed, AWormCharacter*, NewWorm);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTurnEnded);
@@ -181,6 +182,14 @@ public:
 	/** P2/P2.2: Registry-Zugriff (Headless-Tests). */
 	UWormPayloadRegistry* GetPayloadRegistry() const { return PayloadRegistry; }
 
+	// --- P2.1: Combat-Juice ---
+
+	/** Spawned Explosion-VFX + Camera-Shake (CombatFeedback-Instanz). */
+	void SpawnCombatFeedback(const FVector& ImpactPoint, float Intensity = 1.0f);
+
+	/** Spawned Damage-Number-Widget (CombatFeedback-Instanz). */
+	void SpawnDamageNumberAtLocation(const FVector& WorldLocation, float DamageAmount);
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Turn")
 	TObjectPtr<UWormTurnStateMachine> TurnStateMachine;
@@ -248,4 +257,10 @@ private:
 	TArray<TObjectPtr<AWormCratePickup>> ActiveCrates;
 
 	void SpawnWaterPlane();
+
+	// --- P2.1: Combat-Juice ---
+
+	/** CombatFeedback-Instanz (Explosion-VFX, Camera-Shake, Damage-Numbers). */
+	UPROPERTY(Transient)
+	TObjectPtr<AWormCombatFeedback> CombatFeedbackActor;
 };
