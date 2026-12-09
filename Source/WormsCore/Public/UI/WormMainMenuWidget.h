@@ -55,6 +55,13 @@ public:
 	void QuitGame();
 	virtual void QuitGame_Implementation();
 
+	/** Baut das HUD programmatisch auf (C++-Fallback ohne Blueprint). */
+	virtual void NativeOnInitialized() override;
+
+private:
+	UFUNCTION()
+	void HandleButtonClicked();
+
 protected:
 	// --- BP-Widgets (optional, via BindWidget) ---
 
@@ -78,4 +85,26 @@ protected:
 
 	UPROPERTY(meta = (BindWidgetOptional), BlueprintReadWrite, Category = "MainMenu|Widgets")
 	TObjectPtr<UButton> BtnQuit;
+
+	// --- C++-Layout-Widgets (via NativeOnInitialized) ---
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> CppBtnSkirmish;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> CppBtnOpenWorld;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> CppBtnArmory;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> CppBtnMapCreator;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> CppBtnModManager;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> CppBtnSettings;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> CppBtnQuit;
 };

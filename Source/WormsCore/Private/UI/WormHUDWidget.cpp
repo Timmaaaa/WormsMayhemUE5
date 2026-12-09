@@ -5,6 +5,7 @@
 #include "Weapons/WormWeaponToolBase.h"
 #include "Settings/WormSettingsSubsystem.h"
 #include "Engine/GameInstance.h"
+#include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
@@ -281,62 +282,62 @@ void UWormHUDWidget::NativeOnInitialized()
 		// Top-Left: Active Worm Name, Team & HP
 		TopLeftText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		TopLeftText->SetText(FText::FromString(TEXT("Worm | HP: 100/100")));
-		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(TopLeftText))
+		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(TopLeftText))
 		{
-			Slot->SetAnchors(FAnchors(0.0f, 0.0f, 0.0f, 0.0f));
-			Slot->SetPosition(FVector2D(20.0f, 20.0f));
-			Slot->SetAutoSize(true);
+			CanvasSlot->SetAnchors(FAnchors(0.0f, 0.0f, 0.0f, 0.0f));
+			CanvasSlot->SetPosition(FVector2D(20.0f, 20.0f));
+			CanvasSlot->SetAutoSize(true);
 		}
 
 		// Top-Center: Turn Phase & Countdown
 		TopCenterText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		TopCenterText->SetText(FText::FromString(TEXT("Aim | 45.0s")));
-		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(TopCenterText))
+		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(TopCenterText))
 		{
-			Slot->SetAnchors(FAnchors(0.5f, 0.0f, 0.5f, 0.0f));
-			Slot->SetPosition(FVector2D(0.0f, 20.0f));
-			Slot->SetAutoSize(true);
+			CanvasSlot->SetAnchors(FAnchors(0.5f, 0.0f, 0.5f, 0.0f));
+			CanvasSlot->SetPosition(FVector2D(0.0f, 20.0f));
+			CanvasSlot->SetAutoSize(true);
 		}
 
 		// Top-Right: Wind Direction & Strength
 		TopRightText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		TopRightText->SetText(FText::FromString(TEXT("Wind: >>> 45%")));
-		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(TopRightText))
+		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(TopRightText))
 		{
-			Slot->SetAnchors(FAnchors(1.0f, 0.0f, 1.0f, 0.0f));
-			Slot->SetPosition(FVector2D(-20.0f, 20.0f));
-			Slot->SetAutoSize(true);
+			CanvasSlot->SetAnchors(FAnchors(1.0f, 0.0f, 1.0f, 0.0f));
+			CanvasSlot->SetPosition(FVector2D(-20.0f, 20.0f));
+			CanvasSlot->SetAutoSize(true);
 		}
 
 		// Bottom-Left: Equipped Weapon & Ammo
 		BottomLeftText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		BottomLeftText->SetText(FText::FromString(TEXT("Bazooka [INF]")));
-		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(BottomLeftText))
+		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(BottomLeftText))
 		{
-			Slot->SetAnchors(FAnchors(0.0f, 1.0f, 0.0f, 1.0f));
-			Slot->SetPosition(FVector2D(20.0f, -40.0f));
-			Slot->SetAutoSize(true);
+			CanvasSlot->SetAnchors(FAnchors(0.0f, 1.0f, 0.0f, 1.0f));
+			CanvasSlot->SetPosition(FVector2D(20.0f, -40.0f));
+			CanvasSlot->SetAutoSize(true);
 		}
 
 		// Bottom-Center: Shot Charge Power (ProgressBar 0.0–1.0)
 		BottomCenterBar = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass());
 		BottomCenterBar->SetPercent(0.0f);
-		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(BottomCenterBar))
+		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(BottomCenterBar))
 		{
-			Slot->SetAnchors(FAnchors(0.5f, 1.0f, 0.5f, 1.0f));
-			Slot->SetPosition(FVector2D(0.0f, -60.0f));
-			Slot->SetSize(FVector2D(200.0f, 20.0f));
+			CanvasSlot->SetAnchors(FAnchors(0.5f, 1.0f, 0.5f, 1.0f));
+			CanvasSlot->SetPosition(FVector2D(0.0f, -60.0f));
+			CanvasSlot->SetSize(FVector2D(200.0f, 20.0f));
 		}
 
 		// Center: Match Winner Banner (collapsed until OnMatchEnded)
 		CenterBannerText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		CenterBannerText->SetText(FText::FromString(TEXT("Match Over!")));
 		CenterBannerText->SetVisibility(ESlateVisibility::Collapsed);
-		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(CenterBannerText))
+		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(CenterBannerText))
 		{
-			Slot->SetAnchors(FAnchors(0.5f, 0.5f, 0.5f, 0.5f));
-			Slot->SetPosition(FVector2D(0.0f, 0.0f));
-			Slot->SetAutoSize(true);
+			CanvasSlot->SetAnchors(FAnchors(0.5f, 0.5f, 0.5f, 0.5f));
+			CanvasSlot->SetPosition(FVector2D(0.0f, 0.0f));
+			CanvasSlot->SetAutoSize(true);
 		}
 
 		UE_LOG(LogTemp, Log, TEXT("UWormHUDWidget: C++-UMG-Layout gebaut"));

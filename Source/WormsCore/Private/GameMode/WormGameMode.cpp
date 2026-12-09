@@ -189,8 +189,8 @@ void AWormGameMode::SpawnHUDForLocalPlayer()
 	}
 
 	// Fallback: C++-Klasse wenn keine Blueprint-Klasse gesetzt.
-	UClass* HUDClass = DefaultHUDWidgetClass ? *DefaultHUDWidgetClass : UWormHUDWidget::StaticClass();
-	UWormHUDWidget* HUD = CreateWidget<UWormHUDWidget>(LocalPC, HUDClass);
+	UClass* HUDWidgetClass = DefaultHUDWidgetClass ? *DefaultHUDWidgetClass : UWormHUDWidget::StaticClass();
+	UWormHUDWidget* HUD = CreateWidget<UWormHUDWidget>(LocalPC, HUDWidgetClass);
 	if (!HUD)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("WormGameMode: HUD-Widget konnte nicht erzeugt werden"));

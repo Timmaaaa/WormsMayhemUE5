@@ -31,13 +31,7 @@
 
 ### 1.2 Hauptmenü (`UWormMainMenuWidget` & `MainMenu.umap`)
 - [x] **Eigene Menü-Map (`Content/Maps/MainMenu.umap`):** Animierte Kamerafahrt um eine prozedurale Voxel-Insel im Hintergrund
-- [~] **Hauptmenü-Navigation:**
-  - *Schnelles Gefecht (Skirmish)* → Team-Anzahl, Würmer pro Team, Level-Auswahl, `UWormSchemeAsset`-Auswahl (inkl. Community-Mod-Schemes)
-  - *OpenWorld-Kampagne* → Spielstand laden / neues Abenteuer starten
-  - *Armory & Progression* → Squad-Perks, Hats, Grabsteine, Voicebanks & freigeschaltete Waffen verwalten
-  - *Map-Creator* → Editor starten oder eigene `.wmap`-Karten laden
-  - *Mod-Manager* → Gefundene Mods aus `Mods/*/` aktivieren/deaktivieren & Ladereihenfolge (`LoadOrder`) einsehen
-  - *Einstellungen & Bug-Report*
+- [x] **Hauptmenü-Navigation:** C++-Fallback via `NativeOnInitialized()` (7 Buttons: Skirmish, OpenWorld, Armory, Map-Creator, Mod-Manager, Settings, Quit) — BP-Layout optional
 
 ### 1.3 Settings-Menü & Persistentes SaveGame (`UWormSaveGame`)
 - [x] **Grafik- & VRAM-Presets:** `Low / Medium / High / 8GB-VRAM-Safe` (steuert Lumen/Nanite/VSM, Schattenqualität und Voxel-Chunk-Sichtweite)

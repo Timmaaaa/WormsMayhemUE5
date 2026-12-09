@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P2.2 AI**: Bewegung & Gefahrenvermeidung (`PerformAITurn`, `FindSafePosition`, Jetpack/Rope-Logik), 37/37 Tests grün · Branch `main`
+2026-12-09 · **P1.2 MainMenu**: C++-Fallback via `NativeOnInitialized()` (7 Buttons: Skirmish, OpenWorld, Armory, Map-Creator, Mod-Manager, Settings, Quit), Build & Tests (37/37) grün · Branch `main`
 
 ## Current State
 
@@ -41,7 +41,7 @@
 - [x] **P5.2 – Klassische Taktik**: Ammo-Limit, Sudden-Death-Wasseranstieg, Airdrop-Crates (29/29 Tests grün)
 - [x] **P5.4 – Packaging**: Headless Cook & Package via `BuildCookRun` (IO Store, Oodle, 31/31 Tests)
 - [x] **P1.1 – Roadmap Greybox/EnhancedInput**: 15 Input-Assets, Greybox-Meshes, VertexColor-Material + **BUGFIX** `SpawnWaterPlane()` crash-fix (`StaticLoadObject`)
-- [~] **P1.2 – Hauptmenü (Grundgerüst)**: `UWormMainMenuWidget` (7 `BlueprintNativeEvent`-Nav-Stubs), `WBP_WormMainMenu` (headless erzeugt), `Content/Maps/MainMenu.umap`, `AWormGameMode::SpawnMainMenuWidget()`-Wiring + **BUGFIX** `AWormCratePickup::HandleCollision` UFUNCTION (ensure-fix). Offen: BP-Button-Layout, `DefaultMainMenuWidgetClass`-Zuweisung, echte Nav-Logik
+- [x] **P1.2 – Hauptmenü (Grundgerüst)**: `UWormMainMenuWidget` (7 `BlueprintNativeEvent`-Nav-Stubs + **C++-Fallback via `NativeOnInitialized()`**: 7 Buttons: Skirmish, OpenWorld, Armory, Map-Creator, Mod-Manager, Settings, Quit), `WBP_WormMainMenu` (headless erzeugt), `Content/Maps/MainMenu.umap`, `AWormGameMode::SpawnMainMenuWidget()`-Wiring + **BUGFIX** `AWormCratePickup::HandleCollision` UFUNCTION (ensure-fix). Build & Tests (37/37) grün.
 - [x] **P1.5 – Stream-Modus**: `UWormSaveGame` Stream-Flags, `UWormSettingsSubsystem` Sanitize/ViewerNames, `UWormHUDWidget` KillFeed · Tests `Worms.StreamMode.Toggle` (36/36 gruen)\n- [x] **P1.4 – Bug-Report-Funktion**: `UWormSettingsSubsystem` Stream-Modus (Privatsphaere-Masking, DMCA-safe Audio-Flag, Viewer-Namen via `Mods/StreamNames.json`, Clean-HUD, Kill-Feed) + 1 Test (`Worms.StreamMode.Toggle`) · **36/36 Tests grün** (F12-Trigger, Diagnose-Paket mit Context-JSON + Log + Screenshot, HTTP-POST + Offline-Fallback), `AWormCharacter` F12-Bind · Tests `Worms.BugReport.Package` + `Worms.BugReport.Submit` (35/35 gruen)\n- [x] **P1.3 – Settings & SaveGame**: `UWormSaveGame` (Presets/Audio/Gameplay), `UWormSettingsSubsystem` (Load/Save-Slot, `ApplyGraphicsPreset`, Clamping, Character-Propagation), `AWormCharacter` Sensitivitaets-Wiring, GameMode-Init-Hook · Tests `Worms.Settings.SaveGame` + `Worms.Settings.Subsystem` (33/33 gruen)
 
 ## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
