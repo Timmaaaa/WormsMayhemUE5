@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · `DefaultPawnClass = nullptr` in `AWormGameMode` · `SpawnVoxelIsland()` mit Duplicate-Guard · `SpawnLightingFallback()` nutzt `USkyAtmosphereComponent` + `USkyLightComponent` + `UDirectionalLightComponent` · `TestIsland.umap` regeneriert (load-or-create Logic, SkyAtmosphere-Actor) · Build grün (Editor + Game) · 26/26 Automation-Tests grün · Branch `main`
+2026-12-09 · `DefaultPawnClass = AWormCharacter::StaticClass()` (TNotNull-Crash-Fix in `AWormGameMode`) · `SpawnVoxelIsland()` mit Duplicate-Guard · `SpawnLightingFallback()` nutzt `USkyAtmosphereComponent` + `USkyLightComponent` + `UDirectionalLightComponent` · `TestIsland.umap` regeneriert (load-or-create Logic, SkyAtmosphere-Actor) · Build grün (Editor + Game) · 26/26 Automation-Tests grün · Branch `main`
 
 ## Current State
 

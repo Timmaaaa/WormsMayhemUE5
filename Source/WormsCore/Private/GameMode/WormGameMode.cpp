@@ -8,6 +8,7 @@
 #include "Turn/WormTurnStateTurnEnd.h"
 #include "Movement/WormCharacter.h"
 #include "Weapons/WormProjectileBase.h"
+#include "WormsCore.h"
 #include "Weapons/WormWeaponDefinition.h"
 #include "Weapons/WormPayloadRegistry.h"
 #include "UI/WormHUDWidget.h"
@@ -26,8 +27,9 @@
 
 AWormGameMode::AWormGameMode()
 {
-	// Prevent engine from spawning DefaultPawn0 which blocks PlayerController0.
-	DefaultPawnClass = nullptr;
+	// Set AWormCharacter as DefaultPawnClass to prevent UE5.8 TNotNull crash.
+	// Null assignment during CDO init triggers TNotNull assertion in Engine.
+	DefaultPawnClass = AWormCharacter::StaticClass();
 	TurnStateMachine = CreateDefaultSubobject<UWormTurnStateMachine>(TEXT("TurnStateMachine"));
 }
 
