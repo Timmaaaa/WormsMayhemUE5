@@ -309,6 +309,7 @@ private:
 	void HandleJetpack();
 	void HandleParachute();
 	void HandleSkipTurn();
+	void HandleBugReport();
 
 	/** Wendet die Input-Gates auf Action-Ebene an; true wenn die Action erlaubt ist. */
 	bool IsActionAllowed(bool bRequiresFullInput) const;

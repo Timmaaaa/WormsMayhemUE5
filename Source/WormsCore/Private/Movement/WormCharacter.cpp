@@ -6,6 +6,7 @@
 #include "Weapons/WormBallisticsComponent.h"
 #include "GameMode/WormGameMode.h"
 #include "Settings/WormSettingsSubsystem.h"
+#include "BugReport/WormBugReportSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Turn/WormTurnStateMachine.h"
 #include "Turn/WormTurnStateBase.h"
@@ -246,6 +247,9 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 		{
 			EnhancedInput->BindAction(InputConfig->SkipTurnAction, ETriggerEvent::Started, this, &AWormCharacter::HandleSkipTurn);
 		}
+
+		// P1.4: F12 Bug-Report-Trigger (unabhaengig vom InputConfig).
+		PlayerInputComponent->BindKey(EKeys::F12, IE_Pressed, this, &AWormCharacter::HandleBugReport);
 		return;
 	}
 
@@ -253,6 +257,7 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 	if (PlayerInputComponent)
 	{
 		PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AWormCharacter::ToggleAimMode);
+		PlayerInputComponent->BindKey(EKeys::F12, IE_Pressed, this, &AWormCharacter::HandleBugReport);
 	}
 }
 
@@ -621,6 +626,17 @@ void AWormCharacter::HandleSkipTurn()
 	if (AWormGameMode* GameMode = Cast<AWormGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr))
 	{
 		GameMode->SkipActiveTurn();
+	}
+}
+
+void AWormCharacter::HandleBugReport()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UWormBugReportSubsystem* Reports = GI->GetSubsystem<UWormBugReportSubsystem>())
+		{
+			Reports->RequestBugReport();
+		}
 	}
 }
 

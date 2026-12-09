@@ -25,7 +25,10 @@ public class WormsCore : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
-			"EnhancedInput"
+			"EnhancedInput",
+			"HTTP",
+			"Json",
+			"JsonUtilities"
 		});
 	}
 }

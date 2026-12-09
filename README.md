@@ -1,8 +1,8 @@
-# Ã°Å¸Ââ€º WormsMayhem UE5
+# 🐛 WormsMayhem UE5
 
 **Modular 3D Artillery & Destructible Voxel Game with Full Community Modding Support**
 
-Built on Unreal Engine 5.8 with C++-first architecture, async voxel meshing, deterministic ballistics, and a JSON-driven mod system.
+Built on Unreal Engine 5.8 with C++-first architecture, async voxel meshing, deterministic ballistics, and a JSON/PAK-driven mod system.
 
 ---
 
@@ -19,6 +19,8 @@ Built on Unreal Engine 5.8 with C++-first architecture, async voxel meshing, det
 - [Modding](#modding)
 - [Configuration](#configuration)
 - [Tech Stack](#tech-stack)
+- [Local AI-Assisted Development](#-local-ai-assisted-development)
+- [Development Roadmap (Alpha & Beta)](#%EF%B8%8F-development-roadmap-alpha--beta)
 
 ---
 
@@ -26,62 +28,81 @@ Built on Unreal Engine 5.8 with C++-first architecture, async voxel meshing, det
 
 | System | Description |
 |--------|-------------|
-| **Voxel Terrain** | 16Ãƒâ€”16Ãƒâ€”16 SDF chunks with async Surface Nets meshing, spatial-hash world, spherical crater deformation |
-| **Turn-Based Combat** | State-machine driven turn flow (`FGameplayTag` phases), team queue, pawn possession |
-| **Deterministic Ballistics** | 1/120s fixed-substep projectile simulation with wind, collision traces, and modular payload effects |
-| **Ninja Rope** | Analytic wrapping-pendulum solver with multi-bounce trace Ã¢â‚¬â€ no `UPhysicsConstraintComponent` |
-| **Jetpack & Parachute** | Custom movement modes with fuel management and terminal-velocity physics |
-| **Fall Damage** | Configurable safe-zone + excess-distance damage with death lifecycle |
-| **Community Modding** | JSON manifest (`mod.json`) + `.pak` mounting via `FPakPlatformFile`, hot-loadable at runtime |
+| **Voxel Terrain & Materials** | 16×16×16 SDF chunks with async Surface Nets meshing, spatial-hash world, layered VertexColor materials (`Grass`, `Dirt`, `Rock`, `Bedrock`), and spherical crater deformation |
+| **Turn-Based Combat & World** | State-machine driven turn flow (`TurnStart`, `Aim`, `Retreat`, `PostActionResolve`, `TurnEnd`), team queues, Sudden Death rising water, airdrop crates, and pawn possession |
+| **Deterministic Ballistics** | 1/120s fixed-substep projectile simulation with wind, visible 3D trajectory arc, collision traces, and runtime-hydrated `FInstancedStruct` payload effects |
+| **Ninja Rope & Movement** | Analytic wrapping-pendulum solver with multi-bounce trace and material attach rules (`CMOVE_NinjaRope`, `CMOVE_Jetpack`, `CMOVE_Parachute`) — no `UPhysicsConstraintComponent` |
+| **Fall Damage & Statuses** | Peak-fall-speed tracking with safe-zone threshold, knockback impulses, status DoTs, and elimination lifecycle |
+| **UI, Settings & Bug Reporter** | Delegate-driven C++ UMG HUD (`UWormHUDWidget`), persistent graphics/VRAM & audio settings, and built-in diagnostic bug-report capture |
+| **Community Modding** | JSON manifest (`mod.json`), scheme/weapon payload overrides, runtime `.wav` voicebanks, and `.pak` mounting via `FPakPlatformFile` |
 
 ---
 
 ## Architecture
 
-```
-Ã¢â€Å’Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â
-Ã¢â€â€š                   WormsMayhem                       Ã¢â€â€š
-Ã¢â€â€š               (Game Entry Module)                   Ã¢â€â€š
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â¤
-Ã¢â€â€š                   WormsCore                         Ã¢â€â€š
-Ã¢â€â€š  Ã¢â€Å’Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â Ã¢â€Å’Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â Ã¢â€Å’Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â Ã¢â€Å’Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â Ã¢â€â€š
-Ã¢â€â€š  Ã¢â€â€š  Voxel   Ã¢â€â€š Ã¢â€â€š   Turn   Ã¢â€â€š Ã¢â€â€š Weapons   Ã¢â€â€š Ã¢â€â€šMovementÃ¢â€â€š Ã¢â€â€š
-Ã¢â€â€š  Ã¢â€â€š  Terrain Ã¢â€â€š Ã¢â€â€š  State   Ã¢â€â€š Ã¢â€â€š&BallisticsÃ¢â€â€š Ã¢â€â€š &Rope  Ã¢â€â€š Ã¢â€â€š
-Ã¢â€â€š  Ã¢â€â€š  System  Ã¢â€â€š Ã¢â€â€š Machine  Ã¢â€â€š Ã¢â€â€š  System   Ã¢â€â€š Ã¢â€â€šSystem  Ã¢â€â€š Ã¢â€â€š
-Ã¢â€â€š  Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Ëœ Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Ëœ Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Ëœ Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Ëœ Ã¢â€â€š
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Â¤
-Ã¢â€â€š  Plugins: WormsBaseGame Ã¢â€â€š WormsModSDK               Ã¢â€â€š
-Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€Ëœ
+```text
+┌─────────────────────────────────────────────────────┐
+│                   WormsMayhem                       │
+│               (Game Entry Module)                   │
+├─────────────────────────────────────────────────────┤
+│                   WormsCore                         │
+│  ┌──────────┐ ┌──────────┐ ┌───────────┐ ┌────────┐ │
+│  │  Voxel   │ │   Turn   │ │  Weapons  │ │Movement│ │
+│  │ Terrain  │ │  State   │ │&Ballistics│ │ & Rope │ │
+│  │  System  │ │ Machine  │ │  System   │ │ System │ │
+│  └──────────┘ └──────────┘ └───────────┘ └────────┘ │
+│  ┌───────────────────────┐ ┌──────────────────────┐ │
+│  │  GameMode & World     │ │ UI, Settings &       │ │
+│  │ (Queues/Water/Crates) │ │ BugReport Systems    │ │
+│  └───────────────────────┘ └──────────────────────┘ │
+├─────────────────────────────────────────────────────┤
+│  Plugins: WormsBaseGame │ WormsModSDK               │
+└─────────────────────────────────────────────────────┘
 ```
 
 ---
 
 ## Project Structure
 
-```
+```text
 WormsMayhemUE5/
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ Source/
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ WormsMayhem/          # Game entry module (target + startup)
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ WormsCore/            # Core C++ logic
-Ã¢â€â€š   Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ Public/
-Ã¢â€â€š   Ã¢â€â€š   Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ GameMode/     # AWormGameMode Ã¢â‚¬â€ turn orchestration, possession
-Ã¢â€â€š   Ã¢â€â€š   Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ Movement/     # AWormCharacter, UWormMovementComponent, UWormRopeComponent
-Ã¢â€â€š   Ã¢â€â€š   Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ Turn/         # UWormTurnStateMachine, UWormTurnStateBase, IWormSimulationBlocker
-Ã¢â€â€š   Ã¢â€â€š   Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ Voxel/        # UWormVoxelChunkComponent, AWormVoxelWorld, FWormChunkMesherTask
-Ã¢â€â€š   Ã¢â€â€š   Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ Weapons/      # UWormBallisticsComponent, AWormProjectileBase, payload effects
-Ã¢â€â€š   Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ Private/
-Ã¢â€â€š   Ã¢â€â€š       Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ Tests/        # Automation tests (Surface Nets mesher)
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ WormsMayhem.Target.cs
-Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ WormsMayhemEditor.Target.cs
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ Plugins/
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ WormsBaseGame/        # Default weapons, maps, schemes (reference mod)
-Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ WormsModSDK/          # Community mod loader (JSON + .pak mounter)
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ Mods/
-Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ ExampleCommunityMod/  # Example mod with manifest + .pak
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ Config/                   # Engine/project INI configs
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ Content/                  # UE assets (Blueprints, materials, etc.)
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ build_ue5.ps1             # Headless build script
-Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ WormsMayhem.uproject      # Project descriptor (EngineAssociation 5.8)
+├── Config/                     # Engine, game & EnhancedInput INI configurations
+├── Content/
+│   ├── Input/                  # UInputActions, IMC_WormDefault & DA_WormInputConfig
+│   ├── Maps/                   # TestIsland & playable levels
+│   ├── Materials/              # VertexColor voxel & water materials
+│   ├── UI/                     # UMG HUD & menu widgets
+│   └── Weapons/                # Weapon DataAssets (Bazooka, Grenade, ClusterBomb, etc.)
+├── Docs/
+│   └── AI_Prompts/             # Architecture & scaffolding prompts
+├── Mods/
+│   └── ExampleCommunityMod/    # Reference community mod (mod.json, Audio/, .pak)
+├── Plugins/
+│   ├── WormsBaseGame/          # Official base content (Maps, Schemes, VoxelMaterials, Weapons)
+│   └── WormsModSDK/            # Runtime mod loader & automation tests (Public/, Private/Tests/)
+├── Source/
+│   ├── WormsCore/              # Core C++ gameplay module (Public/ & Private/)
+│   │   ├── BugReport/          # In-game diagnostic & bug-report capture
+│   │   ├── GameMode/           # AWormGameMode — turn queues, Sudden Death, camera blends
+│   │   ├── Movement/           # AWormCharacter, UWormMovementComponent, UWormRopeComponent
+│   │   ├── Settings/           # Graphics/VRAM presets, audio & input user settings
+│   │   ├── Turn/               # UWormTurnStateMachine & TurnStart/Aim/Retreat/Resolve/End
+│   │   ├── UI/                 # UWormHUDWidget & menu base widgets
+│   │   ├── Voxel/              # AWormVoxelWorld, 16³ SDF chunks & async Surface Nets mesher
+│   │   ├── Weapons/            # 1/120s ballistics, projectiles & FInstancedStruct payloads
+│   │   ├── World/              # Rising water plane, airdrop crates & world hazards
+│   │   └── Private/Tests/      # Headless UE5 automation tests (Worms.*)
+│   ├── WormsMayhem/            # Game entry module (Public/ & Private/)
+│   ├── WormsMayhem.Target.cs
+│   └── WormsMayhemEditor.Target.cs
+├── Tools/
+│   ├── CodeGraphMCP/           # Zero-VRAM Python MCP server for 2-hop C++ impact queries
+│   └── Scripts/                # Headless UE5 Python asset, map, input & HUD generators
+├── build_ue5.ps1               # Headless UnrealBuildTool build script
+├── CURRENT_STATE_AND_TODOs.md  # Active implementation state & immediate task queue
+├── ROADMAP.md                  # Prioritized Pre-Alpha -> Alpha -> Beta development plan
+├── QWEN.md                     # Architecture & coding conventions for Qwen Code CLI
+└── WormsMayhem.uproject        # Project descriptor (EngineAssociation 5.8)
 ```
 
 ---
@@ -90,10 +111,10 @@ WormsMayhemUE5/
 
 | Name | Type | Description |
 |------|------|-------------|
-| **WormsMayhem** | Runtime (Default) | Game entry point, game mode registration |
-| **WormsCore** | Runtime (PreDefault) | All core gameplay C++ Ã¢â‚¬â€ voxel, turn, weapons, movement |
-| **WormsBaseGame** | Plugin | Official base content (weapons, maps, schemes) Ã¢â‚¬â€ doubles as reference mod |
-| **WormsModSDK** | Plugin | Runtime mod loader: scans `Mods/*/mod.json`, mounts `.pak` files |
+| **WormsMayhem** | Runtime (Default) | Game entry point and module registration |
+| **WormsCore** | Runtime (PreDefault) | Core gameplay C++ — voxel, turn state machine, weapons, movement, GameMode, world hazards, UI, settings & bug reporting |
+| **WormsBaseGame** | Plugin | Official base content (voxel materials, HUD blueprint, weapons, maps, schemes) |
+| **WormsModSDK** | Plugin | Runtime mod loader: scans `Mods/*/mod.json`, applies overrides, loads `.wav` voicebanks, mounts `.pak` files |
 
 ---
 
@@ -101,37 +122,43 @@ WormsMayhemUE5/
 
 ### Voxel Terrain (`Source/WormsCore/.../Voxel/`)
 
-- **Chunk size:** 16Ãƒâ€”16Ãƒâ€”16 voxels, 25 cm per voxel (400 cm chunk edge)
-- **SDF representation:** Float density field, threshold at 0.0 (negative = solid)
+- **Chunk size:** 16×16×16 voxels, 25 cm per voxel (400 cm chunk edge)
+- **SDF representation:** Float density field, threshold at `0.0` (negative = solid) with per-voxel material IDs (`Grass`, `Dirt`, `Rock`, `Bedrock`)
 - **Meshing:** Surface Nets algorithm via `FWormChunkMesherTask` (`FNonAbandonableTask`)
-  - Phase 1: One vertex per cell with sign-change edges
-  - Phase 2: Edge-based quadÃ¢â€ â€™triangle connectivity with correct winding
-- **Async pipeline:** Worker thread meshing Ã¢â€ â€™ `AsyncTask(GameThread)` Ã¢â€ â€™ `UDynamicMeshComponent`
+  - Phase 1: One vertex per cell with sign-change edges + vertex color assignment
+  - Phase 2: Edge-based quad→triangle connectivity with outward normals
+- **Async pipeline:** Worker thread meshing → `AsyncTask(GameThread)` → `UDynamicMeshComponent`
 - **Spatial hash:** `AWormVoxelWorld` maps `FIntVector` chunk indices to components
-- **Crater deformation:** `ApplySphericalCrater()` with configurable radius and falloff
+- **Crater deformation:** `ApplySphericalCrater()` with configurable radius, falloff, and material `BlastResistance`
 
-### Turn System (`Source/WormsCore/.../Turn/`)
+### Turn System, GameMode & World (`Source/WormsCore/.../Turn/`, `GameMode/`, `World/`)
 
-- **State pattern:** `UWormTurnStateBase` with `FGameplayTag` phase identification
+- **State pattern:** `UWormTurnStateBase` with native `FGameplayTag` phase identification (`TurnStart`, `Aim`, `Retreat`, `PostActionResolve`, `TurnEnd`)
 - **State machine:** `UWormTurnStateMachine` component with `TransitionState()` and `OnTurnPhaseChanged` delegate
-- **Simulation blockers:** `IWormSimulationBlocker` interface Ã¢â‚¬â€ projectiles and explosions gate phase transitions
-- **GameMode:** `AWormGameMode` manages team queues, pawn possession, turn timing via `UWormSchemeAsset`
+- **Simulation blockers:** `IWormSimulationBlocker` interface — projectiles, explosions, falling crates, and airborne/knocked-back worms gate phase transitions
+- **GameMode & World:** `AWormGameMode` manages team queues, pawn possession, smooth camera transitions (`SetViewTargetWithBlend`), projectile follow-cam, Sudden Death water rise, and airdrop crate spawns via `UWormSchemeAsset`
 
 ### Ballistics & Weapons (`Source/WormsCore/.../Weapons/`)
 
-- **Substep integration:** Fixed 1/120s timesteps for deterministic trajectories
+- **Substep integration:** Fixed 1/120s timesteps for deterministic trajectories and standalone 3D aim preview (`PredictTrajectory`)
 - **Collision:** `LineTraceSingleByChannel` per substep, `FOnProjectileHit` delegate on impact
-- **Payload system:** Modular effects via `FInstancedStruct` Ã¢â‚¬â€ `FWormCraterPayload`, `FWormKnockbackPayload`, `FWormClusterPayload`, `FWormStatusPayload`
-- **Weapon definitions:** `UWormWeaponDefinition` data asset with wind influence, projectile class, payload array
+- **Payload system:** Modular effects via `FInstancedStruct` (`FWormCraterPayload`, `FWormKnockbackPayload`, `FWormClusterPayload`, `FWormStatusPayload`) hydrated at runtime via `UWormPayloadRegistry`
+- **Weapon definitions:** `UWormWeaponDefinition` data assets with wind influence, ammo limits, projectile class, `DefaultPayloadName`, and payload array
 
 ### Movement (`Source/WormsCore/.../Movement/`)
 
-- **Ninja Rope:** Multi-bounce wrap tracing + analytic pendulum constraint solver
+- **Ninja Rope:** Multi-bounce wrap tracing (respecting material `bAllowRopeAttach`) + analytic pendulum constraint solver
   - Radial/tangential velocity decomposition with stiffness and damping
-  - No physics constraint components Ã¢â‚¬â€ pure analytical solution
+  - No physics constraint components — pure analytical solution
 - **Jetpack:** Custom `MOVE_Custom` mode with upward thrust + fuel drain/recharge
 - **Parachute:** Terminal velocity clamping with drag coefficient
-- **Character:** Fall damage (300 unit safe zone), health/death lifecycle, weapon equip
+- **Character:** EnhancedInput bindings (`UWormInputConfig`), peak-fall-speed damage tracking, knockback & status DoT handling, health/death lifecycle, weapon equip
+
+### UI, Settings & Bug Reporter (`Source/WormsCore/.../UI/`, `Settings/`, `BugReport/`)
+
+- **HUD:** `UWormHUDWidget` binds strictly to `AWormGameMode`, `UWormTurnStateMachine`, and active `AWormCharacter` delegates (zero tick polling)
+- **Settings:** Persistent graphics/VRAM presets, audio channel levels, and input/streamer options
+- **Bug Reporter:** Captures viewport screenshot, `WormsMayhem.log`, active map/turn/mod metadata, and user notes into a diagnostic bundle
 
 ---
 
@@ -147,13 +174,13 @@ WormsMayhemUE5/
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/Timmaaaa/WormsMayhemUE5.git
+   git clone [https://github.com/Timmaaaa/WormsMayhemUE5.git](https://github.com/Timmaaaa/WormsMayhemUE5.git)
    cd WormsMayhemUE5
    ```
 
-2. Right-click `WormsMayhem.uproject` Ã¢â€ â€™ **Generate Visual Studio project files**
+2. Right-click `WormsMayhem.uproject` → **Generate Visual Studio project files**
 
-3. Open `WormsMayhem.uproject` in the Unreal Editor
+3. Open `WormsMayhem.uproject` in the Unreal Editor or run headless builds/tests via CLI.
 
 ---
 
@@ -162,7 +189,7 @@ WormsMayhemUE5/
 ### From Command Line (PowerShell)
 
 ```powershell
-# Using the included build script
+# Using the included headless build script
 .\build_ue5.ps1 -EngineDir "D:\Epic Games\UE_5.8\UE_5.8"
 
 # Or specify configuration
@@ -171,30 +198,34 @@ WormsMayhemUE5/
 
 ### From Visual Studio
 
-Open `WormsMayhem.sln` (generated) and build the `WormsMayhemEditor` target.
+Open `WormsMayhem.sln` (generated) and build the `WormsMayhemEditor` or `WormsMayhem` target.
 
 ---
 
 ## Running Tests
 
-Three automation tests verify the Surface Nets mesher:
+Headless UE5 automation tests verify voxel meshing, island generation, ninja-rope wrapping, turn state transitions, runtime weapon payloads, HUD delegates, and mod/voicebank loading:
 
-| Test | Path | Checks |
-|------|------|--------|
-| EmptyField | `Worms.Voxel.Mesher.SurfaceNets.EmptyField` | Empty density field Ã¢â€ â€™ 0 vertices, 0 triangles |
-| SolidSphere | `Worms.Voxel.Mesher.SurfaceNets.SolidSphere` | Euler characteristic VÃ¢Ë†â€™E+F=2, outward normals, valid indices |
-| FullySolid | `Worms.Voxel.Mesher.SurfaceNets.FullySolid` | Boundary triangles exist for fully-filled field |
+| Suite | Scope |
+|-------|-------|
+| `Worms.Voxel.*` | Surface Nets (`EmptyField`, `SolidSphere`, `FullySolid`), island density signs, world initialization |
+| `Worms.Movement.*` | Ninja-rope crater edge wrapping, fall damage & simulation blocker behavior |
+| `Worms.Turn.*` | Turn state machine transitions, Sudden Death water rise, GameMode full turn cycle |
+| `Worms.Weapons.*` | Payload registry, runtime DA payload population, ammo/skip-turn, knockback/status execution |
+| `Worms.World.*` | Airdrop crate physics, simulation blocking & pickup effects |
+| `Worms.UI.*` | Delegate-driven `UWormHUDWidget` synchronization |
+| `Worms.Mods.*` | JSON payload overrides, scheme safe-clamping, runtime `.wav` voicebanks, `.pak` mounting |
 
-Run from command line:
+Run all project tests from the command line:
 
 ```powershell
 & "D:\Epic Games\UE_5.8\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" `
   "WormsMayhem.uproject" `
-  -ExecCmds="Automation RunTests Worms.Voxel.Mesher;Quit" `
+  -ExecCmds="Automation RunTests Worms;Quit" `
   -unattended -nullrhi -nosplash -nosound -utf8output -log
 ```
 
-Or run from the Editor: **Window Ã¢â€ â€™ Test Automation** Ã¢â€ â€™ filter `Worms.Voxel.Mesher`.
+Or run from the Editor: **Window → Test Automation** → filter `Worms`.
 
 ---
 
@@ -203,10 +234,11 @@ Or run from the Editor: **Window Ã¢â€ â€™ Test Automation** Ã¢â€
 ### Creating a Mod
 
 1. Create a folder under `Mods/`:
-   ```
+   ```text
    Mods/MyMod/
-   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ mod.json          # Mod manifest
-   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ MyMod.pak         # Content package (optional)
+   ├── mod.json          # Mod manifest
+   ├── Audio/            # Optional .wav voicebank files
+   └── MyMod.pak         # Optional cooked content package
    ```
 
 2. Define `mod.json`:
@@ -240,11 +272,11 @@ Or run from the Editor: **Window Ã¢â€ â€™ Test Automation** Ã¢â€
    ```
 
 3. The `WormsModSDK` plugin automatically:
-   - Scans `Mods/*/mod.json` at startup
+   - Scans `Mods/*/mod.json` at startup sorted by `loadOrder`
    - Mounts `.pak` files via `FPakPlatformFile`
-   - Registers schemes and weapons into the asset registry
+   - Registers custom schemes, weapon payload overrides, and procedural `.wav` voicebanks
 
-### Mod Structure
+### Mod Manifest Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -253,8 +285,9 @@ Or run from the Editor: **Window Ã¢â€ â€™ Test Automation** Ã¢â€
 | `version` | semver | Version string |
 | `author` | string | Creator name |
 | `loadOrder` | int | Higher = loaded later (allows overrides) |
-| `schemes` | array | Game scheme overrides (turn time, gravity, etc.) |
-| `weapons` | array | Weapon definitions with payload overrides |
+| `schemes` | array | Game scheme definitions with safe parameter clamping |
+| `weapons` | array | Weapon definitions with `FInstancedStruct` payload overrides |
+| `voicebanks` | array | Custom event-mapped `.wav` voice lines (`TurnStart`, `Fire`, `Hurt`, `Victory`) |
 
 ---
 
@@ -265,8 +298,8 @@ Key configuration files:
 | File | Purpose |
 |------|---------|
 | `Config/DefaultGame.ini` | Project settings, mod directories |
-| `Config/DefaultEngine.ini` | Engine overrides, renderer settings |
-| `Config/DefaultInput.ini` | Input mappings |
+| `Config/DefaultEngine.ini` | Default GameMode, startup map, renderer settings |
+| `Config/DefaultInput.ini` | EnhancedInput mappings |
 
 ### Voxel Constants
 
@@ -274,8 +307,8 @@ Defined in `WormsVoxel` namespace (`WormVoxelChunkComponent.h`):
 
 ```cpp
 namespace WormsVoxel {
-    constexpr int32 ChunkSize = 16;           // 16Ãƒâ€”16Ãƒâ€”16 voxels per chunk
-    constexpr float VoxelSize = 25.0f;         // 25 cm per voxel
+    constexpr int32 ChunkSize = 16;              // 16×16×16 voxels per chunk
+    constexpr float VoxelSize = 25.0f;           // 25 cm per voxel
     constexpr float DensitySolidThreshold = 0.0f; // SDF threshold
 }
 ```
@@ -288,17 +321,18 @@ namespace WormsVoxel {
 |------------|---------|---------|
 | Unreal Engine | 5.8 | Game framework, rendering, physics |
 | C++ | C++20 | Core gameplay logic |
-| Blueprints | Ã¢â‚¬â€ | Content creation, scripting glue |
-| UnrealBuildTool | 5.8 | Build system |
-| GeometryCore / DynamicMesh | Ã¢â‚¬â€ | Voxel mesh generation |
-| StructUtils (CoreUObject) | Ã¢â‚¬â€ | `FInstancedStruct` payload system |
-| GameplayTags | Ã¢â‚¬â€ | Turn phase identification |
+| Blueprints / UMG | — | Content creation, HUD layout, scripting hooks |
+| UnrealBuildTool | 5.8 | Headless build system |
+| GeometryCore / DynamicMesh | — | Async Surface Nets voxel mesh generation |
+| StructUtils (CoreUObject) | — | Polymorphic `FInstancedStruct` payload system |
+| GameplayTags | — | Native turn phase & status identification |
+| EnhancedInput | — | Action-driven character, rope & weapon controls |
 
 ---
 
-## Ã°Å¸Â¤â€“ Local AI-Assisted Development
+## 🤖 Local AI-Assisted Development
 
-**WormsMayhemUE5** is developed using a 100% local, agentic C++ workflow Ã¢â‚¬â€ combining **Qwen Code CLI** with a self-hosted **Qwen4-35B-A3B** Mixture-of-Experts (MoE) model running via `llama.cpp`, backed by an automated headless Unreal Engine build loop.
+**WormsMayhemUE5** is developed using a 100% local, agentic C++ workflow — combining **Qwen Code CLI** with a self-hosted **Qwen4-35B-A3B** Mixture-of-Experts (MoE) model running via `llama.cpp`, backed by a zero-VRAM C++ Code Graph MCP server and an automated headless Unreal Engine build/test loop.
 
 ### Hardware
 
@@ -314,13 +348,13 @@ namespace WormsVoxel {
 ### Inference Architecture
 
 - **Model:** `Qwen4-35B-A3B` (`UD-Q4_K_M` quantization)
-- **Architecture:** 3:1 hybrid layout Ã¢â‚¬â€ 30 linear Gated-DeltaNet layers + 10 Sparse Attention layers for long context with minimal KV-cache VRAM growth
-- **Throughput:** ~50Ã¢â‚¬â€œ53 tokens/s sustained
+- **Architecture:** 3:1 hybrid layout — 30 linear Gated-DeltaNet layers + 10 Sparse Attention layers for long context with minimal KV-cache VRAM growth
+- **Throughput:** ~50–53 tokens/s sustained
 
 **Memory & Throughput Tuning (`llama-server`):**
 
 - **WDDM VRAM Cliff Avoidance:** Tuned to stay strictly below Windows 11's ~7,770 MiB VRAM paging threshold (browsers pinned to Intel iGPU) to prevent PCIe system-memory fallback
-- **Hybrid Offloading:** 36Ã¢â‚¬â€œ38 MoE layers placed in DDR5 RAM (`-ncmoe`) while the ~11.5 GB Engram table is memory-mapped on NVMe SSD (`--load-mode mmap --lazy-mode on`)
+- **Hybrid Offloading:** 36–38 MoE layers placed in DDR5 RAM (`-ncmoe`) while the ~11.5 GB Engram table is memory-mapped on NVMe SSD (`--load-mode mmap --lazy-mode on`)
 - **Acceleration:** Flash Attention (`-fa on`), quantized KV-cache (`-ctk q8_0 -ctv q4_0`), Multi-Token Prediction speculative decoding (`--spec-type draft-mtp`)
 
 ### Server Profiles
@@ -334,12 +368,24 @@ namespace WormsVoxel {
 ### Agentic CLI Workflow
 
 - **CLI:** `@qwen-code/qwen-code` pointed at the local OpenAI-compatible endpoint (`http://127.0.0.1:8080/v1`)
-- **Project rules:** Architecture conventions defined in [`QWEN.md`](QWEN.md) Ã¢â‚¬â€ engine version, module structure, coding standards
+- **Code Graph MCP (`worms-graph`):** Zero-VRAM Python stdio MCP server indexing UE5 macros, interfaces, and `FInstancedStruct` payloads for 2-hop impact queries
+- **Project rules:** Architecture conventions defined in [`QWEN.md`](QWEN.md) — engine version, module structure, coding standards, and living state sync
 - **Dynamic reasoning modes:**
-  - `qwen4-fast` (`enable_thinking: false`) Ã¢â‚¬â€ maximum throughput for boilerplate, headers, and multi-file C++ generation
-  - `qwen4-think` (`enable_thinking: true`) Ã¢â‚¬â€ deep chain-of-thought for async voxel meshing, ballistics, rope physics, and UBT linker errors
-- **Headless build loop:** `build_ue5.ps1` invokes `UnrealBuildTool.exe` directly, letting the agent compile C++ and resolve diagnostics without launching the UE5 Editor
-- **Context hygiene:** Header-first reading across modules, incremental git commits per subsystem, regular context resets
+  - `qwen4-fast` (`enable_thinking: false`) — maximum throughput for boilerplate, headers, and multi-file C++ generation
+  - `qwen4-think` (`enable_thinking: true`) — deep chain-of-thought for async voxel meshing, ballistics, rope physics, and UBT linker errors
+- **Headless build & test loop:** `build_ue5.ps1` and `UnrealEditor-Cmd.exe` let the agent compile C++ and run automation suites without launching the UE5 Editor
+
+---
+
+## 🗺️ Development Roadmap (Alpha & Beta)
+
+The complete development plan prioritized by importance and technical complexity through **Alpha** and **Beta** release is tracked in **[`ROADMAP.md`](ROADMAP.md)** (with daily engineering status in [`CURRENT_STATE_AND_TODOs.md`](CURRENT_STATE_AND_TODOs.md)):
+
+- **Phase 1 (Playable Pre-Alpha):** Greybox visuals, EnhancedInput assets, Main Menu, Settings, In-Game **Bug-Report Tool** & **Streamer Mode**
+- **Phase 2 (Combat & Levels):** AI bots, Sudden Death, destructible props & **3 themed playable levels**
+- **Phase 3 (Alpha Release):** **Meta-Progression** (perks, worm properties, weapon upgrades) & unlockable **Cosmetics** (hats, gravestones, voicebanks)
+- **Phase 4 (Creator & OpenWorld):** **In-Game Map-Creator** + **OpenWorld Mode** featuring enemy forts and proximity-triggered battle missions
+- **Phase 5 (Beta Release):** Full Online Multiplayer (Steam/EOS/LAN, lobbies, co-op/hybrid, taunt voicebanks, killcam, anti-cheat), performance hardening & balancing
 
 ---
 
@@ -356,16 +402,6 @@ This is currently a solo project. Check back for contribution guidelines as the 
 ---
 
 <p align="center">
-  <em>Built with Ã°Å¸Ââ€º and Ã°Å¸â€™Â¥ Ã¢â‚¬â€ WormsMayhem UE5</em><br>
+  <em>Built with 🐛 and 💥 — WormsMayhem UE5</em><br>
   <em>Developed locally with Qwen4-35B-A3B + Qwen Code CLI on an AORUS ELITE 16</em>
 </p>
-
-## ðŸ—ºï¸ Entwicklungs-Roadmap (Alpha & Beta)
-
-Den vollstÃ¤ndigen, nach Wichtigkeit und Schwierigkeit priorisierten Entwicklungsplan bis zum **Alpha-** und **Beta-Release** findest du in **[`ROADMAP.md`](ROADMAP.md)** (aktueller Tagesfortschritt in [`CURRENT_STATE_AND_TODOs.md`](CURRENT_STATE_AND_TODOs.md)):
-
-- **Phase 1 (Playable Pre-Alpha):** Greybox-Visuals, EnhancedInput-Assets, HauptmenÃ¼, Settings, In-Game **Bug-Report-Funktion** & **Stream-Modus**
-- **Phase 2 (Combat & Levels):** KI-Gegner, Sudden Death, zerstÃ¶rbare Props & **3 fertige Themen-Levels**
-- **Phase 3 (Alpha Release):** **Meta-Progression** (Perks, Properties, Waffen-Upgrades) & freischaltbare **Cosmetics** (Hats, Grabsteine, Voicebanks)
-- **Phase 4 (Creator & OpenWorld):** **In-Game Map-Creator** + **OpenWorld-Spielmodus** mit gegnerischen Forts und Proximity-Missionen
-- **Phase 5 (Beta Release):** Vollständiger Online-Multiplayer (Steam/EOS/LAN, Lobbys, Koop/Hybrid, Taunt-Voicebanks, Killcam, Anti-Cheat), Performance-Hardening & Balancing

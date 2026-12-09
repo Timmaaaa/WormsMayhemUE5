@@ -33,3 +33,6 @@ Mods/*.pak
 Mods/*.utoc
 Mods/*.ucas
 node_modules/
+Build/
+Saved/
+.qwen/tmp/
