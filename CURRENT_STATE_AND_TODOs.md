@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · `DefaultPawnClass = nullptr` in `AWormGameMode` · `SpawnVoxelIsland()` mit Duplicate-Guard · `ASkyAtmosphere` Fallback entfernt (Header nicht in UE 5.8) · `TestIsland.umap` regeneriert · Build grün (Editor + Game) · 26/26 Automation-Tests grün · Branch `main`
+2026-12-09 · `DefaultPawnClass = nullptr` in `AWormGameMode` · `SpawnVoxelIsland()` mit Duplicate-Guard · `SpawnLightingFallback()` nutzt `USkyAtmosphereComponent` + `USkyLightComponent` + `UDirectionalLightComponent` · `TestIsland.umap` regeneriert (load-or-create Logic, SkyAtmosphere-Actor) · Build grün (Editor + Game) · 26/26 Automation-Tests grün · Branch `main`
 
 ## Current State
 
@@ -17,7 +17,7 @@
 - **WormsCore/Turn**: `UWormTurnStateMachine`, States: `TurnStart`, `Aim` (`PlayerControl`), `Retreat`, `PostActionResolve`, `TurnEnd` — PhaseTag via Native Gameplay Tags (`WormsCoreTags.h`), Init in Konstruktoren + `OnEnterState()`
 - **WormsCore/Movement**: `AWormCharacter` (Health, `PeakFallSpeed`, Knockback, Status, `IWormSimulationBlocker`), `UWormMovementComponent` (`CMOVE_NinjaRope`, `CMOVE_Jetpack`, `CMOVE_Parachute`), `UWormRopeComponent` (`WrapPoints`, `bAllowRopeAttach`), `UWormInputConfig` (C++-Klasse)
 - **WormsCore/Weapons**: `UWormBallisticsComponent` (`1/120s` Substeps, `PredictTrajectory`), `AWormProjectileBase`, `UWormPayloadRegistry` (Crater/Knockback/Cluster/Status), `UWormWeaponDefinition` (`DefaultPayloadName` + `EnsureDefaultPayload()`, `AWormGameMode::PopulateWeaponPayloads()` in `InitGame`)
-- **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, Wind, `ActiveScheme`, `TurnStates`, `SetViewTargetWithBlend`, Projektil-Kamera, `DefaultHUDWidgetClass`, `SpawnLightingFallback` für DirectionalLight + SkyLight bei fehlendem Lighting im Map)
+- **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, Wind, `ActiveScheme`, `TurnStates`, `SetViewTargetWithBlend`, Projektil-Kamera, `DefaultHUDWidgetClass`, `SpawnLightingFallback` für DirectionalLight + SkyLight + SkyAtmosphere-Component bei fehlendem Lighting im Map)
 - **WormsCore/UI**: `UWormHUDWidget` (Delegate-basiert, null Tick-Polling)
 - **WormsModSDK**: `UWormModManagerSubsystem` (`Mods/*/mod.json`, Payload-Overrides, `schemes[]` mit Safe-Clamping, Runtime-WAV-Voicebank-Loader, `.pak`-Mount + Clean-Unmount via `RemovePlatformFile` in `Deinitialize()`; Mount läuft vor `LoadMods()` + erzwungenem AssetRegistry-Scan)
 - **Content & Plugins**: `Content/Maps/TestIsland.umap`, `Content/Weapons/` (8 Waffen-DAs mit `DefaultPayloadName`), `Plugins/WormsBaseGame/Content/` (`VoxelMaterials/DA_Mat_*`, `UI/WBP_WormHUD`), `Mods/ExampleCommunityMod/` (`mod.json`, `ExampleMod.pak`)
@@ -45,7 +45,7 @@
 - [x] **Sichtbare 3D-Zielparabel & VertexColor-Material**: Im Aim-Modus `PredictTrajectory()`-Punkte über instanziierte Meshes/Spline-Dots (statt reiner Editor-`DrawDebugLine`) rendern und sicherstellen, dass `UWormVoxelChunkComponent` ein Default-Material mit `VertexColor`-Node nutzt (damit `Grass`/`Dirt`/`Rock`/`Bedrock` in `WormsMayhem.exe` farbig erscheinen)
 - [x] **Standalone-Smoke-Test (`WormsMayhem.exe`)**: `WormsMayhem.exe` starten (0 extra VRAM-Last) und Bewegung, Ninja-Seil, Waffenwechsel, Schusskraft, Explosion, HUD-Updates und Hot-Seat-Turn-Wechsel visuell prüfen
   - **Hinweis (Blocker, alt)**: Headless-Start crasht in `LogAssetRegistry`/BufferReader-Assertion — reproduziert in Logs `WormsMayhem-backup-2026.12.09-01.39.47.log` + `-01.41.12.log` (vor Greybox-Edits). Cache-Clearing half nicht. Nicht Teil dieser Regression; separates Ticket nöti
-- [x] **Runtime-Spawning & Kamera-Fixes**: `DefaultPawnClass = nullptr` in `AWormGameMode`-Konstruktor (verhindert `DefaultPawn0` vor `PlayerController0`), `SpawnVoxelIsland()` mit `TActorIterator`-Guard gegen Duplicate-Spawns, `SpawnLightingFallback()` ohne `ASkyAtmosphere` (C++-Header nicht in UE 5.8 verfügbar), `TestIsland.umap` via `Tools/Scripts/create_test_map.py` regeneriert, 26/26 Automation-Tests grün
+- [x] **Runtime-Spawning & Kamera-Fixes**: `DefaultPawnClass = nullptr` in `AWormGameMode`-Konstruktor (verhindert `DefaultPawn0` vor `PlayerController0`), `SpawnVoxelIsland()` mit `TActorIterator`-Guard gegen Duplicate-Spawns, `SpawnLightingFallback()` nutzt `USkyAtmosphereComponent` + `USkyLightComponent` + `UDirectionalLightComponent` als Fallback, `TestIsland.umap` via `Tools/Scripts/create_test_map.py` regeneriert (load-or-create Logic), SkyAtmosphere-Actor in Map via Python-Skript
 - [ ] **GameMode-Fallback im `-game`-Editor-Build**: Log-Warnung `Failed to find object 'Class /Script/WormsCore.AWormGameMode'` beim Map-Load von `TestIsland` (`-game` via `UnrealEditor-Cmd.exe`); Engine faellt auf `GameModeBase` zurueck → `AWormGameMode::InitGame`/`StartPlay` laufen nicht (kein Turn-Loop, kein Voxel-Spawn, keine Waffen). Verdacht: WormsCore-Module-Bundle wird vor `GlobalDefaultGameMode`-Auflösung nicht geladen; prüfen ob `AWormGameMode`-Referenz im Map/`DefaultEngine.ini`-Kette zufrueh resolvebar ist oder `LoadingPhase`/`PostEngineInit`-Load nachzieht. Reproduktion: `UnrealEditor-Cmd.exe WormsMayhem.uproject -game -NullRHI -ExecCmds="Quit"` → Log `WormsMayhem.log`
 
 ### P5.2 – Klassische Worms-Taktik-Mechaniken

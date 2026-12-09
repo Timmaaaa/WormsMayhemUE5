@@ -19,6 +19,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkyLight.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "EngineUtils.h"
 #include "Blueprint/UserWidget.h"
 #include "HAL/PlatformFileManager.h"
@@ -207,6 +208,7 @@ void AWormGameMode::SpawnLightingFallback()
 
 	bool bHasDirectionalLight = false;
 	bool bHasSkyLight = false;
+	bool bHasAtmosphere = false;
 
 	for (TActorIterator<ADirectionalLight> It(World); It; ++It)
 	{
@@ -218,6 +220,15 @@ void AWormGameMode::SpawnLightingFallback()
 	{
 		bHasSkyLight = true;
 		break;
+	}
+
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		if (It->FindComponentByClass<USkyAtmosphereComponent>())
+		{
+			bHasAtmosphere = true;
+			break;
+		}
 	}
 
 	if (!bHasDirectionalLight)
@@ -246,6 +257,22 @@ void AWormGameMode::SpawnLightingFallback()
 		}
 	}
 
+	if (!bHasAtmosphere)
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		AActor* AtmosphereActor = World->SpawnActor<AActor>(
+			FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+		if (AtmosphereActor)
+		{
+			USkyAtmosphereComponent* AtmosphereComp = NewObject<USkyAtmosphereComponent>(AtmosphereActor);
+			AtmosphereComp->RegisterComponent();
+			AtmosphereComp->AttachToComponent(AtmosphereActor->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: SkyAtmosphere Fallback (Component) auf Actor 'AtmosphereFallback' gespawnt"));
+		}
+	}
 }
 
 void AWormGameMode::SpawnWormsAtPlayerStarts()

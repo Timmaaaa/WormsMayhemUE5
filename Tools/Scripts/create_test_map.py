@@ -1,10 +1,9 @@
-"""Creates Content/Maps/TestIsland.umap with a PlayerStart, headless.
+"""Creates or updates Content/Maps/TestIsland.umap with lights, atmosphere, PlayerStart, VoxelWorld.
 
 Run via:
   UnrealEditor-Cmd.exe WormsMayhem.uproject -run=pythonscript -script=Tools/Scripts/create_test_map.py
 
-Note: pythonscript commandlet swallows stdout under -stdout on Windows;
-results are mirrored to Saved/probe_result.txt for verification.
+Idempotent: loads existing map if present, creates new one otherwise.
 """
 
 import unreal
@@ -14,8 +13,18 @@ REPORT = r"D:\REPOSITORY\WormsMayhemUE5\Saved\create_test_map_result.txt"
 lines = []
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 
-ok = les.new_level("/Game/Maps/TestIsland")
-lines.append(f"new_level: {ok}")
+MAP_PATH = "/Game/Maps/TestIsland"
+
+# Try loading existing map, or create new one
+existing_level = unreal.EditorAssetLibrary.does_asset_exist(MAP_PATH)
+lines.append(f"asset_exists: {existing_level}")
+
+if existing_level:
+    ok = les.load_level("/Game/Maps/TestIsland")
+    lines.append(f"load_level: {ok}")
+else:
+    ok = les.new_level(MAP_PATH)
+    lines.append(f"new_level: {ok}")
 
 if ok:
     player_start = unreal.EditorLevelLibrary.spawn_actor_from_class(
@@ -42,12 +51,15 @@ if ok:
     lines.append(f"sky_light: {sky_light is not None}")
 
     # SkyAtmosphere for ambient sky lighting (P5.1: black screen fix)
-    sky_atmosphere = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.SkyAtmosphere,
-        unreal.Vector(0.0, 0.0, 0.0),
-        unreal.Rotator(0.0, 0.0, 0.0),
-    )
-    lines.append(f"sky_atmosphere: {sky_atmosphere is not None}")
+    try:
+        sky_atmosphere = unreal.EditorLevelLibrary.spawn_actor_from_class(
+            unreal.SkyAtmosphere,
+            unreal.Vector(0.0, 0.0, 0.0),
+            unreal.Rotator(0.0, 0.0, 0.0),
+        )
+        lines.append(f"sky_atmosphere: {sky_atmosphere is not None}")
+    except Exception as e:
+        lines.append(f"sky_atmosphere: failed - {str(e)}")
 
     # VoxelWorld actor for terrain (WormGameMode will initialize it)
     try:
