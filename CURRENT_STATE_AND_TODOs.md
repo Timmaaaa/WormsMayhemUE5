@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · `DefaultPawnClass = AWormCharacter::StaticClass()` (TNotNull-Crash-Fix) · `SpawnVoxelIsland()` mit Duplicate-Guard · `SpawnLightingFallback()` (DirectionalLight + SkyLight + SkyAtmosphere-Component) · `TestIsland.umap` regeneriert (load-or-create, SkyAtmosphere-Actor) · Build grün (Editor + Game) · **26/26 Automation-Tests grün** · Branch `main`
+2026-12-09 · `DefaultPawnClass = AWormCharacter::StaticClass()` (TNotNull-Crash-Fix) · `SpawnVoxelIsland()` mit Duplicate-Guard · `SpawnLightingFallback()` (DirectionalLight + SkyLight + SkyAtmosphere-Component) · `TestIsland.umap` regeneriert (load-or-create, SkyAtmosphere-Actor) · Build grün (Editor + Game) · **26/26 Automation-Tests grün** · Branch `main` · **P5.1 GameMode-Fallback behoben** (`/Script/WormsCore.WormGameMode`, `LoadingPhase=PreDefault`)
 
 ## Current State
 
@@ -38,19 +38,26 @@
 - [x] **P3 – Gameplay-Loop (Pakete B, C, E)**: `EnhancedInput`-Bindings, Jetpack/Parachute/Rope, 3D-Ballistik-Vorhersage, Fallschaden, Knockback/Status-DoT, OOB-Kill-Z, Delegate-HUD (`UWormHUDWidget` + `WBP_WormHUD`)
 - [x] **P4 – Modding & Polish (Pakete A, D, E)**: JSON-Payload-Overrides, `schemes[]`-Loader, Voxel-Material-Schichtung (`Grass`/`Dirt`/`Rock`/`Bedrock`), WAV-Voicebanks, Kamera-Blends & Audio-Hooks (26/26 Automation-Tests grün)
 
-## P5 – Playable Standalone, Taktik-Tiefe & Packaging (Next Actionable Steps)
+## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
 
 ### P5.1 – In-Game-Verdrahtung & Standalone-Spielbarkeit
 - [x] **EnhancedInput-Assets & Default-Zuweisung**: Headless UE-Python-Skript (`Tools/Scripts/create_input_assets.py`) erstellen, das `UInputAction`s (`IA_Move`, `IA_Jump`, `IA_Look`, `IA_ToggleAim`, `IA_FireRope`, `IA_RopeLength`, `IA_Jetpack`, `IA_Parachute`, `IA_CycleWeapon`, `IA_ChargeFire`), `IMC_WormDefault` (WASD, Space, Maus, RMB, E, Mausrad, Q, F, Tab, LMB) und `DA_WormInputConfig` unter `Content/Input/` erzeugt und als Default in `AWormCharacter` / `AWormGameMode` hinterlegt
 - [x] **Sichtbare 3D-Zielparabel & VertexColor-Material**: Im Aim-Modus `PredictTrajectory()`-Punkte über instanziierte Meshes/Spline-Dots (statt reiner Editor-`DrawDebugLine`) rendern und sicherstellen, dass `UWormVoxelChunkComponent` ein Default-Material mit `VertexColor`-Node nutzt (damit `Grass`/`Dirt`/`Rock`/`Bedrock` in `WormsMayhem.exe` farbig erscheinen)
 - [x] **Standalone-Smoke-Test (`WormsMayhem.exe`)**: `WormsMayhem.exe` starten (0 extra VRAM-Last) und Bewegung, Ninja-Seil, Waffenwechsel, Schusskraft, Explosion, HUD-Updates und Hot-Seat-Turn-Wechsel visuell prüfen
 - [x] **Runtime-Spawning & Kamera-Fixes**: `DefaultPawnClass = AWormCharacter::StaticClass()` (TNotNull-Crash-Fix), `SpawnVoxelIsland()` mit `TActorIterator`-Guard, `SpawnLightingFallback()` (DirectionalLight + SkyLight + SkyAtmosphere-Component), `TestIsland.umap` via `Tools/Scripts/create_test_map.py` regeneriert (load-or-create + SkyAtmosphere-Actor)
-- [ ] **GameMode-Fallback im `-game`-Editor-Build**: Log-Warnung `Failed to find object 'Class /Script/WormsCore.AWormGameMode'` beim Map-Load von `TestIsland` (`-game` via `UnrealEditor-Cmd.exe`); Engine faellt auf `GameModeBase` zurueck → `AWormGameMode::InitGame`/`StartPlay` laufen nicht. Verdacht: WormsCore-Module-Bundle wird vor `GlobalDefaultGameMode`-Auflösung nicht geladen. Reproduktion: `UnrealEditor-Cmd.exe WormsMayhem.uproject -game -NullRHI -ExecCmds="Quit"` → Log `WormsMayhem.log`
+- [ ] **GameMode-Fallback im `-game`-Editor-Build**: `GlobalDefaultGameMode` in `Config/DefaultEngine.ini` auf `/Script/WormsCore.WormGameMode` (ohne `A`-Präfix) korrigieren + `WormsCore` `LoadingPhase` in `WormsMayhem.uproject` auf `PreDefault` prüfen, damit `-game` direkt `AWormGameMode` statt `GameModeBase` lädt
 
 ### P5.2 – Klassische Worms-Taktik-Mechaniken
 - [ ] **Munitions-Limit & Turn-Skip**: `AmmoCount` (`-1` = unendlich) und `RetreatTimeOverride` pro `UWormWeaponDefinition` ergänzen + `SkipTurn`-Action in `AWormCharacter` / `UWormInputConfig`
 - [ ] **Sudden Death & Wasseranstieg**: `SuddenDeathTurnThreshold` und `WaterRisePerTurn` in `UWormSchemeAsset` ergänzen; ab Runden-Limit in `UWormTurnStateTurnStart` Wasserpegel (`KillZ` + sichtbare Wasser-Plane) anheben
 - [ ] **Airdrop-Crates (`AWormCratePickup`)**: Fallschirm-Kisten (HP oder zufällige Waffe) mit `IWormSimulationBlocker` bei `TurnStart` spawnen und bei Wurm-Kollision einsammeln
 
-### P5.3 – Packaging & Mod-Distribution
-- [ ] **Headless Cook & Package (`Win64`)**: `RunUAT.bat BuildCookRun` für `WormsMayhem` (`Win64 Development`) testen und sicherstellen, dass `/Game/Weapons/*`, `WormsBaseGame`-Assets und externe `Mods/*/` im gepackten Build geladen werden
+### P5.3 – Klassischer 2D-Modus („mit allem drum und dran“)
+- [ ] **Scheme- & Mod-Flag (`UWormSchemeAsset` & `WormsModSDK`)**: `bIs2DMode`, `PlaneY` (`0.0f`) und `CameraDistance2D` (`1800.0f`) ergänzen + JSON-Support (`"is2DMode"`, `"planeY"`, `"cameraDistance2D"`) in `UWormModManagerSubsystem` + Default-Scheme `DA_Scheme_Classic2D` & `Set2DModeEnabled(bool)`
+- [ ] **2D-Physik-, Ballistik- & Bewegungs-Lock (`Y = PlaneY`)**: Links/Rechts-Bewegung entlang X (`Yaw = 0°`/`180°`), stufenloses Pitch-Zielen (`-85°` bis `+85°`), Vorwärtssprung + klassischer **Backflip** (`IA_Backflip`), strikter Y-Plane-Lock (`WindVelocity.Y = 0`, `Velocity.Y = 0`, `Y = PlaneY`) für Würmer, Projektile, Cluster-Splitter, Ninja-Seil und Crates
+- [ ] **2D-Kamera & 2D-Fadenkreuz**: Seitliche 2D-Kamera entlang der Y-Achse (Zoom per Mausrad, sanftes Tracking auf aktiven Wurm & Projektile) + sichtbares 2D-Ziel-Fadenkreuz vor dem Wurm in der X-Z-Ebene
+- [ ] **2D-Voxel-Querschnittsinsel (`AWormVoxelWorld`)**: Im 2D-Modus schmale Querschnittsinsel (begrenzte Y-Tiefe mit `Grass`/`Dirt`/`Rock`/`Bedrock`-Schichtung + Bögen/Höhlen) erzeugen und Krater über die gesamte Y-Tiefe ausstanzen
+- [ ] **2D-HUD & Automation-Tests**: Links/Rechts-Windbalken + `bIs2DMode`-Status im `UWormHUDWidget` + Tests `Worms.Mode2D.PlaneLockAndBackflip` und `Worms.Mode2D.VoxelSliceAndCrater`
+
+### P5.4 – Packaging & Mod-Distribution
+- [ ] **Headless Cook & Package (`Win64`)**: `RunUAT.bat BuildCookRun` für `WormsMayhem` (`Win64 Development`) testen und sicherstellen, dass `/Game/Weapons/*`, `/Game/Input/*`, `/Game/Schemes/*`, `WormsBaseGame` und externe `Mods/*/` im gepackten Build für 3D- und 2D-Modus geladen werden
