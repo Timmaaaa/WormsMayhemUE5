@@ -305,3 +305,87 @@ void AWormAIController::ExecuteAITurn()
 	// TODO: Integration mit AWormWeaponToolBase (Waffe ausstatten + Fire-Routine aufrufen).
 	// Fuer jetzt: Log-only, Turn-End wird vom GameMode getriggert.
 }
+
+FVector AWormAIController::FindSafePosition() const
+{
+	if (!ControlledWorm.IsValid() || !GetWorld())
+	{
+		return FVector::ZeroVector;
+	}
+
+	const FVector CurrentLocation = ControlledWorm->GetActorLocation();
+
+	// Pruefe umliegende Positionen auf Gefahren (Minen, Wasser, Abgrund).
+	// Placeholder: einfache Heuristik — move away from water/kill Z.
+	AWormGameMode* GameMode = GetWorld()->GetAuthGameMode<AWormGameMode>();
+	if (!GameMode)
+	{
+		return CurrentLocation;
+	}
+
+	const float WaterZ = GameMode->GetCurrentWaterZ();
+	const float KillZ = -500.0f;
+
+	// Wenn Wurm nahe an Wasser/KillZ: move up + horizontal away.
+	if (CurrentLocation.Z < WaterZ + 200.0f || CurrentLocation.Z < KillZ + 300.0f)
+	{
+		// Simple offset: move 300 units up + random horizontal.
+		const FVector SafeOffset = FVector(FMath::FRandRange(-300.0f, 300.0f), FMath::FRandRange(-300.0f, 300.0f), 300.0f);
+		const FVector NewLocation = CurrentLocation + SafeOffset;
+
+		UE_LOG(LogTemp, Log, TEXT("AIController: Safe position found at %s (was in danger)"), *NewLocation.ToString());
+		return NewLocation;
+	}
+
+	// Default: stay in place.
+	return CurrentLocation;
+}
+
+bool AWormAIController::ShouldUseJetpack() const
+{
+	if (!ControlledWorm.IsValid())
+	{
+		return false;
+	}
+
+	// Jetpack nur bei hoeheren Skill-Leveln (Veteran+).
+	if (SkillLevel == EAISkillLevel::Rookie)
+	{
+		return false;
+	}
+
+	// Nutze Jetpack wenn Wurm in Gefahr (nah an Wasser/KillZ).
+	const FVector Location = ControlledWorm->GetActorLocation();
+	AWormGameMode* GameMode = GetWorld() ? GetWorld()->GetAuthGameMode<AWormGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return false;
+	}
+
+	const float WaterZ = GameMode->GetCurrentWaterZ();
+	const float KillZ = -500.0f;
+
+	return Location.Z < WaterZ + 400.0f || Location.Z < KillZ + 500.0f;
+}
+
+bool AWormAIController::ShouldUseRope() const
+{
+	// Ninja-Seil nur bei Mayhem-Master (hoechster Skill).
+	return SkillLevel == EAISkillLevel::MayhemMaster;
+}
+
+void AWormAIController::ExecuteSafeMovement()
+{
+	if (!ControlledWorm.IsValid())
+	{
+		return;
+	}
+
+	// Finde sichere Position.
+	const FVector SafeLocation = FindSafePosition();
+
+	// Teleport-Placeholder (echte Bewegung via Input-Actions in BP).
+	ControlledWorm->SetActorLocation(SafeLocation);
+
+	UE_LOG(LogTemp, Log, TEXT("AIController: Executed safe movement to %s"), *SafeLocation.ToString());
+}

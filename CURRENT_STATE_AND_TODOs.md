@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P2.1 komplett, P2.2 in Arbeit**: `AWormAIController` (taktische Zielauswahl, Ballistik-Solver, Skill-Level Rookie/Veteran/MayhemMaster) — Build-Fixes: `AIModule`/`NavigationSystem` Dependency, `AController` base (UE5.8), `GetBallisticsComponent()` public · **36/36 Tests grün** · Branch `main`
+2026-12-09 · **P5.5 Movement-Fix**: Input-Gating-Freeze (WASD bei Spawn blockiert), Terrain-Seam (0,0,0) — `PossessedBy()` sofort `RefreshTurnInputGating()`, Spawn-Z `SurfaceZ+120` (CapsuleHalfHeight 96+25), `MaxWalkSpeed>=400` · **36/36 Tests grün** · Branch `main`
 
 ## Current State
 

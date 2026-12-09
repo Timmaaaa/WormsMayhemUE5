@@ -384,7 +384,9 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 		const FVector StartLocation = Start->GetActorLocation();
 		const WormsIsland::FWormIslandParams IslandParams;
 		const float SurfaceZ = WormsIsland::EvalIslandSurfaceHeight(StartLocation.X, StartLocation.Y, IslandParams);
-		const FVector SpawnLocation(StartLocation.X, StartLocation.Y, SurfaceZ + 100.0f);
+		// P5.5 Fix: CapsuleHalfHeight (96) + 25 Offset = 121 cm sicher über Terrain.
+		const float SafeSpawnZ = SurfaceZ + 120.0f;
+		const FVector SpawnLocation(StartLocation.X, StartLocation.Y, FMath::Max(SafeSpawnZ, 120.0f));
 
 		FActorSpawnParameters SpawnParams;
 		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;

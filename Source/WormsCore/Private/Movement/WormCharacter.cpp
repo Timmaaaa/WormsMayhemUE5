@@ -31,6 +31,13 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 
 	RopeComponent = CreateDefaultSubobject<UWormRopeComponent>(TEXT("RopeComponent"));
 
+	// P5.5 Fix: MaxWalkSpeed sicherstellen (Default 600 cm/s, wir wollen min. 400).
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		MoveComp->MaxWalkSpeed = FMath::Max(MoveComp->MaxWalkSpeed, 400.0f);
+		MoveComp->DefaultLandMovementMode = MOVE_Walking;
+	}
+
 	bUseControllerRotationYaw = true;
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
@@ -287,12 +294,25 @@ void AWormCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 
+	// P5.5 Fix: Terrain-Sweep wenn Actor bei (0,0,0) oder in Geometrie steckenbleibt.
+	if (GetActorLocation().Size2D() < 10.0f) // Nahe Weltursprung (0,0).
+	{
+		const FVector CurrentLocation = GetActorLocation();
+		const FVector SweepLocation(CurrentLocation.X, CurrentLocation.Y, CurrentLocation.Z + 300.0f);
+		SetActorLocation(SweepLocation, false);
+		UE_LOG(LogTemp, Log, TEXT("AWormCharacter: Terrain-Sweep bei Spawn — verschoben nach (%.0f, %.0f, %.0f)"),
+			SweepLocation.X, SweepLocation.Y, SweepLocation.Z);
+	}
+
 	// Hot-Seat: Mapping-Kontexte des neuen Controllers setzen.
 	CachedGameMode = GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr;
 	if (CachedGameMode.IsValid())
 	{
 		CachedTurnStateMachine = CachedGameMode->FindComponentByClass<UWormTurnStateMachine>();
 	}
+
+	// P5.5 Fix: Input-Gating sofort initialisieren, damit HandleMove nicht blockiert wird.
+	RefreshTurnInputGating();
 
 	// Waffen-Defaults: erst wenn kein Inventory konfiguriert ist.
 	if (WeaponInventory.IsEmpty() && DefaultWeaponClass && !HasActorBegunPlay())

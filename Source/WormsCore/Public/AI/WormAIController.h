@@ -79,4 +79,19 @@ private:
 
 	/** Skill-basierter Schussfehler (Rookie = gross, Mayhem-Master = klein). */
 	FVector ApplySkillBasedError(const FVector& Direction) const;
+
+	// --- P2.2: Bewegung & Gefahrenvermeidung ---
+
+	/** Bewertet sichere Positionen (weg von Minen/Wasser/Abgründen). */
+	UFUNCTION(BlueprintCallable, Category = "AI|Movement")
+	FVector FindSafePosition() const;
+
+	/** Nutzt Jetpack wenn Wurm in Gefahr (hoch = besser). */
+	bool ShouldUseJetpack() const;
+
+	/** Nutzt Ninja-Seil für schnelle Positionierung (Skill-abhängig). */
+	bool ShouldUseRope() const;
+
+	/** Bewegt Wurm zu sicherer Position (Input-Action-Trigger). */
+	void ExecuteSafeMovement();
 };
