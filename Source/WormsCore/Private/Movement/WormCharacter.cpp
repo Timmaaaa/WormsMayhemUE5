@@ -10,6 +10,7 @@
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "InputCoreTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -18,6 +19,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 #include "InputActionValue.h"
+#include "UObject/ConstructorHelpers.h"
 
 AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWormMovementComponent>(ACharacter::CharacterMovementComponentName))
@@ -45,6 +47,28 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 
 	// P5.1: Ballistics-Komponente fuer Trajectory-Preview.
 	BallisticsComponent = CreateDefaultSubobject<UWormBallisticsComponent>(TEXT("BallisticsComponent"));
+
+	// P5.1: Greybox-Meshes (sichtbare Kapsel + Richtungs-Zylinder).
+	// Engine-5.8 BasicShapes enthalten keine Capsule: Cube 100x100x200 als Kapsel-Proxy.
+	GreyboxMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GreyboxMesh"));
+	GreyboxMesh->SetupAttachment(RootComponent);
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CapsuleMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (CapsuleMesh.Succeeded())
+	{
+		GreyboxMesh->SetStaticMesh(CapsuleMesh.Object);
+		GreyboxMesh->SetRelativeScale3D(FVector(0.6f, 0.6f, 1.6f));
+	}
+
+	GreyboxNose = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GreyboxNose"));
+	GreyboxNose->SetupAttachment(RootComponent);
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (CylinderMesh.Succeeded())
+	{
+		GreyboxNose->SetStaticMesh(CylinderMesh.Object);
+		GreyboxNose->SetRelativeLocation(FVector(50.0f, 0.0f, 0.0f));
+		GreyboxNose->SetRelativeScale3D(FVector(0.3f, 0.3f, 1.0f));
+		GreyboxNose->SetRelativeRotation(FRotator(0.0f, 90.0f, 0.0f));
+	}
 }
 
 void AWormCharacter::Tick(float DeltaTime)

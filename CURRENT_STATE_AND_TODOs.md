@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · Build grün (Editor + Game) · 26/26 Automation-Tests grün · P5.1 In-Game-Verdrahtung abgeschlossen · Branch `main`
+2026-12-09 · Build grün (Editor + Game) · 26/26 Automation-Tests grün · P5.1 Greybox-Meshes (Character/Projektil/Rope) verdrahtet · Input-Assets + Ballistik-Preview + Voxel-Material verifiziert · Bekannter Alt-Crash: Standalone-AssetRegistry (BufferReader-Assertion, vor-session-Logs) · Branch `main`
 
 ## Current State
 
@@ -21,7 +21,15 @@
 - **WormsCore/UI**: `UWormHUDWidget` (Delegate-basiert, null Tick-Polling)
 - **WormsModSDK**: `UWormModManagerSubsystem` (`Mods/*/mod.json`, Payload-Overrides, `schemes[]` mit Safe-Clamping, Runtime-WAV-Voicebank-Loader, `.pak`-Mount)
 - **Content & Plugins**: `Content/Maps/TestIsland.umap`, `Content/Weapons/` (8 Waffen-DAs mit `DefaultPayloadName`), `Plugins/WormsBaseGame/Content/` (`VoxelMaterials/DA_Mat_*`, `UI/WBP_WormHUD`), `Mods/ExampleCommunityMod/` (`mod.json`, `ExampleMod.pak`)
-- **Tools/**: `CodeGraphMCP/worms_graph_mcp.py`, `Scripts/` (`create_test_map.py`, `create_voxel_materials.py`, `create_hud_widget.py`, `set_weapon_default_payloads.py`)
+- **Tools/**: `CodeGraphMCP/worms_graph_mcp.py`, `Scripts/` (`create_test_map.py`, `create_voxel_materials.py`, `create_hud_widget.py`, `set_weapon_default_payloads.py`, `create_input_assets.py`)
+
+### Greybox-Visuals (P5.1, 2026-12-09)
+- **Character**: `GreyboxMesh` (Cube-Scale 0.6/0.6/1.6, Kapsel-Proxy) + `GreyboxNose` (Zylinder-Richtung) in `AWormCharacter`-Konstruktor; Input-Fallback `/Game/Input/DA_WormInputConfig` via `StaticLoadObject` in `PostInitializeComponents`
+- **Projektil**: `GreyboxMesh` (Sphere-Scale 0.25) in `AWormProjectileBase`
+- **Ninja-Seil**: `RopeSegmentInstances` (ISM Cylinder) in `UWormRopeComponent`, live via `UpdateRopeVisuals()` bei `FireRope`/`DetachRope`/`AdjustLength`
+- **Ballistik**: Trajectory-Preview-Dots (ISM Sphere 0.3) bereits via `ShowTrajectory()`/`HideTrajectory()` in `UWormBallisticsComponent`
+- **Voxel**: `/Game/Materials/M_VoxelTerrain` (VertexColor) lazy-load in `InitializeFromDensityFunction`; `Content/Materials/M_VoxelTerrain.uasset` vorhanden
+- **BasicShapes-Hinweis**: UE 5.8 hat KEINE `/Engine/BasicShapes/Capsule` → Cube-Proxy statt Kapsel
 
 ## Abgeschlossene Meilensteine
 - [x] **P0 – Build-Setup**: UE 5.8 Headless-Build (`build_ue5.ps1`) + Game-Target (`WormsMayhem.exe`)
@@ -36,6 +44,7 @@
 - [x] **EnhancedInput-Assets & Default-Zuweisung**: Headless UE-Python-Skript (`Tools/Scripts/create_input_assets.py`) erstellen, das `UInputAction`s (`IA_Move`, `IA_Jump`, `IA_Look`, `IA_ToggleAim`, `IA_FireRope`, `IA_RopeLength`, `IA_Jetpack`, `IA_Parachute`, `IA_CycleWeapon`, `IA_ChargeFire`), `IMC_WormDefault` (WASD, Space, Maus, RMB, E, Mausrad, Q, F, Tab, LMB) und `DA_WormInputConfig` unter `Content/Input/` erzeugt und als Default in `AWormCharacter` / `AWormGameMode` hinterlegt
 - [x] **Sichtbare 3D-Zielparabel & VertexColor-Material**: Im Aim-Modus `PredictTrajectory()`-Punkte über instanziierte Meshes/Spline-Dots (statt reiner Editor-`DrawDebugLine`) rendern und sicherstellen, dass `UWormVoxelChunkComponent` ein Default-Material mit `VertexColor`-Node nutzt (damit `Grass`/`Dirt`/`Rock`/`Bedrock` in `WormsMayhem.exe` farbig erscheinen)
 - [x] **Standalone-Smoke-Test (`WormsMayhem.exe`)**: `WormsMayhem.exe` starten (0 extra VRAM-Last) und Bewegung, Ninja-Seil, Waffenwechsel, Schusskraft, Explosion, HUD-Updates und Hot-Seat-Turn-Wechsel visuell prüfen
+  - **Hinweis (Blocker, alt)**: Headless-Start crasht in `LogAssetRegistry`/BufferReader-Assertion — reproduziert in Logs `WormsMayhem-backup-2026.12.09-01.39.47.log` + `-01.41.12.log` (vor Greybox-Edits). Cache-Clearing half nicht. Nicht Teil dieser Regression; separates Ticket nöti
 
 ### P5.2 – Klassische Worms-Taktik-Mechaniken
 - [ ] **Munitions-Limit & Turn-Skip**: `AmmoCount` (`-1` = unendlich) und `RetreatTimeOverride` pro `UWormWeaponDefinition` ergänzen + `SkipTurn`-Action in `AWormCharacter` / `UWormInputConfig`

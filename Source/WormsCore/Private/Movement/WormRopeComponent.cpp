@@ -3,13 +3,25 @@
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "GameFramework/Character.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "UObject/ConstructorHelpers.h"
 
 UWormRopeComponent::UWormRopeComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+
+	// P5.1: Greybox-Visualisierung der aktiven Seil-Segmente (Cylinder-Instanzen).
+	RopeSegmentInstances = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("RopeSegments"));
+	RopeSegmentInstances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	RopeSegmentInstances->SetCastShadow(false);
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (CylinderMesh.Succeeded())
+	{
+		RopeSegmentInstances->SetStaticMesh(CylinderMesh.Object);
+	}
 }
 
 void UWormRopeComponent::FireRope(const FVector& TargetLocation)
@@ -25,6 +37,7 @@ void UWormRopeComponent::FireRope(const FVector& TargetLocation)
 		bIsRopeAttached = true;
 		AnchorPoint = WrapPoints.Last();
 		PrimaryComponentTick.bCanEverTick = true;
+		UpdateRopeVisuals();
 
 		if (ACharacter* CharOwner = Cast<ACharacter>(GetOwner()))
 		{
@@ -42,6 +55,7 @@ void UWormRopeComponent::DetachRope()
 	WrapPoints.Reset();
 	CurrentRopeLength = 0.0f;
 	PrimaryComponentTick.bCanEverTick = false;
+	UpdateRopeVisuals();
 
 	if (ACharacter* CharOwner = Cast<ACharacter>(GetOwner()))
 	{
@@ -55,6 +69,49 @@ void UWormRopeComponent::DetachRope()
 void UWormRopeComponent::AdjustLength(float NewLength)
 {
 	CurrentRopeLength = FMath::Max(0.0f, NewLength);
+	UpdateRopeVisuals();
+}
+
+void UWormRopeComponent::UpdateRopeVisuals()
+{
+	if (!RopeSegmentInstances || !RopeSegmentInstances->GetStaticMesh())
+	{
+		return;
+	}
+
+	RopeSegmentInstances->ClearInstances();
+
+	if (!bIsRopeAttached || WrapPoints.Num() == 0)
+	{
+		RopeSegmentInstances->SetVisibility(false, true);
+		return;
+	}
+
+	// Segmente: Wurm -> WrapPoints[0] -> ... -> AnchorPoint.
+	const AActor* OwnerActor = GetOwner();
+	if (!OwnerActor)
+	{
+		return;
+	}
+
+	const FVector Start = OwnerActor->GetActorLocation();
+	FVector Prev = Start;
+	for (const FVector& Point : WrapPoints)
+	{
+		const FVector Dir = Point - Prev;
+		const float SegLen = Dir.Size();
+		if (SegLen > KINDA_SMALL_NUMBER)
+		{
+			const FVector Mid = Prev + Dir * 0.5f;
+			const FRotator SegRot = Dir.Rotation();
+			// Zylinder-Default: Laenge entlang Z. Skalierung: X/Y-Dicke, Z=SegLaenge (Base-Cylinder Laenge 100).
+			const FTransform WorldT(SegRot, Mid, FVector(0.05f, 0.05f, SegLen / 100.0f));
+			RopeSegmentInstances->AddInstance(WorldT);
+		}
+		Prev = Point;
+	}
+
+	RopeSegmentInstances->SetVisibility(true, true);
 }
 
 void UWormRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)

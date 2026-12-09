@@ -229,6 +229,13 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
 	TObjectPtr<UWormRopeComponent> RopeComponent;
 
+	/** Greybox-Koerper (P5.1: sichtbare Kapsel + Richtungs-Zylinder). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Greybox")
+	TObjectPtr<UStaticMeshComponent> GreyboxMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Greybox")
+	TObjectPtr<UStaticMeshComponent> GreyboxNose;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<USpringArmComponent> CameraBoom;
 

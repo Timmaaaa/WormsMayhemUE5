@@ -5,11 +5,23 @@
 #include "GameMode/WormGameMode.h"
 #include "Turn/WormSchemeAsset.h"
 #include "Engine/World.h"
+#include "Components/StaticMeshComponent.h"
+#include "UObject/ConstructorHelpers.h"
 
 AWormProjectileBase::AWormProjectileBase()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	BallisticsComponent = CreateDefaultSubobject<UWormBallisticsComponent>(TEXT("BallisticsComponent"));
+
+	// P5.1: Greybox-Kugel (sichtbares Projektil, skaliert ~0.25).
+	GreyboxMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GreyboxMesh"));
+	GreyboxMesh->SetupAttachment(RootComponent);
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (SphereMesh.Succeeded())
+	{
+		GreyboxMesh->SetStaticMesh(SphereMesh.Object);
+		GreyboxMesh->SetRelativeScale3D(FVector(0.25f, 0.25f, 0.25f));
+	}
 }
 
 void AWormProjectileBase::BeginPlay()

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "WormRopeComponent.generated.h"
 
 UCLASS(ClassGroup=(Worms), meta=(BlueprintSpawnableComponent))
@@ -32,6 +33,10 @@ private:
 	UPROPERTY(Transient)
 	TArray<FVector> WrapPoints;
 
+	/** Greybox-Visualisierung der aktiven Seil-Segmente (P5.1). */
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> RopeSegmentInstances;
+
 	FVector AnchorPoint = FVector::ZeroVector;
 	float CurrentRopeLength = 0.0f;
 	bool bIsRopeAttached = false;
@@ -41,4 +46,5 @@ private:
 
 	void TraceAndWrapRope(const FVector& TargetLocation);
 	void SolvePendulumConstraint(float DeltaTime);
+	void UpdateRopeVisuals();
 };

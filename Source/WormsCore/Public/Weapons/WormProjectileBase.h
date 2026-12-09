@@ -8,6 +8,7 @@
 
 class UWormBallisticsComponent;
 class UWormWeaponDefinition;
+class UStaticMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnProjectileLanded, const FVector&, LandLocation);
 
@@ -44,6 +45,10 @@ public:
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Ballistics")
 	TObjectPtr<UWormBallisticsComponent> BallisticsComponent;
+
+	/** Greybox-Kugel (P5.1: sichtbares Projektil, skaliert ~0.25). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Greybox")
+	TObjectPtr<UStaticMeshComponent> GreyboxMesh;
 
 	virtual void BeginPlay() override;
 
