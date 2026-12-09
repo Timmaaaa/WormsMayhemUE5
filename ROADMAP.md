@@ -71,8 +71,8 @@
 
 ### 2.2 KI-Gegner (`AWormAIController`)
 *Unverzichtbar fÃ¼r Solo-Matches, die 3 Levels und die OpenWorld-Forts.*
-- [ ] **Taktische Zielauswahl:** Bewertet Gegner-WÃ¼rmer nach HP, HÃ¶he, NÃ¤he zu AbgrÃ¼nden/Wasser und Klumpenbildung
-- [ ] **Ballistik-Solver:** Nutzt `UWormBallisticsComponent::PredictTrajectory()` iterativ, um Schusswinkel und Schusskraft unter BerÃ¼cksichtigung von `WindVelocity` zu berechnen
+- [x] **Taktische Zielauswahl:** Bewertet Gegner-WÃ¼rmer nach HP, HÃ¶he, NÃ¤he zu AbgrÃ¼nden/Wasser und Klumpenbildung
+- [x] **Ballistik-Solver:** Nutzt `UWormBallisticsComponent::PredictTrajectory()` iterativ, um Schusswinkel und Schusskraft unter BerÃ¼cksichtigung von `WindVelocity` zu berechnen
 - [ ] **Bewegung & Gefahrenvermeidung:** Positioniert WÃ¼rmer weg von eigenen Minen/Wasser und nutzt Jetpack/Ninja-Seil bei hÃ¶heren Schwierigkeitsgraden (`Rookie`, `Veteran`, `Mayhem-Master`)
 
 ### 2.3 Drei (3) Fertige Themen-Levels (`Plugins/WormsBaseGame/Content/Maps/`)

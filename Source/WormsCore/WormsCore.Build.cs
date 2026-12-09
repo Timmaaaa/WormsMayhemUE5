@@ -29,7 +29,9 @@ public class WormsCore : ModuleRules
 			"HTTP",
 			"Json",
 			"JsonUtilities",
-			"Niagara"
+			"Niagara",
+			"AIModule",
+			"NavigationSystem"
 		});
 	}
 }

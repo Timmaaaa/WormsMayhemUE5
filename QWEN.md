@@ -40,3 +40,7 @@
 ## Build-Aufruf (Windows / cmd.exe)
 - Rufe `.ps1`-Skripte niemals direkt als `.\build_ue5.ps1` auf, sondern immer über `.\build_ue5.cmd` oder `pwsh -NoProfile -ExecutionPolicy Bypass -File .\build_ue5.ps1`.
 - Nutze in Shell-Befehlen keine Unix-Tools wie `head` oder `tail` (verwende stattdessen PowerShell `Select-Object -First 100` oder `findstr`).
+
+## Web Search (`duckduckgo` MCP)
+- Never guess unfamiliar Unreal Engine 5.8 headers, API signatures, or obscure UBT/linker errors—call `ddg_search` (and `ddg_read_url` with `max_chars <= 6000` if needed) to verify first.
+- Prefer local `worms-graph` and repo files for project code; use `duckduckgo` only for external engine/API facts.

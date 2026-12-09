@@ -253,6 +253,10 @@ public:
 		LookSensitivityMultiplier = InSensitivity;
 		bInvertLookY = bInInvertY;
 	}
+
+	/** P2.2: Public access for AI controller. */
+	UWormBallisticsComponent* GetBallisticsComponent() const { return BallisticsComponent; }
+
 protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")

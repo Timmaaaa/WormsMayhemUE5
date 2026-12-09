@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P2.1 komplett**: `AWormDestructibleProp` (explodierende Fässer, Minen, Kettenreaktionen) + `AWormCombatFeedback` (Niagara-Explosionen, Camera-Shake, Damage-Numbers) — Build-Fixes: `EPropType` enum class direkt statt `TEnumAsByte`, `OnComponentHit` UE5.8-Signatur (`FVector` statt `int32`), `TakeDamage` → `ApplyPropDamage` (virt-Kollision vermieden) · **36/36 Tests grün** · Branch `main`
+2026-12-09 · **P2.1 komplett, P2.2 in Arbeit**: `AWormAIController` (taktische Zielauswahl, Ballistik-Solver, Skill-Level Rookie/Veteran/MayhemMaster) — Build-Fixes: `AIModule`/`NavigationSystem` Dependency, `AController` base (UE5.8), `GetBallisticsComponent()` public · **36/36 Tests grün** · Branch `main`
 
 ## Current State
 
