@@ -45,4 +45,14 @@ public:
 	/** Kammerabstand der 2D-Seitenkamera (Laenge des Camera-Booms). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "2D|Mode")
 	float CameraDistance2D = 1800.0f;
+
+	// --- P2.3: Level-Definition ---
+
+	/** Windstaerke (cm/s) — wird in AWormGameMode::InitGame auf WindVelocity-multipliziert. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	float WindStrength = 0.0f;
+
+	/** Windrichtung in Grad (0=+X, 90=+Y, 180=-X, 270=-Y). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	float WindDirectionDegrees = 0.0f;
 };

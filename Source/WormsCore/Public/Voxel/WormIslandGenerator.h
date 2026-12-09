@@ -19,6 +19,23 @@ namespace WormsIsland
 		float EdgeSinkDepth = 512.0f;
 		/** Seed für das Value-Noise. */
 		int32 Seed = 1337;
+
+		// --- P2.3: Level 1 "Sunbleached Atoll" ---
+
+		/** Anzahl Inseln in der Inselkette (1 = Einzelinsel, >1 = Archipel). */
+		int32 IslandCount = 1;
+
+		/** Abstand zwischen Insel-Zentren (cm). */
+		float IslandSpacing = 2400.0f;
+
+		/** Varianz der Insel-Höhen (cm) — für Hügelketten. */
+		float HeightVariance = 80.0f;
+
+		/** Palm-Häufigkeit (0..1) — 0.3 = 30% der Oberfläche. */
+		float PalmDensity = 0.3f;
+
+		/** Holzbrücken zwischen Inseln (anzahl). */
+		int32 BridgeCount = 0;
 	};
 
 	/**

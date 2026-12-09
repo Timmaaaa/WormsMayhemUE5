@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P1.2 MainMenu**: C++-Fallback via `NativeOnInitialized()` (7 Buttons: Skirmish, OpenWorld, Armory, Map-Creator, Mod-Manager, Settings, Quit), Build & Tests (37/37) grün · Branch `main`
+2026-12-09 · **P2.3 Level 1 Sunbleached Atoll**: Inselkette (`IslandCount`, `IslandSpacing`, `HeightVariance`), Palm-Props (Material-ID 5), Wind aus Scheme (`WindStrength`, `WindDirectionDegrees`), Build läuft · Branch `main`
 
 ## Current State
 

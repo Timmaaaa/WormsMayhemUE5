@@ -72,8 +72,9 @@
 - [x] **Bewegung & Gefahrenvermeidung:** Positioniert Würmer weg von eigenen Minen/Wasser und nutzt Jetpack/Ninja-Seil bei höheren Schwierigkeitsgraden (`Rookie`, `Veteran`, `Mayhem-Master`)
 
 ### 2.3 Drei (3) Fertige Themen-Levels (`Plugins/WormsBaseGame/Content/Maps/`)
-- [ ] **Level 1 — *Sunbleached Atoll* (Einsteiger / Klassik):**
+- [~] **Level 1 — *Sunbleached Atoll* (Einsteiger / Klassik):**
   - Tropische Voxel-Inselkette mit Palmen-Props, zerstörbaren Holzbrücken, ausgewogener Gras-/Erde-/Fels-Schichtung und moderatem Wind
+  - **P2.3 Fortschritt:** `FWormIslandParams` Inselkette + Palm-Dichte, `UWormSchemeAsset` WindStrength/WindDirectionDegrees, `AWormGameMode` Wind-Init + Material-ID 5 (Palm)
 - [ ] **Level 2 — *Ironclad Foundry* (Taktik / Vertikal):**
   - Mehrstöckige Industrie-Festung mit Stahlträgern (`bAllowRopeAttach = false` an glatten Metallflächen vs. griffigem Fels), engen Schächten und vielen explosiven Fässern
 - [ ] **Level 3 — *Obsidian Caldera* (Experten / Hazards):**

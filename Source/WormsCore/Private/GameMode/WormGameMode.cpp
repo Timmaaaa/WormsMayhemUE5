@@ -66,6 +66,15 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 	{
 		TurnTimeRemaining = ActiveScheme->TurnTimeSeconds;
 		bIs2DModeActive = ActiveScheme->bIs2DMode;
+
+		// P2.3: Level-Wind aus Scheme setzen.
+		if (ActiveScheme->WindStrength > 0.0f)
+		{
+			const float WindRad = FMath::DegreesToRadians(ActiveScheme->WindDirectionDegrees);
+			WindVelocity = FVector(FMath::Cos(WindRad), FMath::Sin(WindRad), 0.0f) * ActiveScheme->WindStrength;
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Level-Wind gesetzt (%.0f cm/s @ %.0f°)"),
+				ActiveScheme->WindStrength, ActiveScheme->WindDirectionDegrees);
+		}
 	}
 
 	// P2/P2.2: Runtime-Payloads fuer alle Waffen-DAs unter /Game/Weapons bauen.

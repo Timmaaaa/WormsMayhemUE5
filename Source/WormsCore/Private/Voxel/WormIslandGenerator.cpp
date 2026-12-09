@@ -51,27 +51,60 @@ namespace WormsIsland
 			const float XY1 = FMath::Lerp(FMath::Lerp(C001, C101, FX), FMath::Lerp(C011, C111, FX), FY);
 			return FMath::Lerp(XY0, XY1, FZ);
 		}
+
+		/** P2.3: Palm-Positionen deterministisch generieren. */
+		bool EvalPalmSpawn(const FVector& WorldPos, const FWormIslandParams& Params)
+		{
+			if (Params.PalmDensity <= 0.0f)
+			{
+				return false;
+			}
+
+			// Deterministischer Hash pro Voxel-Zelle.
+			const int32 VoxelX = FMath::RoundToInt(WorldPos.X / WormsVoxel::VoxelSize);
+			const int32 VoxelY = FMath::RoundToInt(WorldPos.Y / WormsVoxel::VoxelSize);
+			const int32 VoxelZ = FMath::RoundToInt(WorldPos.Z / WormsVoxel::VoxelSize);
+			const float Hash = static_cast<float>(HashCoord(VoxelX, VoxelY, VoxelZ, Params.Seed)) / 4294967295.0f;
+
+			return Hash < Params.PalmDensity;
+		}
 	}
 
 	float EvalIslandSurfaceHeight(float WorldX, float WorldY, const FWormIslandParams& Params)
 	{
-		const float Radial = FMath::Sqrt(WorldX * WorldX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
-		// 1 im Zentrum, 0 am und jenseits des Radius
-		const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
+		// P2.3: Inselkette — mehrere Inseln versetzt anordnen.
+		float MaxHeight = -FLT_MAX;
+		const float IslandWorldRadius = Params.IslandRadius;
 
-		// Zwei Oktaven, normalisiert auf -1..1
-		const FVector SamplePos(WorldX, WorldY, 0.0);
-		float Noise = ValueNoise(SamplePos, Params.NoiseFrequency, Params.Seed)
-			+ 0.5f * ValueNoise(SamplePos, Params.NoiseFrequency * 2.13f, Params.Seed + 101);
-		Noise = (Noise / 1.5f - 0.5f) * 2.0f;
+		for (int32 IslandIdx = 0; IslandIdx < Params.IslandCount; ++IslandIdx)
+		{
+			// Insel-Zentren entlang X-Achse versetzt.
+			const float IslandCenterX = (IslandIdx - (Params.IslandCount - 1) * 0.5f) * Params.IslandSpacing;
+			const float LocalX = WorldX - IslandCenterX;
+			const float Radial = FMath::Sqrt(LocalX * LocalX + WorldY * WorldY) / FMath::Max(1.0f, IslandWorldRadius);
 
-		float Height = Params.PeakHeight * Falloff + Params.NoiseAmplitude * Noise * Falloff;
+			// 1 im Zentrum, 0 am und jenseits des Radius.
+			const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
 
-		// Ausserhalb des Radius absinken lassen, damit Chunks dort leer bleiben
-		const float Edge = 1.0f - Falloff;
-		Height -= Edge * Edge * Params.EdgeSinkDepth;
+			// Zwei Oktaven, normalisiert auf -1..1.
+			const FVector SamplePos(LocalX, WorldY, 0.0);
+			float Noise = ValueNoise(SamplePos, Params.NoiseFrequency, Params.Seed)
+				+ 0.5f * ValueNoise(SamplePos, Params.NoiseFrequency * 2.13f, Params.Seed + 101);
+			Noise = (Noise / 1.5f - 0.5f) * 2.0f;
 
-		return Height;
+			// Höhenvarianz pro Insel (deterministisch per Seed).
+			const float IslandHeightOffset = (IslandIdx * 137) % 100 * 0.01f * Params.HeightVariance;
+
+			float Height = (Params.PeakHeight + IslandHeightOffset) * Falloff + Params.NoiseAmplitude * Noise * Falloff;
+
+			// Ausserhalb des Radius absinken lassen, damit Chunks dort leer bleiben.
+			const float Edge = 1.0f - Falloff;
+			Height -= Edge * Edge * Params.EdgeSinkDepth;
+
+			MaxHeight = FMath::Max(MaxHeight, Height);
+		}
+
+		return MaxHeight;
 	}
 
 	float EvalIslandDensity(const FVector& WorldPos, const FWormIslandParams& Params)
@@ -88,6 +121,12 @@ namespace WormsIsland
 		if (Depth < 0.0f)
 		{
 			return 0; // Luft (oberhalb der Oberfläche)
+		}
+
+		// P2.3: Palm-Props auf Gras-Oberfläche.
+		if (Depth < 2.0f && EvalPalmSpawn(WorldPos, Params))
+		{
+			return 5; // Palm (Material-ID 5, wird in GameMode als Prop gespawnt)
 		}
 
 		// Schichtung basierend auf Tiefe unter der Oberfläche:

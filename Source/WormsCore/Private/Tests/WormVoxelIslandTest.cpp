@@ -28,6 +28,33 @@ bool FWormIslandGeneratorSignsTest::RunTest(const FString& Parameters)
 		WormsIsland::EvalIslandDensity(Sample, Params),
 		WormsIsland::EvalIslandDensity(Sample, Params));
 
+	// P2.3: Inselkette (IslandCount > 1).
+	WormsIsland::FWormIslandParams ArchipelParams = Params;
+	ArchipelParams.IslandCount = 3;
+	ArchipelParams.IslandSpacing = 2000.0f;
+
+	// Erste Insel bei X = -Spacing, zweite bei 0, dritte bei +Spacing.
+	TestTrue(TEXT("Insel 1 (X=-2000): Dichte negativ"),
+		WormsIsland::EvalIslandDensity(FVector(-2000.0f, 0.0, 0.0), ArchipelParams) < 0.0f);
+	TestTrue(TEXT("Insel 2 (X=0): Dichte negativ"),
+		WormsIsland::EvalIslandDensity(FVector(0.0, 0.0, 0.0), ArchipelParams) < 0.0f);
+	TestTrue(TEXT("Insel 3 (X=2000): Dichte negativ"),
+		WormsIsland::EvalIslandDensity(FVector(2000.0f, 0.0, 0.0), ArchipelParams) < 0.0f);
+
+	// Zwischen den Inseln: Dichte positiv (Luft).
+	TestTrue(TEXT("Zwischen Insel 1+2 (X=-1000): Dichte positiv"),
+		WormsIsland::EvalIslandDensity(FVector(-1000.0f, 0.0, 0.0), ArchipelParams) > 0.0f);
+
+	// P2.3: Palm-Dichte (Material-ID 5).
+	WormsIsland::FWormIslandParams PalmParams = Params;
+	PalmParams.PalmDensity = 1.0f; // 100% Palm auf Gras-Oberfläche.
+	const int32 PalmMatId = WormsIsland::EvalIslandMaterialId(FVector(0.0f, 0.0f, 100.0f), PalmParams);
+	TestEqual(TEXT("Palm-Dichte 1.0: Material-ID 5 an Oberfläche"), PalmMatId, 5);
+
+	PalmParams.PalmDensity = 0.0f; // 0% Palm.
+	const int32 NoPalmMatId = WormsIsland::EvalIslandMaterialId(FVector(0.0f, 0.0f, 100.0f), PalmParams);
+	TestTrue(TEXT("Palm-Dichte 0.0: Material-ID != 5"), NoPalmMatId != 5);
+
 	return true;
 }
 
