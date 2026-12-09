@@ -94,4 +94,7 @@ private:
 
 	/** Bewegt Wurm zu sicherer Position (Input-Action-Trigger). */
 	void ExecuteSafeMovement();
+
+	/** Fuehrt komplette AI-Runde aus: Ziel waehlen, sicher bewegen, schiessen. */
+	void PerformAITurn();
 };

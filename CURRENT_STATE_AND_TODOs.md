@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P5.5/P5.6**: Duplicate-Pawn-Fix (`RestartPlayer`-Override), C++-UMG-HUD (`NativeOnInitialized`/`NativeTick`), Wind-Indikator, horizontale-Verschiebungs-Test · **Build erfolgreich** · Branch `main`
+2026-12-09 · **P2.2 AI**: Bewegung & Gefahrenvermeidung (`PerformAITurn`, `FindSafePosition`, Jetpack/Rope-Logik), 37/37 Tests grün · Branch `main`
 
 ## Current State
 

@@ -75,7 +75,7 @@
 *Unverzichtbar für Solo-Matches, die 3 Levels und die OpenWorld-Forts.*
 - [x] **Taktische Zielauswahl:** Bewertet Gegner-Würmer nach HP, Höhe, Nähe zu Abgründen/Wasser und Klumpenbildung
 - [x] **Ballistik-Solver:** Nutzt `UWormBallisticsComponent::PredictTrajectory()` iterativ, um Schusswinkel und Schusskraft unter Berücksichtigung von `WindVelocity` zu berechnen
-- [ ] **Bewegung & Gefahrenvermeidung:** Positioniert Würmer weg von eigenen Minen/Wasser und nutzt Jetpack/Ninja-Seil bei höheren Schwierigkeitsgraden (`Rookie`, `Veteran`, `Mayhem-Master`)
+- [x] **Bewegung & Gefahrenvermeidung:** Positioniert Würmer weg von eigenen Minen/Wasser und nutzt Jetpack/Ninja-Seil bei höheren Schwierigkeitsgraden (`Rookie`, `Veteran`, `Mayhem-Master`)
 
 ### 2.3 Drei (3) Fertige Themen-Levels (`Plugins/WormsBaseGame/Content/Maps/`)
 - [ ] **Level 1 — *Sunbleached Atoll* (Einsteiger / Klassik):**

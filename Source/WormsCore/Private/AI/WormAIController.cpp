@@ -389,3 +389,56 @@ void AWormAIController::ExecuteSafeMovement()
 
 	UE_LOG(LogTemp, Log, TEXT("AIController: Executed safe movement to %s"), *SafeLocation.ToString());
 }
+
+void AWormAIController::PerformAITurn()
+{
+	if (!ControlledWorm.IsValid())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("AIController: PerformAITurn — no controlled worm"));
+		return;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("AIController: Starting AI turn"));
+
+	// 1. Sichere Position finden (falls in Gefahr).
+	if (ShouldUseJetpack() || ShouldUseRope())
+	{
+		ExecuteSafeMovement();
+	}
+
+	// 2. Ziel wählen.
+	AWormCharacter* Target = SelectBestTarget();
+	if (!Target)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("AIController: No valid target found, skipping turn"));
+		return;
+	}
+
+	// 3. Ballistik berechnen.
+	FVector InitialVelocity;
+	float ChargePower;
+	if (!CalculateBallistics(Target->GetActorLocation(), InitialVelocity, ChargePower))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("AIController: Ballistics calculation failed"));
+		return;
+	}
+
+	// 4. Schuss ausführen (Waffe equipped + Fire-Routine).
+	if (AWormWeaponToolBase* Weapon = ControlledWorm->GetSelectedWeapon())
+	{
+		const FVector FireDirection = InitialVelocity.GetSafeNormal();
+		Weapon->Fire(ControlledWorm->GetActorLocation(), FireDirection, InitialVelocity.Size());
+
+		UE_LOG(LogTemp, Log, TEXT("AIController: Fired weapon at %s"), *Target->GetName());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("AIController: No weapon equipped"));
+	}
+
+	// 5. Turn beenden (GameMode triggert Phase-Übergang).
+	if (AWormGameMode* GameMode = GetWorld() ? GetWorld()->GetAuthGameMode<AWormGameMode>() : nullptr)
+	{
+		GameMode->NotifyShotFired();
+	}
+}
