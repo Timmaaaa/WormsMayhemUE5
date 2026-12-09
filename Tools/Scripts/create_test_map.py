@@ -41,6 +41,29 @@ if ok:
     )
     lines.append(f"sky_light: {sky_light is not None}")
 
+    # SkyAtmosphere for ambient sky lighting (P5.1: black screen fix)
+    sky_atmosphere = unreal.EditorLevelLibrary.spawn_actor_from_class(
+        unreal.SkyAtmosphere,
+        unreal.Vector(0.0, 0.0, 0.0),
+        unreal.Rotator(0.0, 0.0, 0.0),
+    )
+    lines.append(f"sky_atmosphere: {sky_atmosphere is not None}")
+
+    # VoxelWorld actor for terrain (WormGameMode will initialize it)
+    try:
+        cls = unreal.load_class(None, "/Script/WormsCore.WormVoxelWorld")
+        if cls:
+            voxel_world = unreal.EditorLevelLibrary.spawn_actor_from_class(
+                cls,
+                unreal.Vector(0.0, 0.0, 0.0),
+                unreal.Rotator(0.0, 0.0, 0.0),
+            )
+            lines.append(f"voxel_world: {voxel_world is not None}")
+        else:
+            lines.append("voxel_world: class not found")
+    except Exception as e:
+        lines.append(f"voxel_world: failed - {str(e)}")
+
     saved = les.save_current_level()
     lines.append(f"save: {saved}")
 

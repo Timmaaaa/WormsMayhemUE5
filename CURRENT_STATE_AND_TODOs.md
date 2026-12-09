@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · Alle Gameplay-Tags (Turn + Status) via `UE_DEFINE_GAMEPLAY_TAG` (CDO-Sicher) · Runtime-Lighting-Fallback · Build grün (Editor + Game) · 26/26 Automation-Tests grün · `-game`-Modus läuft ohne Ensures/Errors · Branch `main`
+2026-12-09 · `DefaultPawnClass = nullptr` in `AWormGameMode` · `SpawnVoxelIsland()` mit Duplicate-Guard · `ASkyAtmosphere` Fallback entfernt (Header nicht in UE 5.8) · `TestIsland.umap` regeneriert · Build grün (Editor + Game) · 26/26 Automation-Tests grün · Branch `main`
 
 ## Current State
 
@@ -45,6 +45,7 @@
 - [x] **Sichtbare 3D-Zielparabel & VertexColor-Material**: Im Aim-Modus `PredictTrajectory()`-Punkte über instanziierte Meshes/Spline-Dots (statt reiner Editor-`DrawDebugLine`) rendern und sicherstellen, dass `UWormVoxelChunkComponent` ein Default-Material mit `VertexColor`-Node nutzt (damit `Grass`/`Dirt`/`Rock`/`Bedrock` in `WormsMayhem.exe` farbig erscheinen)
 - [x] **Standalone-Smoke-Test (`WormsMayhem.exe`)**: `WormsMayhem.exe` starten (0 extra VRAM-Last) und Bewegung, Ninja-Seil, Waffenwechsel, Schusskraft, Explosion, HUD-Updates und Hot-Seat-Turn-Wechsel visuell prüfen
   - **Hinweis (Blocker, alt)**: Headless-Start crasht in `LogAssetRegistry`/BufferReader-Assertion — reproduziert in Logs `WormsMayhem-backup-2026.12.09-01.39.47.log` + `-01.41.12.log` (vor Greybox-Edits). Cache-Clearing half nicht. Nicht Teil dieser Regression; separates Ticket nöti
+- [x] **Runtime-Spawning & Kamera-Fixes**: `DefaultPawnClass = nullptr` in `AWormGameMode`-Konstruktor (verhindert `DefaultPawn0` vor `PlayerController0`), `SpawnVoxelIsland()` mit `TActorIterator`-Guard gegen Duplicate-Spawns, `SpawnLightingFallback()` ohne `ASkyAtmosphere` (C++-Header nicht in UE 5.8 verfügbar), `TestIsland.umap` via `Tools/Scripts/create_test_map.py` regeneriert, 26/26 Automation-Tests grün
 - [ ] **GameMode-Fallback im `-game`-Editor-Build**: Log-Warnung `Failed to find object 'Class /Script/WormsCore.AWormGameMode'` beim Map-Load von `TestIsland` (`-game` via `UnrealEditor-Cmd.exe`); Engine faellt auf `GameModeBase` zurueck → `AWormGameMode::InitGame`/`StartPlay` laufen nicht (kein Turn-Loop, kein Voxel-Spawn, keine Waffen). Verdacht: WormsCore-Module-Bundle wird vor `GlobalDefaultGameMode`-Auflösung nicht geladen; prüfen ob `AWormGameMode`-Referenz im Map/`DefaultEngine.ini`-Kette zufrueh resolvebar ist oder `LoadingPhase`/`PostEngineInit`-Load nachzieht. Reproduktion: `UnrealEditor-Cmd.exe WormsMayhem.uproject -game -NullRHI -ExecCmds="Quit"` → Log `WormsMayhem.log`
 
 ### P5.2 – Klassische Worms-Taktik-Mechaniken

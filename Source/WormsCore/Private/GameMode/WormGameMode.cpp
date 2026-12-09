@@ -25,6 +25,8 @@
 
 AWormGameMode::AWormGameMode()
 {
+	// Prevent engine from spawning DefaultPawn0 which blocks PlayerController0.
+	DefaultPawnClass = nullptr;
 	TurnStateMachine = CreateDefaultSubobject<UWormTurnStateMachine>(TEXT("TurnStateMachine"));
 }
 
@@ -155,6 +157,13 @@ void AWormGameMode::SpawnHUDForLocalPlayer()
 
 void AWormGameMode::SpawnVoxelIsland()
 {
+	// Guard: skip if an AWormVoxelWorld already exists in the level.
+	for (TActorIterator<AWormVoxelWorld> It(GetWorld()); It; ++It)
+	{
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Voxel-Welt existiert bereits — Spawn uebersprungen"));
+		return;
+	}
+
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
@@ -236,6 +245,7 @@ void AWormGameMode::SpawnLightingFallback()
 			UE_LOG(LogTemp, Log, TEXT("WormGameMode: SkyLight Fallback gespawnt"));
 		}
 	}
+
 }
 
 void AWormGameMode::SpawnWormsAtPlayerStarts()
