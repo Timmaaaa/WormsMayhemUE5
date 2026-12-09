@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P5.4 fertig**: Headless Cook & Package via `RunUAT.bat BuildCookRun` (Win64 Development, IO Store, Oodle) · `package_release.cmd` staged Mods + Archive · 494 Pakete cooked (117.78 MiB, 27.79% Compression) · **31/31 Automation-Tests grün** · Branch `main`
+2026-12-09 · **P1.1 fertig**: EnhancedInput-Assets (15 `.uasset`), Greybox-Meshes (Character/Projektil/Seil), VertexColor-Material · **BUGFIX**: `SpawnWaterPlane()` nutzt `StaticLoadObject` statt `FObjectFinder` (crash-fix) · **31/31 Automation-Tests grün** · Branch `main`
 
 ## Current State
 
@@ -40,6 +40,7 @@
 - [x] **P5.1 – In-Game-Verdrahtung**: EnhancedInput-Assets, Greybox-Meshes, Runtime-Spawning, GameMode-Fallback, Lighting-Fallback
 - [x] **P5.2 – Klassische Taktik**: Ammo-Limit, Sudden-Death-Wasseranstieg, Airdrop-Crates (29/29 Tests grün)
 - [x] **P5.4 – Packaging**: Headless Cook & Package via `BuildCookRun` (IO Store, Oodle, 31/31 Tests)
+- [x] **P1.1 – Roadmap Greybox/EnhancedInput**: 15 Input-Assets, Greybox-Meshes, VertexColor-Material + **BUGFIX** `SpawnWaterPlane()` crash-fix (`StaticLoadObject`)
 
 ## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
 

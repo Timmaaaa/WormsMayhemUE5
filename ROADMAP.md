@@ -23,9 +23,9 @@
 *Ziel: Das Spiel startet direkt in ein echtes HauptmenÃ¼, ist visuell erkennbar, mit Maus/Tastatur steuerbar und bereit fÃ¼r externe Playtester & Streamer.*
 
 ### 1.1 Greybox-Visuals & EnhancedInput-Verdrahtung *(Sofortiger Blocker-Fix)*
-- [ ] **EnhancedInput-Assets (`Content/Input/`):** `UInputAction`s (`Move`, `Jump`, `Look`, `ToggleAimMode`, `FireRope`, `RopeLengthAxis`, `ToggleJetpack`, `ToggleParachute`, `CycleWeapon`, `ChargeAndFire`, `SkipTurn`), `IMC_WormDefault` und `DA_WormInputConfig` erzeugen und im `AWormCharacter` als Fallback laden
-- [ ] **Sichtbare Greybox-Meshes:** Platzhalter-Meshes (`/Engine/BasicShapes/*`) an `AWormCharacter` (Kapsel + Blickrichtungs-Nase), `AWormProjectileBase` (Kugel), `UWormRopeComponent` (Zylinder-Segmente zwischen `WrapPoints`) und `UWormBallisticsComponent` (3D-Zielparabel-Kugeln im Aim-Modus)
-- [ ] **Voxel-VertexColor-Material:** Standard-Material mit `VertexColor`-Knoten auf `UWormVoxelChunkComponent` zuweisen, damit `Grass`/`Dirt`/`Rock`/`Bedrock` im Standalone-Build farbig sichtbar sind
+- [x] **EnhancedInput-Assets (`Content/Input/`):** `UInputAction`s (`Move`, `Jump`, `Look`, `ToggleAimMode`, `FireRope`, `RopeLengthAxis`, `ToggleJetpack`, `ToggleParachute`, `CycleWeapon`, `ChargeAndFire`, `SkipTurn`), `IMC_WormDefault` und `DA_WormInputConfig` erzeugen und im `AWormCharacter` als Fallback laden
+- [x] **Sichtbare Greybox-Meshes:** Platzhalter-Meshes (`/Engine/BasicShapes/*`) an `AWormCharacter` (Kapsel + Blickrichtungs-Nase), `AWormProjectileBase` (Kugel), `UWormRopeComponent` (Zylinder-Segmente zwischen `WrapPoints`) und `UWormBallisticsComponent` (3D-Zielparabel-Kugeln im Aim-Modus)
+- [x] **Voxel-VertexColor-Material:** Standard-Material mit `VertexColor`-Knoten auf `UWormVoxelChunkComponent` zuweisen, damit `Grass`/`Dirt`/`Rock`/`Bedrock` im Standalone-Build farbig sichtbar sind
 
 ### 1.2 HauptmenÃ¼ (`UWormMainMenuWidget` & `MainMenu.umap`)
 - [ ] **Eigene MenÃ¼-Map (`Content/Maps/MainMenu.umap`):** Animierte Kamerafahrt um eine prozedurale Voxel-Insel im Hintergrund

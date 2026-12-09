@@ -890,10 +890,10 @@ void AWormGameMode::SpawnWaterPlane()
 		UStaticMeshComponent* PlaneMesh = NewObject<UStaticMeshComponent>(WaterActor);
 		PlaneMesh->RegisterComponent();
 		PlaneMesh->AttachToComponent(WaterActor->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
-		static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaneObj(TEXT("/Engine/BasicShapes/Plane.Plane"));
-		if (PlaneObj.Succeeded())
+		UStaticMesh* PlaneMeshAsset = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
+		if (PlaneMeshAsset)
 		{
-			PlaneMesh->SetStaticMesh(PlaneObj.Object);
+			PlaneMesh->SetStaticMesh(PlaneMeshAsset);
 			PlaneMesh->SetRelativeScale3D(FVector(50.0f, 50.0f, 1.0f));
 		}
 		WaterPlaneActor = WaterActor;
