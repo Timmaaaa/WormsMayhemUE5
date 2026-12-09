@@ -1,14 +1,16 @@
 #include "Turn/WormTurnStateAim.h"
 #include "Turn/WormTurnStateMachine.h"
+#include "WormsCoreTags.h"
 
 UWormTurnStateAim::UWormTurnStateAim()
 {
-	PhaseTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.Aim"));
+	PhaseTag = Worms_Turn_Aim;
 }
 
 void UWormTurnStateAim::OnEnterState(UWormTurnStateMachine* Machine)
 {
 	Super::OnEnterState(Machine);
+	PhaseTag = Worms_Turn_Aim;
 	TimeInState = 0.0f;
 
 	// TODO: UI fuer Ziel- und Kraftauswahl aktivieren

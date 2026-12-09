@@ -1,14 +1,16 @@
 #include "Turn/WormTurnStateRetreat.h"
 #include "Turn/WormTurnStateMachine.h"
+#include "WormsCoreTags.h"
 
 UWormTurnStateRetreat::UWormTurnStateRetreat()
 {
-	PhaseTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.Retreat"));
+	PhaseTag = Worms_Turn_Retreat;
 }
 
 void UWormTurnStateRetreat::OnEnterState(UWormTurnStateMachine* Machine)
 {
 	Super::OnEnterState(Machine);
+	PhaseTag = Worms_Turn_Retreat;
 	TimeInState = 0.0f;
 
 	// TODO: Bewegung zum naechsten Wurm erlauben

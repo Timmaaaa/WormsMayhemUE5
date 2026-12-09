@@ -1,14 +1,16 @@
 #include "Turn/WormTurnStatePostActionResolve.h"
 #include "Turn/WormTurnStateMachine.h"
+#include "WormsCoreTags.h"
 
 UWormTurnStatePostActionResolve::UWormTurnStatePostActionResolve()
 {
-	PhaseTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.PostActionResolve"));
+	PhaseTag = Worms_Turn_PostActionResolve;
 }
 
 void UWormTurnStatePostActionResolve::OnEnterState(UWormTurnStateMachine* Machine)
 {
 	Super::OnEnterState(Machine);
+	PhaseTag = Worms_Turn_PostActionResolve;
 	TimeInState = 0.0f;
 	bResolveComplete = false;
 

@@ -1,14 +1,16 @@
 #include "Turn/WormTurnStateTurnStart.h"
 #include "Turn/WormTurnStateMachine.h"
+#include "WormsCoreTags.h"
 
 UWormTurnStateTurnStart::UWormTurnStateTurnStart()
 {
-	PhaseTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.TurnStart"));
+	PhaseTag = Worms_Turn_TurnStart;
 }
 
 void UWormTurnStateTurnStart::OnEnterState(UWormTurnStateMachine* Machine)
 {
 	Super::OnEnterState(Machine);
+	PhaseTag = Worms_Turn_TurnStart;
 	TimeInState = 0.0f;
 }
 

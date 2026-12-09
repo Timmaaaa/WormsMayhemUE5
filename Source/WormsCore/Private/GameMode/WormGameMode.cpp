@@ -17,6 +17,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
 #include "EngineUtils.h"
 #include "Blueprint/UserWidget.h"
 #include "HAL/PlatformFileManager.h"
@@ -118,6 +120,7 @@ void AWormGameMode::StartPlay()
 	SpawnVoxelIsland();
 	SpawnWormsAtPlayerStarts();
 	SetupTeamQueues();
+	SpawnLightingFallback();
 	SpawnHUDForLocalPlayer();
 	StartNextTurn();
 }
@@ -181,6 +184,58 @@ void AWormGameMode::SpawnVoxelIsland()
 
 	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Voxel-Insel initialisiert (%dx%dx%d Chunks)"),
 		VoxelWorld->ChunkGridDimensions.X, VoxelWorld->ChunkGridDimensions.Y, VoxelWorld->ChunkGridDimensions.Z);
+}
+
+void AWormGameMode::SpawnLightingFallback()
+{
+	// P5.1: Black-screen fix — ensure DirectionalLight + SkyLight exist for scene illumination.
+	// If the map was created before lights were added (or in headless mode), spawn them at runtime.
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	bool bHasDirectionalLight = false;
+	bool bHasSkyLight = false;
+
+	for (TActorIterator<ADirectionalLight> It(World); It; ++It)
+	{
+		bHasDirectionalLight = true;
+		break;
+	}
+
+	for (TActorIterator<ASkyLight> It(World); It; ++It)
+	{
+		bHasSkyLight = true;
+		break;
+	}
+
+	if (!bHasDirectionalLight)
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		ADirectionalLight* Light = World->SpawnActor<ADirectionalLight>(
+			FVector(0.0f, 0.0f, 1000.0f), FRotator(-45.0f, 0.0f, 0.0f), SpawnParams);
+		if (Light)
+		{
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: DirectionalLight Fallback gespawnt"));
+		}
+	}
+
+	if (!bHasSkyLight)
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		ASkyLight* SkyLight = World->SpawnActor<ASkyLight>(
+			FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+		if (SkyLight)
+		{
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: SkyLight Fallback gespawnt"));
+		}
+	}
 }
 
 void AWormGameMode::SpawnWormsAtPlayerStarts()

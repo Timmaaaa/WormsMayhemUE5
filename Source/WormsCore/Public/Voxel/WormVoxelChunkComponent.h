@@ -6,6 +6,7 @@
 #include "WormVoxelChunkComponent.generated.h"
 
 class UWormVoxelWorld;
+class UMaterialInterface;
 
 /** Konstanten des Voxel-Rasters. */
 namespace WormsVoxel

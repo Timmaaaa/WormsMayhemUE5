@@ -2,15 +2,17 @@
 #include "Turn/WormTurnStateMachine.h"
 #include "Movement/WormCharacter.h"
 #include "EngineUtils.h"
+#include "WormsCoreTags.h"
 
 UWormTurnStateTurnEnd::UWormTurnStateTurnEnd()
 {
-	PhaseTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.TurnEnd"));
+	PhaseTag = Worms_Turn_TurnEnd;
 }
 
 void UWormTurnStateTurnEnd::OnEnterState(UWormTurnStateMachine* Machine)
 {
 	Super::OnEnterState(Machine);
+	PhaseTag = Worms_Turn_TurnEnd;
 	TimeInState = 0.0f;
 }
 

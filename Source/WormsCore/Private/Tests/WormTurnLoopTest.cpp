@@ -5,6 +5,7 @@
 #include "Turn/WormTurnStateTurnStart.h"
 #include "Turn/WormTurnStateTurnEnd.h"
 #include "Turn/WormSchemeAsset.h"
+#include "WormsCoreTags.h"
 
 #if !UE_BUILD_SHIPPING
 
@@ -35,8 +36,8 @@ bool FWormTurnLoopTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("TurnStateMachine im GameMode vorhanden"), Machine);
 
 	// TurnStart-State registriert und auffindbar
-	const FGameplayTag TurnStartTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.TurnStart"));
-	const FGameplayTag TurnEndTag = FGameplayTag::RequestGameplayTag(TEXT("Worms.Turn.TurnEnd"));
+	const FGameplayTag TurnStartTag = Worms_Turn_TurnStart;
+	const FGameplayTag TurnEndTag = Worms_Turn_TurnEnd;
 	TestNotNull(TEXT("TurnStart-State registriert"), Machine->FindStateByTag(TurnStartTag));
 	TestNotNull(TEXT("TurnEnd-State registriert"), Machine->FindStateByTag(TurnEndTag));
 

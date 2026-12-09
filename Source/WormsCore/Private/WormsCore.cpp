@@ -1,4 +1,5 @@
 #include "WormsCore.h"
+#include "WormsCoreTags.h"
 #include "Modules/ModuleManager.h"
 #include "GameplayTagsManager.h"
 
@@ -9,16 +10,9 @@ class FWormsCoreModule : public IModuleInterface
 public:
 	virtual void StartupModule() override
 	{
+		// Native tags registered via UE_DEFINE_GAMEPLAY_TAG (static init, before CDO construction)
+		// Status effects (Paket B) - still manual registration
 		UGameplayTagsManager& TagManager = UGameplayTagsManager::Get();
-		TagManager.AddNativeGameplayTag(FName("Worms.Turn.Aim"));
-		TagManager.AddNativeGameplayTag(FName("Worms.Turn.Retreat"));
-		TagManager.AddNativeGameplayTag(FName("Worms.Turn.PostActionResolve"));
-		TagManager.AddNativeGameplayTag(FName("Worms.Turn.TurnStart"));
-		TagManager.AddNativeGameplayTag(FName("Worms.Turn.TurnEnd"));
-		TagManager.AddNativeGameplayTag(FName("Turn.Phase.TurnStart"));
-		TagManager.AddNativeGameplayTag(FName("Turn.Phase.TurnEnd"));
-
-		// Status effects (Paket B)
 		TagManager.AddNativeGameplayTag(FName("Worms.Status.Poison"));
 		TagManager.AddNativeGameplayTag(FName("Worms.Status.Fire"));
 

@@ -1,0 +1,9 @@
+#pragma once
+
+#include "NativeGameplayTags.h"
+
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(Worms_Turn_TurnStart)
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(Worms_Turn_Aim)
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(Worms_Turn_Retreat)
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(Worms_Turn_PostActionResolve)
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(Worms_Turn_TurnEnd)

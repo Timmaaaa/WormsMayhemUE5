@@ -24,6 +24,23 @@ if ok:
         unreal.Rotator(0.0, 0.0, 0.0),
     )
     lines.append(f"player_start: {player_start is not None}")
+
+    # DirectionalLight for scene illumination (P5.1: black screen fix)
+    directional_light = unreal.EditorLevelLibrary.spawn_actor_from_class(
+        unreal.DirectionalLight,
+        unreal.Vector(0.0, 0.0, 1000.0),
+        unreal.Rotator(-45.0, 0.0, 0.0),
+    )
+    lines.append(f"directional_light: {directional_light is not None}")
+
+    # SkyLight for ambient light (P5.1: black screen fix)
+    sky_light = unreal.EditorLevelLibrary.spawn_actor_from_class(
+        unreal.SkyLight,
+        unreal.Vector(0.0, 0.0, 0.0),
+        unreal.Rotator(0.0, 0.0, 0.0),
+    )
+    lines.append(f"sky_light: {sky_light is not None}")
+
     saved = les.save_current_level()
     lines.append(f"save: {saved}")
 

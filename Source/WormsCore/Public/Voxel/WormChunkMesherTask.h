@@ -3,9 +3,10 @@
 #include "CoreMinimal.h"
 #include "Async/AsyncWork.h"
 #include "Templates/UniquePtr.h"
-#include "DynamicMesh/DynamicMesh3.h"
 
 class UWormVoxelChunkComponent;
+
+namespace UE { namespace Geometry { class FDynamicMesh3; } }
 
 /**
  * Asynchroner Surface-Nets-Mesher-Task.

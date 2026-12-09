@@ -13,6 +13,8 @@ class AWormCharacter;
 class AWormProjectileBase;
 class UWormHUDWidget;
 class UWormPayloadRegistry;
+class ADirectionalLight;
+class ASkyLight;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWormPossessed, AWormCharacter*, NewWorm);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTurnEnded);
@@ -145,6 +147,7 @@ private:
 	void SpawnVoxelIsland();
 	void SpawnWormsAtPlayerStarts();
 	void SpawnHUDForLocalPlayer();
+	void SpawnLightingFallback();
 
 	UPROPERTY()
 	TArray<TObjectPtr<AWormCharacter>> Team0Queue;
