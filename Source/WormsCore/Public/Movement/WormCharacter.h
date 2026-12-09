@@ -13,6 +13,7 @@ class UWormRopeComponent;
 class UWormTurnStateMachine;
 class UWormWeaponToolBase;
 class UWormInputConfig;
+class UWormBallisticsComponent;
 class UInputAction;
 class UInputMappingContext;
 class USpringArmComponent;
@@ -209,6 +210,7 @@ public:
 protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+	virtual void PostInitializeComponents() override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
 
@@ -232,6 +234,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UCameraComponent> AimCamera;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Worms|Ballistics")
+	TObjectPtr<UWormBallisticsComponent> BallisticsComponent;
 
 private:
 	void ProcessFallDamage();

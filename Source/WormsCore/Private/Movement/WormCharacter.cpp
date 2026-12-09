@@ -3,6 +3,7 @@
 #include "Movement/WormRopeComponent.h"
 #include "Movement/WormInputConfig.h"
 #include "Weapons/WormWeaponToolBase.h"
+#include "Weapons/WormBallisticsComponent.h"
 #include "GameMode/WormGameMode.h"
 #include "Turn/WormTurnStateMachine.h"
 #include "Turn/WormTurnStateBase.h"
@@ -42,6 +43,8 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	AimCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	AimCamera->SetFieldOfView(90.0f);
 
+	// P5.1: Ballistics-Komponente fuer Trajectory-Preview.
+	BallisticsComponent = CreateDefaultSubobject<UWormBallisticsComponent>(TEXT("BallisticsComponent"));
 }
 
 void AWormCharacter::Tick(float DeltaTime)
@@ -181,6 +184,28 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 	if (PlayerInputComponent)
 	{
 		PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AWormCharacter::ToggleAimMode);
+	}
+}
+
+void AWormCharacter::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+
+	// P5.1: Fallback-Load von DA_WormInputConfig, falls keine Config gesetzt ist.
+	// Erlaubt Steuerung ohne Blueprint-Subclass.
+	if (!InputConfig)
+	{
+		UWormInputConfig* LoadedConfig = Cast<UWormInputConfig>(
+			StaticLoadObject(UWormInputConfig::StaticClass(), nullptr, TEXT("/Game/Input/DA_WormInputConfig.DA_WormInputConfig")));
+		if (LoadedConfig)
+		{
+			InputConfig = LoadedConfig;
+			UE_LOG(LogTemp, Log, TEXT("AWormCharacter: Loaded fallback DA_WormInputConfig from /Game/Input/"));
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("AWormCharacter: No InputConfig set and fallback /Game/Input/DA_WormInputConfig not found."));
+		}
 	}
 }
 
@@ -594,6 +619,23 @@ void AWormCharacter::ToggleAimMode()
 void AWormCharacter::SetAimMode(bool bInAimMode)
 {
 	bAimMode = bInAimMode;
+
+	// P5.1: Trajectory-Preview im Aim-Mode ein-/ausblenden.
+	if (BallisticsComponent)
+	{
+		if (bInAimMode && SelectedWeapon)
+		{
+			const FVector StartLoc = GetActorLocation() + GetActorForwardVector() * 100.0f;
+			const FVector FireDir = GetActorForwardVector() * BaseFireForce * CurrentChargePower;
+			TArray<FWormTrajectoryPoint> Points;
+			BallisticsComponent->PredictTrajectory(StartLoc, FireDir, Points);
+			BallisticsComponent->ShowTrajectory(Points);
+		}
+		else
+		{
+			BallisticsComponent->HideTrajectory();
+		}
+	}
 }
 
 void AWormCharacter::ResetAimMode()

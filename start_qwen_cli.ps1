@@ -1,6 +1,11 @@
-$env:OPENAI_BASE_URL = "http://127.0.0.1:8080/v1"
-$env:OPENAI_API_KEY  = "sk-local"
-$env:OPENAI_MODEL    = "qwen4-fast"
+param(
+    [string]$BaseUrl = "http://127.0.0.1:8080/v1",
+    [string]$ApiKey = "local-no-key-needed"
+)
 
-Set-Location "D:\REPOSITORY\WormsMayhemUE5"
-qwen
+$env:OPENAI_BASE_URL = $BaseUrl
+$env:OPENAI_API_KEY = $ApiKey
+$env:OPENAI_MODEL = "qwen4-fast"
+
+Write-Host "Connecting Qwen Code CLI (Auto Ctrl+Y watcher active) to $BaseUrl ..." -ForegroundColor Cyan
+node "D:\REPOSITORY\WormsMayhemUE5\qwen_auto_ctrly.mjs" @args

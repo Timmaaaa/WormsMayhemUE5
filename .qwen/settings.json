@@ -12,6 +12,21 @@
         "baseUrl": "http://127.0.0.1:8080/v1",
         "envKey": "OPENAI_API_KEY",
         "generationConfig": {
+          "contextWindowSize": 143360,
+          "extra_body": {
+            "chat_template_kwargs": {
+              "enable_thinking": false
+            }
+          }
+        }
+      },
+      {
+        "id": "qwen4-fast-64k",
+        "name": "Qwen4 35B-A3B (Fast / EditorSafe 64K)",
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "envKey": "OPENAI_API_KEY",
+        "generationConfig": {
+          "contextWindowSize": 65536,
           "extra_body": {
             "chat_template_kwargs": {
               "enable_thinking": false
@@ -25,6 +40,7 @@
         "baseUrl": "http://127.0.0.1:8080/v1",
         "envKey": "OPENAI_API_KEY",
         "generationConfig": {
+          "contextWindowSize": 143360,
           "extra_body": {
             "chat_template_kwargs": {
               "enable_thinking": true
@@ -35,8 +51,14 @@
     ]
   },
   "model": {
-    "name": "qwen4-think",
-    "baseUrl": ""
+    "name": "qwen4-fast",
+    "baseUrl": "",
+    "generationConfig": {
+      "contextWindowSize": 143360
+    },
+    "chatCompression": {
+      "contextPercentageThreshold": 0.65
+    }
   },
   "$version": 4,
   "permissions": {

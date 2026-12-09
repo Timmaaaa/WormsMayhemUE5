@@ -11,5 +11,10 @@ if (-not (Test-Path $UBT)) {
     exit 1
 }
 
+# Editor-Target bauen.
 & $UBT WormsMayhemEditor Win64 $Configuration -Project="$ProjectFile" -WaitMutex -FromMsBuild
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# Game-Target bauen (P5.1: Standalone-Spielbarkeit).
+& $UBT WormsMayhem Win64 $Configuration -Project="$ProjectFile" -WaitMutex -FromMsBuild
 exit $LASTEXITCODE

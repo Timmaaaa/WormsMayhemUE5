@@ -1,10 +1,21 @@
 #include "Weapons/WormBallisticsComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
+#include "UObject/ConstructorHelpers.h"
 
 UWormBallisticsComponent::UWormBallisticsComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
+
+	TrajectoryPreviewComponent = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("TrajectoryPreview"));
+	TrajectoryPreviewComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	TrajectoryPreviewComponent->SetCastShadow(false);
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (SphereMesh.Succeeded())
+	{
+		TrajectoryPreviewComponent->SetStaticMesh(SphereMesh.Object);
+	}
 }
 
 void UWormBallisticsComponent::Launch(const FVector& InitialVelocity)
@@ -141,4 +152,31 @@ void UWormBallisticsComponent::HandleHit(const FHitResult& Hit)
 	bInFlight = false;
 	CurrentPosition = Hit.ImpactPoint;
 	OnProjectileHit.Broadcast(Hit.ImpactPoint, Hit.GetActor());
+}
+
+void UWormBallisticsComponent::ShowTrajectory(const TArray<FWormTrajectoryPoint>& Points)
+{
+	if (!TrajectoryPreviewComponent || !TrajectoryPreviewComponent->GetStaticMesh())
+	{
+		return;
+	}
+
+	TrajectoryPreviewComponent->ClearInstances();
+
+	for (const FWormTrajectoryPoint& Point : Points)
+	{
+		const FTransform InstanceTransform(FRotator::ZeroRotator, Point.Location, FVector(0.3f, 0.3f, 0.3f));
+		TrajectoryPreviewComponent->AddInstance(InstanceTransform);
+	}
+
+	TrajectoryPreviewComponent->SetVisibility(true, true);
+}
+
+void UWormBallisticsComponent::HideTrajectory()
+{
+	if (TrajectoryPreviewComponent)
+	{
+		TrajectoryPreviewComponent->ClearInstances();
+		TrajectoryPreviewComponent->SetVisibility(false, true);
+	}
 }

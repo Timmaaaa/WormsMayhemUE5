@@ -32,3 +32,4 @@ __pycache__/
 Mods/*.pak
 Mods/*.utoc
 Mods/*.ucas
+node_modules/

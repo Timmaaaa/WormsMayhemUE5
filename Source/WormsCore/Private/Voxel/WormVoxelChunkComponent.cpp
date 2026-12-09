@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "Async/Async.h"
+#include "UObject/ConstructorHelpers.h"
 
 UWormVoxelChunkComponent::UWormVoxelChunkComponent()
 {
@@ -211,7 +212,22 @@ void UWormVoxelChunkComponent::InitEmptyField()
 void UWormVoxelChunkComponent::InitializeFromDensityFunction(const TFunctionRef<float(const FVector&)>& DensityFunc,
 	const TFunctionRef<int32(const FVector&)>* MaterialFunc)
 {
-	// Origin muss vor dem Sampling stehen: LocalVoxelToWorld hängt daran.
+	// P5.1: VertexColor-Material zuweisen, damit Grass/Dirt/Rock/Bedrock sichtbar sind.
+	// Lazy-load ueber StaticLoadObject (sicherer als ConstructorHelpers in Test-Kontext).
+	if (!VertexColorMaterial)
+	{
+		UObject* Found = StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, TEXT("/Game/Materials/M_VoxelTerrain.M_VoxelTerrain"));
+		if (Found)
+		{
+			VertexColorMaterial = Cast<UMaterialInterface>(Found);
+		}
+	}
+	if (VertexColorMaterial)
+	{
+		SetMaterial(0, VertexColorMaterial);
+	}
+
+	// Origin muss vor dem Sampling stehen: LocalVoxelToWorld haengt daran.
 	InitEmptyField();
 
 	for (int32 Z = 0; Z < WormsVoxel::ChunkSize; ++Z)

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/EngineTypes.h"
 #include "WormBallisticsComponent.generated.h"
 
@@ -63,6 +64,12 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Ballistics")
 	FOnProjectileHit OnProjectileHit;
 
+	/** Rendert die PredictTrajectory-Punkte als Sphere-Instanzen (Aim-Mode-Vorschau). */
+	void ShowTrajectory(const TArray<FWormTrajectoryPoint>& Points);
+
+	/** Blendet die Trajektorie-Dots aus. */
+	void HideTrajectory();
+
 	UFUNCTION(BlueprintPure, Category = "Ballistics")
 	bool IsInFlight() const { return bInFlight; }
 
@@ -71,6 +78,11 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Ballistics")
 	FVector GetCurrentPosition() const { return CurrentPosition; }
+
+protected:
+	/** Instanzierte Spheres fuer die Zielparabel-Darstellung. */
+	UPROPERTY(VisibleAnywhere, Category = "Ballistics|Preview")
+	TObjectPtr<UInstancedStaticMeshComponent> TrajectoryPreviewComponent;
 
 private:
 	void PerformSubstep(float StepTime, const FVector& Gravity, const FVector& Wind);

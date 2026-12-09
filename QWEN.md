@@ -26,3 +26,8 @@
 - Lies `CURRENT_STATE_AND_TODOs.md` automatisch zu Beginn jeder Session, bevor du mit einer Aufgabe startest.
 - Aktualisiere `CURRENT_STATE_AND_TODOs.md` (Status, erledigte `[x]`-Checkboxen, neue Erkenntnisse/Blocker und `Last Updated`) zwingend nach jedem abgeschlossenen Arbeitspaket, nach jedem erfolgreichen Build-Fix und vor jedem `git commit`.
 - Halte `CURRENT_STATE_AND_TODOs.md` strikt im kompakten Caveman-Format, um Input-Tokens zu sparen.
+## Output Compression (`caveman ultra` Default)
+- **Active by default in every session** (until user says `normal mode` or `stop caveman`).
+- **Terse caveman-ultra style:** Drop all articles (`a`, `an`, `the`), filler words, pleasantries, hedging, and narrative transitions. Fragments and `File | Problem | Fix` tables preferred.
+- **Technical fidelity:** Keep all C++ code blocks, UE5 macros, file paths, symbol names, build commands, and error diagnostics 100% intact and exact.
+- **Exception:** Switch to `caveman full` (clearer structure, still zero fluff) when explaining complex UE5 linker/template errors or physics edge cases.

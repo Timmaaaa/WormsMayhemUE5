@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/DynamicMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "WormVoxelChunkComponent.generated.h"
 
 class UWormVoxelWorld;
@@ -107,6 +108,10 @@ private:
 
 	/** Cached Chunk-Origin (Component-Relativposition + Welt-Offset). */
 	FVector CachedChunkOrigin = FVector::ZeroVector;
+
+	/** VertexColor-Material (M_VoxelTerrain) — zugewiesen in InitializeFromDensityFunction. */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInterface> VertexColorMaterial;
 
 	bool bPendingRebuild = false;
 	bool bBuildInProgress = false;
