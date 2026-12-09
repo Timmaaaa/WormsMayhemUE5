@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P5.2 fertig**: SuddenDeath-Wasseranstieg (`InitGame` + `RaiseWaterLevel`), Ammo-Limit (`ConsumeAmmo`/`ResetWeaponAmmo`/`GetAmmoCount`), Turn-Skip (`SkipActiveTurn`), Airdrop-Crates (`AWormCratePickup` mit Fallschirm, Health/Weapon-Reward, `IWormSimulationBlocker`) · 3 neue Tests grün (`Worms.Turn.SuddenDeathWaterRise`, `Worms.Weapons.AmmoAndSkipTurn`, `Worms.World.CrateDropPickup`) · `EquipWeapon` setzt jetzt `SelectedWeapon` · Build grün (Editor) · **29/29 Automation-Tests grün** · Branch `main`
+2026-12-09 · **P5.4 fertig**: Headless Cook & Package via `RunUAT.bat BuildCookRun` (Win64 Development, IO Store, Oodle) · `package_release.cmd` staged Mods + Archive · 494 Pakete cooked (117.78 MiB, 27.79% Compression) · **31/31 Automation-Tests grün** · Branch `main`
 
 ## Current State
 
@@ -62,4 +62,4 @@
 - [x] **2D-HUD & Automation-Tests**: Links/Rechts-Windbalken + `bIs2DMode`-Status im `UWormHUDWidget` + Tests `Worms.Mode2D.PlaneLockAndBackflip` und `Worms.Mode2D.VoxelSliceAndCrater`
 
 ### P5.4 – Packaging & Mod-Distribution
-- [ ] **Headless Cook & Package (`Win64`)**: `RunUAT.bat BuildCookRun` für `WormsMayhem` (`Win64 Development`) testen und sicherstellen, dass `/Game/Weapons/*`, `/Game/Input/*`, `/Game/Schemes/*`, `WormsBaseGame` und externe `Mods/*/` im gepackten Build für 3D- und 2D-Modus geladen werden
+- [x] **Headless Cook & Package (`Win64`)**: `RunUAT.bat BuildCookRun` für `WormsMayhem` (`Win64 Development`) getestet und verifiziert. `package_release.cmd` staged Mods, baut mit IO Store + Oodle (27.79%), archive nach `Build/Win64Release/`. 494 Pakete cooked (117.78 MiB). 31/31 Automation-Tests grün.
