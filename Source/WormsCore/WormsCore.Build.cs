@@ -28,7 +28,8 @@ public class WormsCore : ModuleRules
 			"EnhancedInput",
 			"HTTP",
 			"Json",
-			"JsonUtilities"
+			"JsonUtilities",
+			"Niagara"
 		});
 	}
 }

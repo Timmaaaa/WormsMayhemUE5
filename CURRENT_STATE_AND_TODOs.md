@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P1.3 fertig**: `UWormSettingsSubsystem` Stream-Modus (Privatsphaere-Masking, DMCA-safe Audio-Flag, Viewer-Namen via `Mods/StreamNames.json`, Clean-HUD, Kill-Feed) + 1 Test (`Worms.StreamMode.Toggle`) · **36/36 Tests grün** (F12-Trigger, Diagnose-Paket, HTTP-POST, Offline-Fallback) + 2 Tests (`Worms.BugReport.Package`, `Worms.BugReport.Submit`) · **35/35 Tests grün** (Grafik-Presets, Audio-Mixer, Kamera-Sens/InvertY, Voxel-Sichtweite) + Character-Wiring + 2 Tests (`Worms.Settings.SaveGame`, `Worms.Settings.Subsystem`) · **33/33 Tests grün** · P1.2 Grundgerüst (MainMenu-Widget/Map, CratePickup-UFUNCTION-Fix) · Branch `main`
+2026-12-09 · **P2.1 fertig**: `AWormDestructibleProp` (explodierende Fässer, Minen, Kettenreaktionen) — Build-Fixes: `EPropType` enum class direkt statt `TEnumAsByte`, `OnComponentHit` UE5.8-Signatur (`FVector` statt `int32`), `TakeDamage` → `ApplyPropDamage` (virt-Kollision vermieden), `OnComponentBeginOverlap` Signatur · **36/36 Tests grün** · Branch `main`
 
 ## Current State
 

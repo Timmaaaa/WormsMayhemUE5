@@ -73,6 +73,12 @@
         "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\CodeGraphMCP\\worms_graph_mcp.py",
         "D:\\REPOSITORY\\WormsMayhemUE5"
       ]
+    },
+    "duckduckgo": {
+      "command": "python",
+      "args": [
+        "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\DuckDuckGoMCP\\ddg_mcp.py"
+      ]
     }
   }
 }

@@ -64,9 +64,9 @@
 *Ziel: Einzelspieler-Gefechte, taktische Tiefe und 3 vollstÃ¤ndig spielbare, abwechslungsreiche Karten stehen bereit.*
 
 ### 2.1 Taktik-Feinschliff, ZerstÃ¶rbare Props & Audio/VFX
-- [ ] **Waffen-Regeln:** Munitions-Limits (`AmmoCount`, `-1` = unendlich), `RetreatTimeOverride` pro Waffe und `SkipTurn`-Aktion
-- [ ] **Sudden Death & Wasseranstieg:** Ab `SuddenDeathTurnThreshold` in `UWormSchemeAsset` steigt der Wasser-/Lava-Pegel (`KillZ` + sichtbare WasserflÃ¤che) pro Runde an; optionales Sudden-Death-Event (z. B. Giftgas oder 1-HP-Modus)
-- [ ] **Interaktive Level-Props (`AWormDestructibleProp`):** Explodierende Ã–lfÃ¤sser (Kettenreaktionen + Feuer-Payload), AnnÃ¤herungsminen und Nachschub-Kisten (`AWormCratePickup` fÃ¼r HP/Waffen als `IWormSimulationBlocker`)
+- [x] **Waffen-Regeln:** Munitions-Limits (`AmmoCount`, `-1` = unendlich), `RetreatTimeOverride` pro Waffe und `SkipTurn`-Aktion
+- [x] **Sudden Death & Wasseranstieg:** Ab `SuddenDeathTurnThreshold` in `UWormSchemeAsset` steigt der Wasser-/Lava-Pegel (`KillZ` + sichtbare WasserflÃ¤che) pro Runde an; optionales Sudden-Death-Event (z. B. Giftgas oder 1-HP-Modus)
+- [x] **Interaktive Level-Props (`AWormDestructibleProp`):** Explodierende Ã–lfÃ¤sser (Kettenreaktionen + Feuer-Payload), AnnÃ¤herungsminen und Nachschub-Kisten (`AWormCratePickup` fÃ¼r HP/Waffen als `IWormSimulationBlocker`)
 - [ ] **Combat-Juice:** Partikel-Explosionen (Niagara), Krater-Rauch, Camera-Shake bei Detonationen, Wurm-Animationen (Laufen, Zielen, Seil-HÃ¤ngen, Jubeln, Treffer) und UI-Schadenszahlen (`-45 HP`)
 
 ### 2.2 KI-Gegner (`AWormAIController`)
