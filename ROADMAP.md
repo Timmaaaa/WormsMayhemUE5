@@ -28,8 +28,8 @@
 - [x] **Voxel-VertexColor-Material:** Standard-Material mit `VertexColor`-Knoten auf `UWormVoxelChunkComponent` zuweisen, damit `Grass`/`Dirt`/`Rock`/`Bedrock` im Standalone-Build farbig sichtbar sind
 
 ### 1.2 HauptmenÃ¼ (`UWormMainMenuWidget` & `MainMenu.umap`)
-- [ ] **Eigene MenÃ¼-Map (`Content/Maps/MainMenu.umap`):** Animierte Kamerafahrt um eine prozedurale Voxel-Insel im Hintergrund
-- [ ] **HauptmenÃ¼-Navigation:**
+- [x] **Eigene MenÃ¼-Map (`Content/Maps/MainMenu.umap`):** Animierte Kamerafahrt um eine prozedurale Voxel-Insel im Hintergrund
+- [~] **HauptmenÃ¼-Navigation:**
   - *Schnelles Gefecht (Skirmish)* â†’ Team-Anzahl, WÃ¼rmer pro Team, Level-Auswahl, `UWormSchemeAsset`-Auswahl (inkl. Community-Mod-Schemes)
   - *OpenWorld-Kampagne* â†’ Spielstand laden / neues Abenteuer starten
   - *Armory & Progression* â†’ Squad-Perks, Hats, Grabsteine, Voicebanks & freigeschaltete Waffen verwalten

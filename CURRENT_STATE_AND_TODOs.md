@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P1.1 fertig**: EnhancedInput-Assets (15 `.uasset`), Greybox-Meshes (Character/Projektil/Seil), VertexColor-Material · **BUGFIX**: `SpawnWaterPlane()` nutzt `StaticLoadObject` statt `FObjectFinder` (crash-fix) · **31/31 Automation-Tests grün** · Branch `main`
+2026-12-09 · **P1.2 (Hauptmenü) Grundgerüst**: `UWormMainMenuWidget` (7 Nav-Events), `WBP_WormMainMenu`, `MainMenu.umap` (Kamera+Licht+Voxel-Welt), GameMode-Wiring `SpawnMainMenuWidget()` · **BUGFIX**: `AWormCratePickup::HandleCollision` UFUNCTION (ensure-fix), `SpawnWaterPlane` StaticLoadObject · 31/31 Tests grün: EnhancedInput-Assets (15 `.uasset`), Greybox-Meshes (Character/Projektil/Seil), VertexColor-Material · **BUGFIX**: `SpawnWaterPlane()` nutzt `StaticLoadObject` statt `FObjectFinder` (crash-fix) · **31/31 Automation-Tests grün** · Branch `main`
 
 ## Current State
 
@@ -41,6 +41,7 @@
 - [x] **P5.2 – Klassische Taktik**: Ammo-Limit, Sudden-Death-Wasseranstieg, Airdrop-Crates (29/29 Tests grün)
 - [x] **P5.4 – Packaging**: Headless Cook & Package via `BuildCookRun` (IO Store, Oodle, 31/31 Tests)
 - [x] **P1.1 – Roadmap Greybox/EnhancedInput**: 15 Input-Assets, Greybox-Meshes, VertexColor-Material + **BUGFIX** `SpawnWaterPlane()` crash-fix (`StaticLoadObject`)
+- [~] **P1.2 – Hauptmenü (Grundgerüst)**: `UWormMainMenuWidget` (7 `BlueprintNativeEvent`-Nav-Stubs), `WBP_WormMainMenu` (headless erzeugt), `Content/Maps/MainMenu.umap`, `AWormGameMode::SpawnMainMenuWidget()`-Wiring + **BUGFIX** `AWormCratePickup::HandleCollision` UFUNCTION (ensure-fix). Offen: BP-Button-Layout, `DefaultMainMenuWidgetClass`-Zuweisung, echte Nav-Logik
 
 ## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
 

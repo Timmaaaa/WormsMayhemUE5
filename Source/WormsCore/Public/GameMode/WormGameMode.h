@@ -12,6 +12,7 @@ class UWormTurnStateBase;
 class AWormCharacter;
 class AWormProjectileBase;
 class UWormHUDWidget;
+class UWormMainMenuWidget;
 class UWormPayloadRegistry;
 class ADirectionalLight;
 class ASkyLight;
@@ -49,6 +50,14 @@ public:
 	/** Instanz des gespawnten HUDs (nullptr in Commandlets/Headless-Tests). */
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "HUD")
 	TObjectPtr<UWormHUDWidget> HUDWidgetInstance;
+
+	/** MainMenuWidget-Klasse für Hauptmenü-Navigation (P1.2). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI")
+	TSubclassOf<UWormMainMenuWidget> DefaultMainMenuWidgetClass;
+
+	/** Instanz des gespawnten MainMenuWidgets (nullptr in Commandlets/Headless-Tests). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "UI")
+	TObjectPtr<UWormMainMenuWidget> MainMenuWidgetInstance;
 
 	UPROPERTY(BlueprintAssignable, Category = "Turn")
 	FOnWormPossessed OnWormPossessed;
@@ -192,6 +201,7 @@ private:
 	void SpawnVoxelIsland();
 	void SpawnWormsAtPlayerStarts();
 	void SpawnHUDForLocalPlayer();
+	void SpawnMainMenuWidget();
 	void SpawnLightingFallback();
 
 	UPROPERTY()

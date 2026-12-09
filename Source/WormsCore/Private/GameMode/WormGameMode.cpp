@@ -13,6 +13,7 @@
 #include "Weapons/WormWeaponDefinition.h"
 #include "Weapons/WormPayloadRegistry.h"
 #include "UI/WormHUDWidget.h"
+#include "UI/WormMainMenuWidget.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Voxel/WormIslandGenerator.h"
@@ -140,6 +141,7 @@ void AWormGameMode::StartPlay()
 	SetupTeamQueues();
 	SpawnLightingFallback();
 	SpawnHUDForLocalPlayer();
+	SpawnMainMenuWidget();
 
 	// P5.2: Sudden Death Wasser-Plane initialisieren (bei KillZ).
 	CurrentWaterZ = -500.0f; // KillZ default
@@ -174,6 +176,33 @@ void AWormGameMode::SpawnHUDForLocalPlayer()
 	HUDWidgetInstance = HUD;
 
 	UE_LOG(LogTemp, Log, TEXT("WormGameMode: HUD gespawned und gebunden"));
+}
+
+void AWormGameMode::SpawnMainMenuWidget()
+{
+	// P1.2: MainMenuWidget nur im echten Spiel (kein Commandlet) und nur bei lokalem Controller.
+	if (!DefaultMainMenuWidgetClass || IsRunningCommandlet() || !GetWorld())
+	{
+		return;
+	}
+
+	APlayerController* LocalPC = GetWorld()->GetFirstPlayerController();
+	if (!LocalPC || !LocalPC->IsLocalController())
+	{
+		return;
+	}
+
+	UWormMainMenuWidget* MainMenu = CreateWidget<UWormMainMenuWidget>(LocalPC, DefaultMainMenuWidgetClass);
+	if (!MainMenu)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("WormGameMode: MainMenuWidget konnte nicht erzeugt werden"));
+		return;
+	}
+
+	MainMenu->AddToViewport();
+	MainMenuWidgetInstance = MainMenu;
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: MainMenuWidget gespawned"));
 }
 
 void AWormGameMode::SpawnVoxelIsland()
