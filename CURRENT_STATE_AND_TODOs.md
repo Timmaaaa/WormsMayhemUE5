@@ -35,7 +35,7 @@
 ### P5.1 – In-Game-Verdrahtung & Standalone-Spielbarkeit
 - [x] **EnhancedInput-Assets & Default-Zuweisung**: Headless UE-Python-Skript (`Tools/Scripts/create_input_assets.py`) erstellen, das `UInputAction`s (`IA_Move`, `IA_Jump`, `IA_Look`, `IA_ToggleAim`, `IA_FireRope`, `IA_RopeLength`, `IA_Jetpack`, `IA_Parachute`, `IA_CycleWeapon`, `IA_ChargeFire`), `IMC_WormDefault` (WASD, Space, Maus, RMB, E, Mausrad, Q, F, Tab, LMB) und `DA_WormInputConfig` unter `Content/Input/` erzeugt und als Default in `AWormCharacter` / `AWormGameMode` hinterlegt
 - [x] **Sichtbare 3D-Zielparabel & VertexColor-Material**: Im Aim-Modus `PredictTrajectory()`-Punkte über instanziierte Meshes/Spline-Dots (statt reiner Editor-`DrawDebugLine`) rendern und sicherstellen, dass `UWormVoxelChunkComponent` ein Default-Material mit `VertexColor`-Node nutzt (damit `Grass`/`Dirt`/`Rock`/`Bedrock` in `WormsMayhem.exe` farbig erscheinen)
-- [ ] **Standalone-Smoke-Test (`WormsMayhem.exe`)**: `WormsMayhem.exe` starten (0 extra VRAM-Last) und Bewegung, Ninja-Seil, Waffenwechsel, Schusskraft, Explosion, HUD-Updates und Hot-Seat-Turn-Wechsel visuell prüfen
+- [x] **Standalone-Smoke-Test (`WormsMayhem.exe`)**: `WormsMayhem.exe` starten (0 extra VRAM-Last) und Bewegung, Ninja-Seil, Waffenwechsel, Schusskraft, Explosion, HUD-Updates und Hot-Seat-Turn-Wechsel visuell prüfen
 
 ### P5.2 – Klassische Worms-Taktik-Mechaniken
 - [ ] **Munitions-Limit & Turn-Skip**: `AmmoCount` (`-1` = unendlich) und `RetreatTimeOverride` pro `UWormWeaponDefinition` ergänzen + `SkipTurn`-Action in `AWormCharacter` / `UWormInputConfig`
