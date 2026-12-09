@@ -1,4 +1,4 @@
-# ROADMAP â€” WormsMayhemUE5 (Pre-Alpha â†’ Alpha â†’ Beta)
+# ROADMAP — WormsMayhemUE5 (Pre-Alpha → Alpha → Beta)
 
 > **Lebendes Dokument:** Diese Roadmap definiert alle verbleibenden Meilensteine bis zum fertigen **Alpha-** und **Beta-Release**.
 > Operativer Tagesstatus & aktive Sub-Tasks liegen in [`CURRENT_STATE_AND_TODOs.md`](CURRENT_STATE_AND_TODOs.md).
@@ -6,143 +6,145 @@
 
 ---
 
-## Ãœberblick: Meilenstein-Matrix (Wichtigkeit & Schwierigkeit)
+## Überblick: Meilenstein-Matrix (Wichtigkeit & Schwierigkeit)
 
 | Phase | Meilenstein | Wichtigkeit | Schwierigkeit | Kern-Ergebnis |
 | :--- | :--- | :---: | :---: | :--- |
-| **Basis** | **P0â€“P4 Core Architecture** | â€” | â€” | **Erledigt:** Voxel-SDF, Turn-Loop, Seil/Ballistik, Runtime-Payloads, ModSDK, HUD (26/26 Tests) |
-| **Phase 1** | **Playable Pre-Alpha & Core UX** | â˜…â˜…â˜…â˜…â˜… | â˜…â˜…â˜†â˜†â˜† | Greybox-Visuals, EnhancedInput-Assets, **HauptmenÃ¼**, Settings, **Bug-Report**, **Stream-Modus** |
-| **Phase 2** | **KI-Bots, Combat-Juice & 3 Levels** | â˜…â˜…â˜…â˜…â˜… | â˜…â˜…â˜…â˜†â˜† | KI-Gegner, Sudden Death/Props, VFX/SFX & **3 fertige Themen-Levels** |
-| **Phase 3** | **Meta-Progression & Unlocks (ALPHA)** | â˜…â˜…â˜…â˜…â˜† | â˜…â˜…â˜…â˜†â˜† | **Meta-Progression** (Perks, Properties, Waffen-Upgrades) & **Cosmetics** (Hats, Grabsteine, Voicebanks) |
-| **Phase 4** | **Map-Creator & OpenWorld-Modus** | â˜…â˜…â˜…â˜…â˜† | â˜…â˜…â˜…â˜…â˜† | **In-Game Map-Creator** + **OpenWorld** mit Gegner-Forts & Proximity-Missionstriggern |
-| **Phase 5** | **Multiplayer, Hardening & BETA** | â˜…â˜…â˜…â˜…â˜… | â˜…â˜…â˜…â˜…â˜… | Online-Multiplayer (Lobbys, Steam/EOS, Koop/Hybrid, Replay, Anti-Cheat), Hardening & **Beta-Release** |
+| **Basis** | **P0–P4 Core Architecture** | — | — | **Erledigt:** Voxel-SDF, Turn-Loop, Seil/Ballistik, Runtime-Payloads, ModSDK, HUD (26/26 Tests) |
+| **Phase 1** | **Playable Pre-Alpha & Core UX** | ★★★★★ | ★★☆☆☆ | Greybox-Visuals, EnhancedInput-Assets, **Hauptmenü**, Settings, **Bug-Report**, **Stream-Modus** |
+| **Phase 2** | **KI-Bots, Combat-Juice & 3 Levels** | ★★★★★ | ★★★☆☆ | KI-Gegner, Sudden Death/Props, VFX/SFX & **3 fertige Themen-Levels** |
+| **Phase 3** | **Meta-Progression & Unlocks (ALPHA)** | ★★★★☆ | ★★★☆☆ | **Meta-Progression** (Perks, Properties, Waffen-Upgrades) & **Cosmetics** (Hats, Grabsteine, Voicebanks) |
+| **Phase 4** | **Map-Creator & OpenWorld-Modus** | ★★★★☆ | ★★★★☆ | **In-Game Map-Creator** + **OpenWorld** mit Gegner-Forts & Proximity-Missionstriggern |
+| **Phase 5** | **Multiplayer, Hardening & BETA** | ★★★★★ | ★★★★★ | Online-Multiplayer (Lobbys, Steam/EOS, Koop/Hybrid, Replay, Anti-Cheat), Hardening & **Beta-Release** |
 
 ---
 
-## Phase 1: Playable Pre-Alpha & Core UX (Hohe Wichtigkeit Â· Niedrigeâ€“Mittlere Schwierigkeit)
-*Ziel: Das Spiel startet direkt in ein echtes HauptmenÃ¼, ist visuell erkennbar, mit Maus/Tastatur steuerbar und bereit fÃ¼r externe Playtester & Streamer.*
+## Phase 1: Playable Pre-Alpha & Core UX (Hohe Wichtigkeit · Niedrige–Mittlere Schwierigkeit)
+*Ziel: Das Spiel startet direkt in ein echtes Hauptmenü, ist visuell erkennbar, mit Maus/Tastatur steuerbar und bereit für externe Playtester & Streamer.*
 
 ### 1.1 Greybox-Visuals & EnhancedInput-Verdrahtung *(Sofortiger Blocker-Fix)*
 - [x] **EnhancedInput-Assets (`Content/Input/`):** `UInputAction`s (`Move`, `Jump`, `Look`, `ToggleAimMode`, `FireRope`, `RopeLengthAxis`, `ToggleJetpack`, `ToggleParachute`, `CycleWeapon`, `ChargeAndFire`, `SkipTurn`), `IMC_WormDefault` und `DA_WormInputConfig` erzeugen und im `AWormCharacter` als Fallback laden
 - [x] **Sichtbare Greybox-Meshes:** Platzhalter-Meshes (`/Engine/BasicShapes/*`) an `AWormCharacter` (Kapsel + Blickrichtungs-Nase), `AWormProjectileBase` (Kugel), `UWormRopeComponent` (Zylinder-Segmente zwischen `WrapPoints`) und `UWormBallisticsComponent` (3D-Zielparabel-Kugeln im Aim-Modus)
 - [x] **Voxel-VertexColor-Material:** Standard-Material mit `VertexColor`-Knoten auf `UWormVoxelChunkComponent` zuweisen, damit `Grass`/`Dirt`/`Rock`/`Bedrock` im Standalone-Build farbig sichtbar sind
+- [x] **Movement-Fix & Duplicate-Pawn-Prävention:** Input-Gating-Freeze (WASD), Terrain-Seam (0,0,0), `RestartPlayer`-Override gegen Duplicate-Pawn, `MaxWalkSpeed>=400`, `JumpZVelocity>=500`, `GravityScale=1.0`
+- [x] **C++-UMG-HUD:** Programmatisches Layout via `NativeOnInitialized()`, Live-Countdown via `NativeTick()`, Wind-Indikator, Widget-Updates für HP/Waffe/Ammo/Charge/Winner
 
-### 1.2 HauptmenÃ¼ (`UWormMainMenuWidget` & `MainMenu.umap`)
-- [x] **Eigene MenÃ¼-Map (`Content/Maps/MainMenu.umap`):** Animierte Kamerafahrt um eine prozedurale Voxel-Insel im Hintergrund
-- [~] **HauptmenÃ¼-Navigation:**
-  - *Schnelles Gefecht (Skirmish)* â†’ Team-Anzahl, WÃ¼rmer pro Team, Level-Auswahl, `UWormSchemeAsset`-Auswahl (inkl. Community-Mod-Schemes)
-  - *OpenWorld-Kampagne* â†’ Spielstand laden / neues Abenteuer starten
-  - *Armory & Progression* â†’ Squad-Perks, Hats, Grabsteine, Voicebanks & freigeschaltete Waffen verwalten
-  - *Map-Creator* â†’ Editor starten oder eigene `.wmap`-Karten laden
-  - *Mod-Manager* â†’ Gefundene Mods aus `Mods/*/` aktivieren/deaktivieren & Ladereihenfolge (`LoadOrder`) einsehen
+### 1.2 Hauptmenü (`UWormMainMenuWidget` & `MainMenu.umap`)
+- [x] **Eigene Menü-Map (`Content/Maps/MainMenu.umap`):** Animierte Kamerafahrt um eine prozedurale Voxel-Insel im Hintergrund
+- [~] **Hauptmenü-Navigation:**
+  - *Schnelles Gefecht (Skirmish)* → Team-Anzahl, Würmer pro Team, Level-Auswahl, `UWormSchemeAsset`-Auswahl (inkl. Community-Mod-Schemes)
+  - *OpenWorld-Kampagne* → Spielstand laden / neues Abenteuer starten
+  - *Armory & Progression* → Squad-Perks, Hats, Grabsteine, Voicebanks & freigeschaltete Waffen verwalten
+  - *Map-Creator* → Editor starten oder eigene `.wmap`-Karten laden
+  - *Mod-Manager* → Gefundene Mods aus `Mods/*/` aktivieren/deaktivieren & Ladereihenfolge (`LoadOrder`) einsehen
   - *Einstellungen & Bug-Report*
 
-### 1.3 Settings-MenÃ¼ & Persistentes SaveGame (`UWormSaveGame`)
-- [x] **Grafik- & VRAM-Presets:** `Low / Medium / High / 8GB-VRAM-Safe` (steuert Lumen/Nanite/VSM, SchattenqualitÃ¤t und Voxel-Chunk-Sichtweite)
-- [x] **Audio-Mixer:** Getrennte LautstÃ¤rkeregler (`SoundClass` / `SoundMix`) fÃ¼r Master, SFX, Musik und Wurm-Voicebanks
+### 1.3 Settings-Menü & Persistentes SaveGame (`UWormSaveGame`)
+- [x] **Grafik- & VRAM-Presets:** `Low / Medium / High / 8GB-VRAM-Safe` (steuert Lumen/Nanite/VSM, Schattenqualität und Voxel-Chunk-Sichtweite)
+- [x] **Audio-Mixer:** Getrennte Lautstärkeregler (`SoundClass` / `SoundMix`) für Master, SFX, Musik und Wurm-Voicebanks
 - [x] **Steuerung & Gameplay:** Keybinding-Remapping (`EnhancedInput` User-Settings), Kamera-Empfindlichkeit, Invert-Y
 
 ### 1.4 Bug-Report-Funktion (Direkt-Feedback an den Entwickler)
-- [x] **In-Game Bug-Report-Overlay (`F12` oder Pause-MenÃ¼):** Funktioniert jederzeit im HauptmenÃ¼, im Match und in der OpenWorld
+- [x] **In-Game Bug-Report-Overlay (`F12` oder Pause-Menü):** Funktioniert jederzeit im Hauptmenü, im Match und in der OpenWorld
 - [x] **Automatisches Diagnose-Paket (`Saved/BugReports/Report_<Timestamp>.zip`):**
   - Aktueller Viewport-Screenshot (`FScreenshotRequest`)
   - Kopie von `Saved/Logs/WormsMayhem.log`
   - System- & Spielkontext-JSON: Build-Version, Git-Commit, aktive Map/OpenWorld-Koordinaten, aktuelle Turn-Phase, Windvektor, geladene Mods (`Mods/*/mod.json`) und letzter Seed
   - Spielerbeschreibung + Kategorie (`Gameplay`, `Physik/Voxel`, `UI`, `Modding`, `Crash/Performance`)
-- [x] **Direkt-Ãœbermittlung:** Asynchroner HTTP-POST (`FHttpModule`) an konfigurierbaren Developer-Endpoint (z. B. Discord-Webhook / GitHub-Issues-Proxy / Feedback-Server) mit Offline-Fallback auf lokales ZIP + â€žOrdner Ã¶ffnenâ€œ-Button
+- [x] **Direkt-Übermittlung:** Asynchroner HTTP-POST (`FHttpModule`) an konfigurierbaren Developer-Endpoint (z. B. Discord-Webhook / GitHub-Issues-Proxy / Feedback-Server) mit Offline-Fallback auf lokales ZIP + „Ordner öffnen“-Button
 
 ### 1.5 Stream-Modus (Streamer & Content-Creator Mode)
-- [x] **Ein-Klick-Toggle (`bStreamerMode` in Settings & Quick-Toggle im HauptmenÃ¼):**
-  - [x] **PrivatsphÃ¤re-Schutz:** Maskiert lokale Dateipfade (Mod-Verzeichnisse), Lobby-Codes/IP-Adressen und Systemnamen in UI, Overlays und Bug-Reports
+- [x] **Ein-Klick-Toggle (`bStreamerMode` in Settings & Quick-Toggle im Hauptmenü):**
+  - [x] **Privatsphäre-Schutz:** Maskiert lokale Dateipfade (Mod-Verzeichnisse), Lobby-Codes/IP-Adressen und Systemnamen in UI, Overlays und Bug-Reports
   - [x] **DMCA-Safe Audio-Filter:** Schaltet automatisch auf lizenzfreie/stream-sichere Hintergrundmusik um und blockiert unmarkierte Third-Party-Audio-Tracks
-  - [x] **Viewer-Integration (`Mods/StreamNames.json` / Chat-Hook):** LÃ¤dt eine dynamische Namensliste fÃ¼r Wurm-Namen und Kill-Feed-Events, damit Streamer ihre Chat-Zuschauer direkt als WÃ¼rmer spawnen lassen kÃ¶nnen
+  - [x] **Viewer-Integration (`Mods/StreamNames.json` / Chat-Hook):** Lädt eine dynamische Namensliste für Wurm-Namen und Kill-Feed-Events, damit Streamer ihre Chat-Zuschauer direkt als Würmer spawnen lassen können
   - [x] **Clean-HUD-Option:** Verschiebt kritische HUD-Elemente aus typischen Webcam-Ecken (unten links/rechts)
 
 ---
 
-## Phase 2: KI-Bots, Combat-Juice & 3 Fertige Levels (Hohe Wichtigkeit Â· Mittlere Schwierigkeit)
-*Ziel: Einzelspieler-Gefechte, taktische Tiefe und 3 vollstÃ¤ndig spielbare, abwechslungsreiche Karten stehen bereit.*
+## Phase 2: KI-Bots, Combat-Juice & 3 Fertige Levels (Hohe Wichtigkeit · Mittlere Schwierigkeit)
+*Ziel: Einzelspieler-Gefechte, taktische Tiefe und 3 vollständig spielbare, abwechslungsreiche Karten stehen bereit.*
 
-### 2.1 Taktik-Feinschliff, ZerstÃ¶rbare Props & Audio/VFX
+### 2.1 Taktik-Feinschliff, Zerstörbare Props & Audio/VFX
 - [x] **Waffen-Regeln:** Munitions-Limits (`AmmoCount`, `-1` = unendlich), `RetreatTimeOverride` pro Waffe und `SkipTurn`-Aktion
-- [x] **Sudden Death & Wasseranstieg:** Ab `SuddenDeathTurnThreshold` in `UWormSchemeAsset` steigt der Wasser-/Lava-Pegel (`KillZ` + sichtbare WasserflÃ¤che) pro Runde an; optionales Sudden-Death-Event (z. B. Giftgas oder 1-HP-Modus)
-- [x] **Interaktive Level-Props (`AWormDestructibleProp`):** Explodierende Ã–lfÃ¤sser (Kettenreaktionen + Feuer-Payload), AnnÃ¤herungsminen und Nachschub-Kisten (`AWormCratePickup` fÃ¼r HP/Waffen als `IWormSimulationBlocker`)
-- [x] **Combat-Juice:** Partikel-Explosionen (Niagara), Krater-Rauch, Camera-Shake bei Detonationen, Wurm-Animationen (Laufen, Zielen, Seil-HÃ¤ngen, Jubeln, Treffer) und UI-Schadenszahlen (`-45 HP`)
+- [x] **Sudden Death & Wasseranstieg:** Ab `SuddenDeathTurnThreshold` in `UWormSchemeAsset` steigt der Wasser-/Lava-Pegel (`KillZ` + sichtbare Wasserfläche) pro Runde an; optionales Sudden-Death-Event (z. B. Giftgas oder 1-HP-Modus)
+- [x] **Interaktive Level-Props (`AWormDestructibleProp`):** Explodierende Ölfässer (Kettenreaktionen + Feuer-Payload), Annäherungsminen und Nachschub-Kisten (`AWormCratePickup` für HP/Waffen als `IWormSimulationBlocker`)
+- [x] **Combat-Juice:** Partikel-Explosionen (Niagara), Krater-Rauch, Camera-Shake bei Detonationen, Wurm-Animationen (Laufen, Zielen, Seil-Hängen, Jubeln, Treffer) und UI-Schadenszahlen (`-45 HP`)
 
 ### 2.2 KI-Gegner (`AWormAIController`)
-*Unverzichtbar fÃ¼r Solo-Matches, die 3 Levels und die OpenWorld-Forts.*
-- [x] **Taktische Zielauswahl:** Bewertet Gegner-WÃ¼rmer nach HP, HÃ¶he, NÃ¤he zu AbgrÃ¼nden/Wasser und Klumpenbildung
-- [x] **Ballistik-Solver:** Nutzt `UWormBallisticsComponent::PredictTrajectory()` iterativ, um Schusswinkel und Schusskraft unter BerÃ¼cksichtigung von `WindVelocity` zu berechnen
-- [ ] **Bewegung & Gefahrenvermeidung:** Positioniert WÃ¼rmer weg von eigenen Minen/Wasser und nutzt Jetpack/Ninja-Seil bei hÃ¶heren Schwierigkeitsgraden (`Rookie`, `Veteran`, `Mayhem-Master`)
+*Unverzichtbar für Solo-Matches, die 3 Levels und die OpenWorld-Forts.*
+- [x] **Taktische Zielauswahl:** Bewertet Gegner-Würmer nach HP, Höhe, Nähe zu Abgründen/Wasser und Klumpenbildung
+- [x] **Ballistik-Solver:** Nutzt `UWormBallisticsComponent::PredictTrajectory()` iterativ, um Schusswinkel und Schusskraft unter Berücksichtigung von `WindVelocity` zu berechnen
+- [ ] **Bewegung & Gefahrenvermeidung:** Positioniert Würmer weg von eigenen Minen/Wasser und nutzt Jetpack/Ninja-Seil bei höheren Schwierigkeitsgraden (`Rookie`, `Veteran`, `Mayhem-Master`)
 
 ### 2.3 Drei (3) Fertige Themen-Levels (`Plugins/WormsBaseGame/Content/Maps/`)
-- [ ] **Level 1 â€” *Sunbleached Atoll* (Einsteiger / Klassik):**
-  - Tropische Voxel-Inselkette mit Palmen-Props, zerstÃ¶rbaren HolzbrÃ¼cken, ausgewogener Gras-/Erde-/Fels-Schichtung und moderatem Wind
-- [ ] **Level 2 â€” *Ironclad Foundry* (Taktik / Vertikal):**
-  - MehrstÃ¶ckige Industrie-Festung mit StahltrÃ¤gern (`bAllowRopeAttach = false` an glatten MetallflÃ¤chen vs. griffigem Fels), engen SchÃ¤chten und vielen explosiven FÃ¤ssern
-- [ ] **Level 3 â€” *Obsidian Caldera* (Experten / Hazards):**
-  - Vulkan-Krater mit tÃ¶dlicher Lava-Ebene, zerbrechlichen Obsidian-BÃ¶gen Ã¼ber dem Abgrund, starken WindbÃ¶en und frÃ¼hem Sudden-Death-Lavaanstieg
+- [ ] **Level 1 — *Sunbleached Atoll* (Einsteiger / Klassik):**
+  - Tropische Voxel-Inselkette mit Palmen-Props, zerstörbaren Holzbrücken, ausgewogener Gras-/Erde-/Fels-Schichtung und moderatem Wind
+- [ ] **Level 2 — *Ironclad Foundry* (Taktik / Vertikal):**
+  - Mehrstöckige Industrie-Festung mit Stahlträgern (`bAllowRopeAttach = false` an glatten Metallflächen vs. griffigem Fels), engen Schächten und vielen explosiven Fässern
+- [ ] **Level 3 — *Obsidian Caldera* (Experten / Hazards):**
+  - Vulkan-Krater mit tödlicher Lava-Ebene, zerbrechlichen Obsidian-Bögen über dem Abgrund, starken Windböen und frühem Sudden-Death-Lavaanstieg
 
 ---
 
-## Phase 3: Meta-Progression & Freischaltbare Inhalte â€” ALPHA MILESTONE (Mittlereâ€“Hohe Wichtigkeit Â· Mittlere Schwierigkeit)
+## Phase 3: Meta-Progression & Freischaltbare Inhalte — ALPHA MILESTONE (Mittlere–Hohe Wichtigkeit · Mittlere Schwierigkeit)
 *Ziel: Langzeitmotivation durch XP, Squad-Builds, Perks und freischaltbare Cosmetics. Mit Abschluss von Phase 3 ist das Spiel **Feature-Complete (Alpha Release)**.*
 
 ### 3.1 Meta-Progression (`UWormProgressionSubsystem`)
-- [ ] **XP, Rang & WÃ¤hrung (*Scrap / Gold-Nuts*):** Verdient durch gewonnene Matches, eroberte OpenWorld-Forts, Stil-Kills (Ninja-Seil-Treffer, Umwelt-/Wasser-Kills, Multi-Kills) und tÃ¤gliche/globale Herausforderungen
+- [ ] **XP, Rang & Währung (*Scrap / Gold-Nuts*):** Verdient durch gewonnene Matches, eroberte OpenWorld-Forts, Stil-Kills (Ninja-Seil-Treffer, Umwelt-/Wasser-Kills, Multi-Kills) und tägliche/globale Herausforderungen
 - [ ] **Freischaltbare Waffen & Waffen-Perks:**
-  - Basis-Arsenal sofort verfÃ¼gbar; Spezialwaffen (z. B. *Homing Pigeon*, *Bananenbombe*, *Beton-Esel*, *Orbital-Laser*) Ã¼ber Level-Ups / Forts freischaltbar
-  - Optionale Waffen-Modifikatoren im Progression-Modus (z. B. +1 Cluster-Splitter, grÃ¶ÃŸerer Krater-Radius, schnellere Seilwinde)
+  - Basis-Arsenal sofort verfügbar; Spezialwaffen (z. B. *Homing Pigeon*, *Bananenbombe*, *Beton-Esel*, *Orbital-Laser*) über Level-Ups / Forts freischaltbar
+  - Optionale Waffen-Modifikatoren im Progression-Modus (z. B. +1 Cluster-Splitter, größerer Krater-Radius, schnellere Seilwinde)
 - [ ] **Wurm-Eigenschaften & Squad-Perks (`UWormPerkAsset`):**
   - Passive & aktive Eigenschaften pro Wurm/Trupp:
     - *Featherweight:* 50 % weniger Fallschaden
     - *Pyromaniac:* +25 % Feuer- & Explosionsschaden, immun gegen eigene Flammen
     - *Rope Virtuoso:* +30 % Ninja-Seil-Reichweite & schnellere Seilwinde
     - *Heavyweight:* +25 Max-HP & 35 % weniger Knockback-Impuls
-    - *Wind Whisperer:* VerlÃ¤ngerte, prÃ¤zisere 3D-Zielparabel
-  - **Fairness-Schalter:** Im Skirmish/Multiplayer kann der Host *â€žMeta-Perks deaktivieren (Klassik-Turnier-Regeln)â€œ* erzwingen
+    - *Wind Whisperer:* Verlängerte, präzisere 3D-Zielparabel
+  - **Fairness-Schalter:** Im Skirmish/Multiplayer kann der Host *„Meta-Perks deaktivieren (Klassik-Turnier-Regeln)“* erzwingen
 
 ### 3.2 Freischaltbare Cosmetics & Individualisierung (`UWormCosmeticAsset`)
-- [ ] **Hats / Kopfbedeckungen:** 3D-Meshes am Kopf-Socket von `AWormCharacter` (z. B. Wikingerhelm, Zylinder, Piratenhut, Krone, Astronautenhelm, SchweiÃŸermaske)
+- [ ] **Hats / Kopfbedeckungen:** 3D-Meshes am Kopf-Socket von `AWormCharacter` (z. B. Wikingerhelm, Zylinder, Piratenhut, Krone, Astronautenhelm, Schweißermaske)
 - [ ] **Grabsteine (Gravestones):** Individuelles 3D-Grabstein-Mesh spawnt beim Tod eines Wurms physisch auf dem Voxel-Terrain (z. B. Klassisch-Stein, Gold-Pokal, Retro-PC, Piraten-Schatzkiste)
-- [ ] **Voicebanks:** Freischaltbare Sprachpakete (Soldat, Pirat, Roboter, OpernsÃ¤nger, Retro-8Bit) nahtlos Ã¼ber `UWormModManagerSubsystem` eingebunden
+- [ ] **Voicebanks:** Freischaltbare Sprachpakete (Soldat, Pirat, Roboter, Opernsänger, Retro-8Bit) nahtlos über `UWormModManagerSubsystem` eingebunden
 - [ ] **Waffen-Skins, Team-Banner & Sieg-Animationen**
-- [ ] **Armory / Barracken-Screen:** Live-3D-Vorschau des Wurms im HauptmenÃ¼ beim Wechseln von Hat, Grabstein, Voicebank und Perks
+- [ ] **Armory / Barracken-Screen:** Live-3D-Vorschau des Wurms im Hauptmenü beim Wechseln von Hat, Grabstein, Voicebank und Perks
 
-> **MILESTONE GATE â€” ALPHA RELEASE (`v0.5.0-alpha`):**
-> HauptmenÃ¼, 3 fertige Levels, KI-Bots, Meta-Progression, Cosmetics, ModSDK, Stream-Modus und Bug-Report-Tool sind vollstÃ¤ndig integriert und spielbar.
+> **MILESTONE GATE — ALPHA RELEASE (`v0.5.0-alpha`):**
+> Hauptmenü, 3 fertige Levels, KI-Bots, Meta-Progression, Cosmetics, ModSDK, Stream-Modus und Bug-Report-Tool sind vollständig integriert und spielbar.
 
 ---
 
-## Phase 4: In-Game Map-Creator & OpenWorld-Spielmodus (Hohe KomplexitÃ¤t Â· GroÃŸe Spieltiefe)
-*Ziel: Spieler bauen eigene Voxel-Welten und erkunden eine zusammenhÃ¤ngende OpenWorld mit gegnerischen Forts und Missionen.*
+## Phase 4: In-Game Map-Creator & OpenWorld-Spielmodus (Hohe Komplexität · Große Spieltiefe)
+*Ziel: Spieler bauen eigene Voxel-Welten und erkunden eine zusammenhängende OpenWorld mit gegnerischen Forts und Missionen.*
 
 ### 4.1 In-Game Map-Creator (`AWormMapEditorMode`)
 - [ ] **3D-Voxel-Sculpting-Werkzeuge:**
-  - Kugel-, WÃ¼rfel- und Zylinder-Pinsel (HinzufÃ¼gen / Abtragen / GlÃ¤tten)
-  - Material-Pinsel (Gras, Erde, Fels, unzerstÃ¶rbarer Bedrock) + Spiegelungs-/Symmetrie-Achse fÃ¼r faire Multiplayer-Karten
+  - Kugel-, Würfel- und Zylinder-Pinsel (Hinzufügen / Abtragen / Glätten)
+  - Material-Pinsel (Gras, Erde, Fels, unzerstörbarer Bedrock) + Spiegelungs-/Symmetrie-Achse für faire Multiplayer-Karten
   - Prozeduraler Insel-Generator mit Seed-Slider als Schnellstart-Basis
-- [ ] **Objekt- & Regel-Platzierung:** Team-Spawnpunkte, Nachschub-Kisten-Zonen, explosive FÃ¤sser, Wasser-/Lava-HÃ¶he und Himmelbox/Beleuchtung
+- [ ] **Objekt- & Regel-Platzierung:** Team-Spawnpunkte, Nachschub-Kisten-Zonen, explosive Fässer, Wasser-/Lava-Höhe und Himmelbox/Beleuchtung
 - [ ] **Speichern, Teilen & ModSDK-Export:**
   - Speichert kompakte `.wmap`-Dateien (Voxel-SDF + Metadaten) unter `Saved/CustomMaps/`
   - Ein-Klick-Export als fertiges `Mods/<MapName>/`-Paket inkl. `mod.json` zum direkten Teilen mit anderen Spielern
 
 ### 4.2 OpenWorld-Spielmodus (Overworld + Gegnerische Forts als Kampf-Missionen)
-- [ ] **GroÃŸe OpenWorld-Oberwelt (`OpenWorld_Archipelago.umap`):**
-  - WeitlÃ¤ufige, gestreamte Voxel-/Insel-Oberwelt (World Partition / Chunk-Streaming) mit verschiedenen Klimazonen (KÃ¼ste, Industrie-Ã–dland, Vulkan-Gebirge)
-  - Freie Erkundung mit dem eigenen Wurm-Trupp (Laufen, Ninja-Seil, Jetpack, BrÃ¼cken & Geheimverstecke) ohne Runden-Timer
+- [ ] **Große OpenWorld-Oberwelt (`OpenWorld_Archipelago.umap`):**
+  - Weitläufige, gestreamte Voxel-/Insel-Oberwelt (World Partition / Chunk-Streaming) mit verschiedenen Klimazonen (Küste, Industrie-Ödland, Vulkan-Gebirge)
+  - Freie Erkundung mit dem eigenen Wurm-Trupp (Laufen, Ninja-Seil, Jetpack, Brücken & Geheimverstecke) ohne Runden-Timer
 - [ ] **Gegnerische Forts & Fraktionen:**
-  - Ãœber die Welt verteilte, einzigartige Festungen verschiedener Gegner-Fraktionen (z. B. *Rost-Brigade*, *Tiefsee-Korsaren*, *Obsidian-Garde*) mit eigenen Boss-WÃ¼rmern, Verteidigungsanlagen (GeschÃ¼tztÃ¼rme/Minenfelder) und Fraktions-Perks
+  - Über die Welt verteilte, einzigartige Festungen verschiedener Gegner-Fraktionen (z. B. *Rost-Brigade*, *Tiefsee-Korsaren*, *Obsidian-Garde*) mit eigenen Boss-Würmern, Verteidigungsanlagen (Geschütztürme/Minenfelder) und Fraktions-Perks
 - [ ] **Proximity-Triggered Battle-Missions:**
-  - NÃ¤hert sich der Spieler-Trupp einem gegnerischen Fort (`AWormFortTriggerZone`), erscheint ein Missions-Overlay (Fraktion, Gefahrenstufe, Belohnungen: XP, neue Hats/Waffen/Perks)
-  - Bei BestÃ¤tigung (oder direktem Angriff) wechselt das Spiel nahtlos in das zugehÃ¶rige taktische Kampf-Level / die Fort-Belagerung (`AWormGameMode`) und Ã¼bernimmt Squad-Status, ausgerÃ¼stete Perks und Inventar
+  - Nähert sich der Spieler-Trupp einem gegnerischen Fort (`AWormFortTriggerZone`), erscheint ein Missions-Overlay (Fraktion, Gefahrenstufe, Belohnungen: XP, neue Hats/Waffen/Perks)
+  - Bei Bestätigung (oder direktem Angriff) wechselt das Spiel nahtlos in das zugehörige taktische Kampf-Level / die Fort-Belagerung (`AWormGameMode`) und übernimmt Squad-Status, ausgerüstete Perks und Inventar
 - [ ] **Overworld-Progression & Weltzustand:**
-  - Eroberte Forts wechseln die Flagge, schalten Schnellreise-Punkte frei, schalten neue Gebiete/BrÃ¼cken auf der Overworld frei und schalten einzigartige Boss-Blueprints fÃ¼r die Armory frei
+  - Eroberte Forts wechseln die Flagge, schalten Schnellreise-Punkte frei, schalten neue Gebiete/Brücken auf der Overworld frei und schalten einzigartige Boss-Blueprints für die Armory frei
 
 ---
 
-## Phase 5: Online-Multiplayer, Hardening & BETA-RELEASE (HÃ¶chste Schwierigkeit Â· Beta-Pflicht)
-*Ziel: Stabiler Online-Multiplayer, polierte Performance auf 8-GB-GPUs und ausbalanciertes Gameplay fÃ¼r den Ã¶ffentlichen Beta-Release.*
+## Phase 5: Online-Multiplayer, Hardening & BETA-RELEASE (Höchste Schwierigkeit · Beta-Pflicht)
+*Ziel: Stabiler Online-Multiplayer, polierte Performance auf 8-GB-GPUs und ausbalanciertes Gameplay für den öffentlichen Beta-Release.*
 
 ### 5.1 Vollständiger Online-Multiplayer („Alles drum und dran“ — Steam / EOS / LAN)
 
@@ -176,16 +178,16 @@
 - [ ] **Server-seitige Validierung (Anti-Cheat):** Autoritative Prüfung von Zug-Berechtigung (`ActiveWorm->GetOwner()`), Munitionsverbrauch (`AmmoCount`), Feuerkraft-Grenzen (`0.1 .. 1.0`), `Retreat`-Waffensperre und Cooldowns auf dem Server
 
 ### 5.2 Beta-QA, Performance- & Balancing-Pass
-- [ ] **Performance & Memory-Hardening:** Stress-Tests mit groÃŸen Cluster-Explosionen auf der OpenWorld und in den 3 Levels (stabile 60+ FPS auf RTX 5070 Laptop 8 GB / GTX 1060 Baseline)
+- [ ] **Performance & Memory-Hardening:** Stress-Tests mit großen Cluster-Explosionen auf der OpenWorld und in den 3 Levels (stabile 60+ FPS auf RTX 5070 Laptop 8 GB / GTX 1060 Baseline)
 - [ ] **Waffen-, Perk- & AI-Balancing:** Feintuning aller Schaden-/Knockback-Werte, Perk-Kosten und KI-Schwierigkeitsgrade anhand von Test-Matches
-- [ ] **SaveGame-Versionierung & Packaging:** AbwÃ¤rtskompatible `UWormSaveGame`-Migration und automatisierter `Win64 Shipping` Cook/Package-Build (`RunUAT BuildCookRun`)
+- [ ] **SaveGame-Versionierung & Packaging:** Abwärtskompatible `UWormSaveGame`-Migration und automatisierter `Win64 Shipping` Cook/Package-Build (`RunUAT BuildCookRun`)
 
-> **MILESTONE GATE â€” BETA RELEASE (`v0.9.0-beta`):**
-> VollstÃ¤ndiger Singleplayer (3 Levels + OpenWorld-Forts), Map-Creator, Meta-Progression, Cosmetics, Online-Multiplayer und Community-ModSDK bereit fÃ¼r den Ã¶ffentlichen Beta-Test.
+> **MILESTONE GATE — BETA RELEASE (`v0.9.0-beta`):**
+> Vollständiger Singleplayer (3 Levels + OpenWorld-Forts), Map-Creator, Meta-Progression, Cosmetics, Online-Multiplayer und Community-ModSDK bereit für den öffentlichen Beta-Test.
 
 ---
 
 ## Anleitung: Diese Roadmap erweitern
 Wenn neue Features oder Ideen hinzukommen:
-1. Ordne das Feature anhand von **Wichtigkeit** (kritischer Pfad vs. Nice-to-have) und **technischer Schwierigkeit** (Single-Actor vs. Netzwerk/Streaming) in Phase 1â€“5 ein.
-2. Zerlege den Punkt in kleine, headless testbare Teilaufgaben (`- [ ] ...`) und verlinke den nÃ¤chsten konkreten Arbeitsschritt in [`CURRENT_STATE_AND_TODOs.md`](CURRENT_STATE_AND_TODOs.md).
+1. Ordne das Feature anhand von **Wichtigkeit** (kritischer Pfad vs. Nice-to-have) und **technischer Schwierigkeit** (Single-Actor vs. Netzwerk/Streaming) in Phase 1–5 ein.
+2. Zerlege den Punkt in kleine, headless testbare Teilaufgaben (`- [ ] ...`) und verlinke den nächsten konkreten Arbeitsschritt in [`CURRENT_STATE_AND_TODOs.md`](CURRENT_STATE_AND_TODOs.md).

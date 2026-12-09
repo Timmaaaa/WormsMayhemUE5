@@ -9,6 +9,9 @@
 class AWormCharacter;
 class UWormTurnStateMachine;
 class UWormTurnStateBase;
+class UCanvasPanel;
+class UTextBlock;
+class UProgressBar;
 
 /**
  * Paket E: Delegate-gebundenes Minimal-HUD.
@@ -147,4 +150,29 @@ private:
 
 	/** Cached: war der bound Worm schon tot? (Death-Binding einmalig auswerten). */
 	bool bBoundWormDead = false;
+
+	// --- P5.6: C++-UMG HUD Layout ---
+	virtual void NativeOnInitialized() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UCanvasPanel> CanvasRoot;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> TopLeftText;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> TopCenterText;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> TopRightText;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> BottomLeftText;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UProgressBar> BottomCenterBar;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> CenterBannerText;
 };

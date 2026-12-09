@@ -36,6 +36,8 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	{
 		MoveComp->MaxWalkSpeed = FMath::Max(MoveComp->MaxWalkSpeed, 400.0f);
 		MoveComp->DefaultLandMovementMode = MOVE_Walking;
+		MoveComp->GravityScale = 1.0f;
+		MoveComp->JumpZVelocity = 500.0f;
 	}
 
 	bUseControllerRotationYaw = true;
@@ -294,16 +296,6 @@ void AWormCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 
-	// P5.5 Fix: Terrain-Sweep wenn Actor bei (0,0,0) oder in Geometrie steckenbleibt.
-	if (GetActorLocation().Size2D() < 10.0f) // Nahe Weltursprung (0,0).
-	{
-		const FVector CurrentLocation = GetActorLocation();
-		const FVector SweepLocation(CurrentLocation.X, CurrentLocation.Y, CurrentLocation.Z + 300.0f);
-		SetActorLocation(SweepLocation, false);
-		UE_LOG(LogTemp, Log, TEXT("AWormCharacter: Terrain-Sweep bei Spawn — verschoben nach (%.0f, %.0f, %.0f)"),
-			SweepLocation.X, SweepLocation.Y, SweepLocation.Z);
-	}
-
 	// Hot-Seat: Mapping-Kontexte des neuen Controllers setzen.
 	CachedGameMode = GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr;
 	if (CachedGameMode.IsValid())
@@ -441,6 +433,12 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 {
 	if (!IsActionAllowed(false) || !Controller)
 	{
+		static bool bWarned = false;
+		if (!bWarned)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("AWormCharacter: HandleMove blocked — Input-Gating nicht aktiv (Phase nicht Aim/Retreat)"));
+			bWarned = true;
+		}
 		return;
 	}
 

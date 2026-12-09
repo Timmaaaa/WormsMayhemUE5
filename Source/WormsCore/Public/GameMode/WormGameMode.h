@@ -33,6 +33,7 @@ public:
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void StartPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void RestartPlayer(AController* NewPlayer) override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Scheme")
 	TObjectPtr<UWormSchemeAsset> ActiveScheme;
@@ -141,6 +142,10 @@ public:
 	/** Aktueller Wasserpegel (Z-Koordinate) fuer Sudden Death; StartPlay initialisiert ihn auf KillZ. */
 	UFUNCTION(BlueprintPure, Category = "Turn")
 	float GetCurrentWaterZ() const { return CurrentWaterZ; }
+
+	/** Verbleibende Zugzeit in Sekunden (HUD-Countdown). */
+	UFUNCTION(BlueprintPure, Category = "Turn")
+	float GetTurnTimeRemaining() const { return TurnTimeRemaining; }
 
 	/** True, sobald CompletedTurnCount >= Scheme->SuddenDeathTurnThreshold. */
 	UFUNCTION(BlueprintPure, Category = "Turn")

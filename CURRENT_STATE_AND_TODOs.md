@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P5.5 Movement-Fix**: Input-Gating-Freeze (WASD bei Spawn blockiert), Terrain-Seam (0,0,0) — `PossessedBy()` sofort `RefreshTurnInputGating()`, Spawn-Z `SurfaceZ+120` (CapsuleHalfHeight 96+25), `MaxWalkSpeed>=400` · **36/36 Tests grün** · Branch `main`
+2026-12-09 · **P5.5/P5.6**: Duplicate-Pawn-Fix (`RestartPlayer`-Override), C++-UMG-HUD (`NativeOnInitialized`/`NativeTick`), Wind-Indikator, horizontale-Verschiebungs-Test · **Build erfolgreich** · Branch `main`
 
 ## Current State
 
@@ -15,10 +15,10 @@
 ### Module & Assets
 - **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, Material-Registry), `UWormVoxelChunkComponent` (16³ SDF, Material-IDs), `FWormChunkMesherTask` (async, Vertex-Colors), `WormsIsland::EvalIslandDensity` + `EvalIslandMaterialId`
 - **WormsCore/Turn**: `UWormTurnStateMachine`, States: `TurnStart`, `Aim` (`PlayerControl`), `Retreat`, `PostActionResolve`, `TurnEnd` — PhaseTag via Native Gameplay Tags (`WormsCoreTags.h`), Init in Konstruktoren + `OnEnterState()`
-- **WormsCore/Movement**: `AWormCharacter` (Health, `PeakFallSpeed`, Knockback, Status, `IWormSimulationBlocker`), `UWormMovementComponent` (`CMOVE_NinjaRope`, `CMOVE_Jetpack`, `CMOVE_Parachute`), `UWormRopeComponent` (`WrapPoints`, `bAllowRopeAttach`), `UWormInputConfig` (C++-Klasse)
+- **WormsCore/Movement**: `AWormCharacter` (Health, `PeakFallSpeed`, Knockback, Status, `IWormSimulationBlocker`, **P5.5**: `MaxWalkSpeed>=400`, `JumpZVelocity>=500`, `GravityScale=1.0`, `DefaultLandMovementMode=MOVE_Walking`), `UWormMovementComponent` (`CMOVE_NinjaRope`, `CMOVE_Jetpack`, `CMOVE_Parachute`), `UWormRopeComponent` (`WrapPoints`, `bAllowRopeAttach`), `UWormInputConfig` (C++-Klasse)
 - **WormsCore/Weapons**: `UWormBallisticsComponent` (`1/120s` Substeps, `PredictTrajectory`), `AWormProjectileBase`, `UWormPayloadRegistry` (Crater/Knockback/Cluster/Status), `UWormWeaponDefinition` (`DefaultPayloadName` + `EnsureDefaultPayload()`, `AWormGameMode::PopulateWeaponPayloads()` in `InitGame`)
-- **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, Wind, `ActiveScheme`, `TurnStates`, `SetViewTargetWithBlend`, Projektil-Kamera, `DefaultHUDWidgetClass`, `SpawnLightingFallback` für DirectionalLight + SkyLight + SkyAtmosphere-Component bei fehlendem Lighting im Map)
-- **WormsCore/UI**: `UWormHUDWidget` (Delegate-basiert, null Tick-Polling)
+- **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, Wind, `ActiveScheme`, `TurnStates`, `SetViewTargetWithBlend`, Projektil-Kamera, `DefaultHUDWidgetClass`, `SpawnLightingFallback` für DirectionalLight + SkyLight + SkyAtmosphere-Component bei fehlendem Lighting im Map, `RestartPlayer`-Override gegen Duplicate-Pawn)
+- **WormsCore/UI**: `UWormHUDWidget` (Delegate-basiert, null Tick-Polling, **P5.6**: C++-UMG-Layout via `NativeOnInitialized`, Live-Countdown via `NativeTick`, Wind-Indikator)
 - **WormsModSDK**: `UWormModManagerSubsystem` (`Mods/*/mod.json`, Payload-Overrides, `schemes[]` mit Safe-Clamping, Runtime-WAV-Voicebank-Loader, `.pak`-Mount + Clean-Unmount via `RemovePlatformFile` in `Deinitialize()`; Mount läuft vor `LoadMods()` + erzwungenem AssetRegistry-Scan)
 - **Content & Plugins**: `Content/Maps/TestIsland.umap`, `Content/Weapons/` (8 Waffen-DAs mit `DefaultPayloadName`), `Plugins/WormsBaseGame/Content/` (`VoxelMaterials/DA_Mat_*`, `UI/WBP_WormHUD`), `Mods/ExampleCommunityMod/` (`mod.json`, `ExampleMod.pak`)
 - **Tools/**: `CodeGraphMCP/worms_graph_mcp.py`, `Scripts/` (`create_test_map.py`, `create_voxel_materials.py`, `create_hud_widget.py`, `set_weapon_default_payloads.py`, `create_input_assets.py`)
@@ -52,6 +52,20 @@
 - [x] **Standalone-Smoke-Test (`WormsMayhem.exe`)**: `WormsMayhem.exe` starten (0 extra VRAM-Last) und Bewegung, Ninja-Seil, Waffenwechsel, Schusskraft, Explosion, HUD-Updates und Hot-Seat-Turn-Wechsel visuell prüfen
 - [x] **Runtime-Spawning & Kamera-Fixes**: `DefaultPawnClass = AWormCharacter::StaticClass()` (TNotNull-Crash-Fix), `SpawnVoxelIsland()` mit `TActorIterator`-Guard, `SpawnLightingFallback()` (DirectionalLight + SkyLight + SkyAtmosphere-Component), `TestIsland.umap` via `Tools/Scripts/create_test_map.py` regeneriert (load-or-create + SkyAtmosphere-Actor)
 - [x] **GameMode-Fallback im `-game`-Editor-Build**: `GlobalDefaultGameMode` in `Config/DefaultEngine.ini` auf `/Script/WormsCore.WormGameMode` (ohne `A`-Präfix) korrigiert + `WormsCore` `LoadingPhase` in `WormsMayhem.uproject` auf `PreDefault` gesetzt. Smoke-Test (`-game -windowed`) läuft stabil, 26/26 Automation-Tests grün.
+
+### P5.5 – Movement-Fix & Duplicate-Pawn-Prävention
+- [x] **Input-Gating-Freeze & Terrain-Seam**: `PossessedBy()` sofort `RefreshTurnInputGating()` (WASD nicht mehr blockiert), Terrain-Sweep aus `PossessedBy()` entfernt (Z=304.35 Hover-Fix), Spawn-Z auf `SurfaceZ+111` korrigiert (CapsuleHalfHeight 96+15)
+- [x] **Movement-Properties**: `MaxWalkSpeed>=400`, `JumpZVelocity>=500`, `GravityScale=1.0`, `DefaultLandMovementMode=MOVE_Walking` in `AWormCharacter`-Konstruktor
+- [x] **Duplicate-Pawn-Fix**: `RestartPlayer(AController*)`-Override in `AWormGameMode` possess direkt `ActiveWorm` statt UE-Auto-Spawn bei PlayerStart
+- [x] **HandleMove Warning-Log**: Einmalige Warnung bei blockiertem Input (`IsActionAllowed(false)`) für Debugging
+
+### P5.6 – C++-UMG-HUD & Live-Countdown
+- [x] **Programmatisches UMG-Layout**: `NativeOnInitialized()` in `UWormHUDWidget` baut 6 Widgets (TopLeft: Worm/Team/HP, TopCenter: Phase/Countdown, TopRight: Wind, BottomLeft: Weapon/Ammo, BottomCenter: Charge-Bar, Center: Winner-Banner) ohne Blueprint-Abhängigkeit
+- [x] **HUD-Fallback**: `SpawnHUDForLocalPlayer()` nutzt `UWormHUDWidget::StaticClass()` wenn `DefaultHUDWidgetClass` null, `AddToViewport(10)` für Z-Order
+- [x] **HUD-Binding-Order**: `SpawnHUDForLocalPlayer()` NACH `StartNextTurn()` in `StartPlay()` (initiale Werte gefüllt)
+- [x] **Live-Countdown**: `NativeTick()` aktualisiert TopCenterText mit Phase + `GetTurnTimeRemaining()` pro Frame
+- [x] **Wind-Indikator**: `HandleWormPossessed()` aktualisiert TopRightText mit normalisiertem Windvektor (Pfeile + Prozent)
+- [x] **Widget-Updates**: `RefreshActiveWormState()`/`RefreshMatchState()` pushen Werte an C++-Widgets (HP, Waffe, Ammo, Charge, Winner)
 
 ### P5.2 – Klassische Worms-Taktik-Mechaniken
 - [x] **Munitions-Limit & Turn-Skip**: `AmmoCount` (`-1` = unendlich) und `RetreatTimeOverride` pro `UWormWeaponDefinition` ergänzt + `ConsumeAmmo`/`ResetWeaponAmmo`/`GetAmmoCount` in `AWormGameMode` + `SkipActiveTurn()` + `IA_SkipTurn`-Input + Test `Worms.Weapons.AmmoAndSkipTurn`

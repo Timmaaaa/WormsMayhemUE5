@@ -5,6 +5,10 @@
 #include "Weapons/WormWeaponToolBase.h"
 #include "Settings/WormSettingsSubsystem.h"
 #include "Engine/GameInstance.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/TextBlock.h"
+#include "Components/ProgressBar.h"
 
 void UWormHUDWidget::BindToGameMode(AWormGameMode* InGameMode)
 {
@@ -99,6 +103,16 @@ void UWormHUDWidget::HandleWormPossessed(AWormCharacter* NewWorm)
 
 	RefreshActiveWormState();
 	HandleActiveWormChanged(NewWorm);
+
+	// P5.6: Wind im Top-Right anzeigen.
+	if (TopRightText && BoundGameMode.IsValid())
+	{
+		const FVector Wind = BoundGameMode->WindVelocity;
+		const float WindStrength = Wind.Size() / 100.0f; // Normalisiert auf 0–1+.
+		const int32 ArrowCount = FMath::Clamp(FMath::RoundToInt(WindStrength * 5.0f), 0, 5);
+		const FString Arrows = FString::ChrN(ArrowCount, TEXT('>'));
+		TopRightText->SetText(FText::FromString(FString::Printf(TEXT("Wind: %s %.0f%%"), *Arrows, WindStrength * 100.0f)));
+	}
 }
 
 void UWormHUDWidget::HandleTurnPhaseChangedNative(FGameplayTag OldPhase, FGameplayTag NewPhase)
@@ -176,6 +190,26 @@ void UWormHUDWidget::RefreshActiveWormState()
 	{
 		EquippedWeaponName = FText::GetEmpty();
 	}
+
+	// P5.6: C++-UMG-Widgets aktualisieren.
+	if (TopLeftText)
+	{
+		TopLeftText->SetText(FText::FromString(FString::Printf(TEXT("Team %d - %s | HP: %.0f/%.0f"),
+			ActiveWormTeamIndex, *ActiveWormName.ToString(), ActiveWormHealth, ActiveWormMaxHealth)));
+	}
+
+	if (BottomLeftText)
+	{
+		const FString AmmoStr = BoundGameMode.IsValid() && BoundGameMode->GetAmmoCount(Worm) >= 0
+			? FString::Printf(TEXT("[%d]"), BoundGameMode->GetAmmoCount(Worm))
+			: TEXT("[INF]");
+		BottomLeftText->SetText(FText::FromString(FString::Printf(TEXT("%s %s"), *EquippedWeaponName.ToString(), *AmmoStr)));
+	}
+
+	if (BottomCenterBar)
+	{
+		BottomCenterBar->SetPercent(CurrentChargePower);
+	}
 }
 
 void UWormHUDWidget::RefreshMatchState()
@@ -200,6 +234,16 @@ void UWormHUDWidget::RefreshMatchState()
 			: (Team1Alive > 0 && Team0Alive == 0) ? 1
 			: -1;
 
+		// P5.6: Center-Banner sichtbar machen.
+		if (CenterBannerText)
+		{
+			const FString WinnerStr = WinningTeamIndex >= 0
+				? FString::Printf(TEXT("Team %d gewinnt!"), WinningTeamIndex)
+				: TEXT("Unentschieden!");
+			CenterBannerText->SetText(FText::FromString(WinnerStr));
+			CenterBannerText->SetVisibility(ESlateVisibility::Visible);
+		}
+
 		HandleMatchEnded(WinningTeamIndex);
 	}
 }
@@ -222,4 +266,93 @@ void UWormHUDWidget::HandleChargePowerChanged_Implementation(float NewPower)
 void UWormHUDWidget::HandleMatchEnded_Implementation(int32 WinnerTeamIndex)
 {
 	// Default: nichts (BP-Klassen überschreiben für Widget-Updates).
+}
+
+void UWormHUDWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+
+	if (WidgetTree && WidgetTree->RootWidget == nullptr)
+	{
+		// P5.6: Programmatisches UMG-Layout bauen (C++-Fallback ohne Blueprint).
+		CanvasRoot = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass());
+		WidgetTree->RootWidget = CanvasRoot;
+
+		// Top-Left: Active Worm Name, Team & HP
+		TopLeftText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TopLeftText->SetText(FText::FromString(TEXT("Worm | HP: 100/100")));
+		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(TopLeftText))
+		{
+			Slot->SetAnchors(FAnchors(0.0f, 0.0f, 0.0f, 0.0f));
+			Slot->SetPosition(FVector2D(20.0f, 20.0f));
+			Slot->SetAutoSize(true);
+		}
+
+		// Top-Center: Turn Phase & Countdown
+		TopCenterText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TopCenterText->SetText(FText::FromString(TEXT("Aim | 45.0s")));
+		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(TopCenterText))
+		{
+			Slot->SetAnchors(FAnchors(0.5f, 0.0f, 0.5f, 0.0f));
+			Slot->SetPosition(FVector2D(0.0f, 20.0f));
+			Slot->SetAutoSize(true);
+		}
+
+		// Top-Right: Wind Direction & Strength
+		TopRightText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TopRightText->SetText(FText::FromString(TEXT("Wind: >>> 45%")));
+		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(TopRightText))
+		{
+			Slot->SetAnchors(FAnchors(1.0f, 0.0f, 1.0f, 0.0f));
+			Slot->SetPosition(FVector2D(-20.0f, 20.0f));
+			Slot->SetAutoSize(true);
+		}
+
+		// Bottom-Left: Equipped Weapon & Ammo
+		BottomLeftText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		BottomLeftText->SetText(FText::FromString(TEXT("Bazooka [INF]")));
+		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(BottomLeftText))
+		{
+			Slot->SetAnchors(FAnchors(0.0f, 1.0f, 0.0f, 1.0f));
+			Slot->SetPosition(FVector2D(20.0f, -40.0f));
+			Slot->SetAutoSize(true);
+		}
+
+		// Bottom-Center: Shot Charge Power (ProgressBar 0.0–1.0)
+		BottomCenterBar = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass());
+		BottomCenterBar->SetPercent(0.0f);
+		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(BottomCenterBar))
+		{
+			Slot->SetAnchors(FAnchors(0.5f, 1.0f, 0.5f, 1.0f));
+			Slot->SetPosition(FVector2D(0.0f, -60.0f));
+			Slot->SetSize(FVector2D(200.0f, 20.0f));
+		}
+
+		// Center: Match Winner Banner (collapsed until OnMatchEnded)
+		CenterBannerText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		CenterBannerText->SetText(FText::FromString(TEXT("Match Over!")));
+		CenterBannerText->SetVisibility(ESlateVisibility::Collapsed);
+		if (UCanvasPanelSlot* Slot = CanvasRoot->AddChildToCanvas(CenterBannerText))
+		{
+			Slot->SetAnchors(FAnchors(0.5f, 0.5f, 0.5f, 0.5f));
+			Slot->SetPosition(FVector2D(0.0f, 0.0f));
+			Slot->SetAutoSize(true);
+		}
+
+		UE_LOG(LogTemp, Log, TEXT("UWormHUDWidget: C++-UMG-Layout gebaut"));
+	}
+}
+
+void UWormHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	// Live-Countdown im Top-Center (wenn GameMode gebunden).
+	if (BoundGameMode.IsValid() && TopCenterText)
+	{
+		const FGameplayTag Phase = BoundGameMode->GetCurrentPhaseTag();
+		const FString PhaseName = Phase.ToString().Replace(TEXT("Worms.Turn."), TEXT(""));
+		const float TimeLeft = BoundGameMode->GetTurnTimeRemaining();
+		TopCenterText->SetText(FText::FromString(FString::Printf(TEXT("%s | %.1fs"), *PhaseName, TimeLeft)));
+	}
 }

@@ -83,6 +83,16 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 	}
 }
 
+void AWormGameMode::RestartPlayer(AController* NewPlayer)
+{
+	// P5.5 Fix: UE5.8 auto-spawn prevents duplicate pawn at PlayerStart (Z=304.35).
+	// Instead, possess the active team worm directly (spawned by SpawnWormsAtPlayerStarts).
+	if (ActiveWorm)
+	{
+		NewPlayer->Possess(ActiveWorm);
+	}
+}
+
 void AWormGameMode::PopulateWeaponPayloads()
 {
 	if (!PayloadRegistry)
@@ -152,7 +162,6 @@ void AWormGameMode::StartPlay()
 	SpawnWormsAtPlayerStarts();
 	SetupTeamQueues();
 	SpawnLightingFallback();
-	SpawnHUDForLocalPlayer();
 	SpawnMainMenuWidget();
 
 	// P5.2: Sudden Death Wasser-Plane initialisieren (bei KillZ).
@@ -160,12 +169,15 @@ void AWormGameMode::StartPlay()
 	SpawnWaterPlane();
 
 	StartNextTurn();
+
+	// HUD erst NACH PossessNextWorm + TurnStateMachine->Aim spawnen (initiale Werte gefüllt).
+	SpawnHUDForLocalPlayer();
 }
 
 void AWormGameMode::SpawnHUDForLocalPlayer()
 {
 	// Paket E: HUD nur im echten Spiel (kein Commandlet) und nur bei lokalem Controller.
-	if (!DefaultHUDWidgetClass || IsRunningCommandlet() || !GetWorld())
+	if (IsRunningCommandlet() || !GetWorld())
 	{
 		return;
 	}
@@ -176,14 +188,16 @@ void AWormGameMode::SpawnHUDForLocalPlayer()
 		return;
 	}
 
-	UWormHUDWidget* HUD = CreateWidget<UWormHUDWidget>(LocalPC, DefaultHUDWidgetClass);
+	// Fallback: C++-Klasse wenn keine Blueprint-Klasse gesetzt.
+	UClass* HUDClass = DefaultHUDWidgetClass ? *DefaultHUDWidgetClass : UWormHUDWidget::StaticClass();
+	UWormHUDWidget* HUD = CreateWidget<UWormHUDWidget>(LocalPC, HUDClass);
 	if (!HUD)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("WormGameMode: HUD-Widget konnte nicht erzeugt werden"));
 		return;
 	}
 
-	HUD->AddToViewport();
+	HUD->AddToViewport(10);
 	HUD->BindToGameMode(this);
 	HUDWidgetInstance = HUD;
 
@@ -384,9 +398,9 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 		const FVector StartLocation = Start->GetActorLocation();
 		const WormsIsland::FWormIslandParams IslandParams;
 		const float SurfaceZ = WormsIsland::EvalIslandSurfaceHeight(StartLocation.X, StartLocation.Y, IslandParams);
-		// P5.5 Fix: CapsuleHalfHeight (96) + 25 Offset = 121 cm sicher über Terrain.
-		const float SafeSpawnZ = SurfaceZ + 120.0f;
-		const FVector SpawnLocation(StartLocation.X, StartLocation.Y, FMath::Max(SafeSpawnZ, 120.0f));
+		// P5.5 Fix: CapsuleHalfHeight (96) + 15 Offset = 111 cm sicher über Terrain.
+		const float SafeSpawnZ = SurfaceZ + 111.0f;
+		const FVector SpawnLocation(StartLocation.X, StartLocation.Y, FMath::Max(SafeSpawnZ, 111.0f));
 
 		FActorSpawnParameters SpawnParams;
 		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
@@ -732,8 +746,9 @@ void AWormGameMode::PossessNextWorm()
 				ActiveWorm->ResetAimMode();
 			}
 
+			// RestartPlayer override: kein Auto-Spawn, direkt possessen.
 			APlayerController* PC = GetWorld()->GetFirstPlayerController();
-			if (PC)
+			if (PC && PC->IsLocalController())
 			{
 				PC->SetViewTargetWithBlend(NextWorm, 0.5f, EViewTargetBlendFunction::VTBlend_Cubic);
 				PC->Possess(NextWorm);
