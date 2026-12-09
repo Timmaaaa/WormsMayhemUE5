@@ -14,6 +14,8 @@
 #include "Weapons/WormPayloadRegistry.h"
 #include "UI/WormHUDWidget.h"
 #include "UI/WormMainMenuWidget.h"
+#include "Settings/WormSettingsSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Voxel/WormIslandGenerator.h"
@@ -69,6 +71,15 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 	PayloadRegistry = NewObject<UWormPayloadRegistry>(this);
 	PayloadRegistry->Initialize();
 	PopulateWeaponPayloads();
+
+	// P1.3: Persistentes Settings-Game sicherstellen (Presets/Audio beim Spielstart anwenden).
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UWormSettingsSubsystem* Settings = GI->GetSubsystem<UWormSettingsSubsystem>())
+		{
+			Settings->LoadSettings();
+		}
+	}
 }
 
 void AWormGameMode::PopulateWeaponPayloads()

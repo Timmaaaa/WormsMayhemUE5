@@ -38,9 +38,9 @@
   - *Einstellungen & Bug-Report*
 
 ### 1.3 Settings-MenÃ¼ & Persistentes SaveGame (`UWormSaveGame`)
-- [ ] **Grafik- & VRAM-Presets:** `Low / Medium / High / 8GB-VRAM-Safe` (steuert Lumen/Nanite/VSM, SchattenqualitÃ¤t und Voxel-Chunk-Sichtweite)
-- [ ] **Audio-Mixer:** Getrennte LautstÃ¤rkeregler (`SoundClass` / `SoundMix`) fÃ¼r Master, SFX, Musik und Wurm-Voicebanks
-- [ ] **Steuerung & Gameplay:** Keybinding-Remapping (`EnhancedInput` User-Settings), Kamera-Empfindlichkeit, Invert-Y
+- [x] **Grafik- & VRAM-Presets:** `Low / Medium / High / 8GB-VRAM-Safe` (steuert Lumen/Nanite/VSM, SchattenqualitÃ¤t und Voxel-Chunk-Sichtweite)
+- [x] **Audio-Mixer:** Getrennte LautstÃ¤rkeregler (`SoundClass` / `SoundMix`) fÃ¼r Master, SFX, Musik und Wurm-Voicebanks
+- [x] **Steuerung & Gameplay:** Keybinding-Remapping (`EnhancedInput` User-Settings), Kamera-Empfindlichkeit, Invert-Y
 
 ### 1.4 Bug-Report-Funktion (Direkt-Feedback an den Entwickler)
 - [ ] **In-Game Bug-Report-Overlay (`F12` oder Pause-MenÃ¼):** Funktioniert jederzeit im HauptmenÃ¼, im Match und in der OpenWorld

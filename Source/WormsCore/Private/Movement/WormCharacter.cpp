@@ -5,6 +5,8 @@
 #include "Weapons/WormWeaponToolBase.h"
 #include "Weapons/WormBallisticsComponent.h"
 #include "GameMode/WormGameMode.h"
+#include "Settings/WormSettingsSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Turn/WormTurnStateMachine.h"
 #include "Turn/WormTurnStateBase.h"
 #include "Camera/CameraComponent.h"
@@ -301,6 +303,15 @@ void AWormCharacter::PossessedBy(AController* NewController)
 	}
 
 	ApplyInputMappingContexts(true);
+
+	// P1.3: Settings-Subsystem registrieren (Sensitivitaets-Propagation).
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UWormSettingsSubsystem* Settings = GI->GetSubsystem<UWormSettingsSubsystem>())
+		{
+			Settings->RegisterCharacter(this);
+		}
+	}
 }
 
 void AWormCharacter::UnPossessed()
@@ -309,6 +320,16 @@ void AWormCharacter::UnPossessed()
 
 	// Hot-Seat: Kontexte symmetrisch entfernen; Gating zuruecksetzen.
 	ApplyInputMappingContexts(false);
+
+	// P1.3: Settings-Subsystem-Deregistrierung.
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UWormSettingsSubsystem* Settings = GI->GetSubsystem<UWormSettingsSubsystem>())
+		{
+			Settings->UnregisterCharacter(this);
+		}
+	}
+
 	CachedGameMode.Reset();
 	CachedTurnStateMachine.Reset();
 	SetTurnInputEnabled(false, false);
@@ -415,8 +436,10 @@ void AWormCharacter::HandleLook(const FInputActionValue& Value)
 	}
 
 	const FVector2D AxisValue = Value.Get<FVector2D>();
-	AddControllerYawInput(AxisValue.X);
-	AddControllerPitchInput(AxisValue.Y);
+	const float YawDelta = AxisValue.X * LookSensitivityMultiplier;
+	const float PitchDelta = AxisValue.Y * LookSensitivityMultiplier * (bInvertLookY ? -1.0f : 1.0f);
+	AddControllerYawInput(YawDelta);
+	AddControllerPitchInput(PitchDelta);
 }
 
 void AWormCharacter::HandleJump()

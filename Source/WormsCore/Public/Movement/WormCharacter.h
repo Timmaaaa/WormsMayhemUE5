@@ -246,6 +246,13 @@ public:
 	void DetachRopeForTest();
 	void AdjustRopeLengthForTest(float NewLength);
 	void ToggleJetpackForTest();
+
+	/** P1.3: Sensitivitaets-Werte vom Settings-Subsystem setzen. */
+	void SetLookSensitivityForTest(float InSensitivity, bool bInInvertY)
+	{
+		LookSensitivityMultiplier = InSensitivity;
+		bInvertLookY = bInInvertY;
+	}
 protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
@@ -335,6 +342,12 @@ private:
 
 	float LastFallZ = 0.0f;
 	float FallStartZ = 0.0f;
+
+	/** P1.3: Maus-Empfindlichkeit fuer HandleLook (vom Settings-Subsystem gepflegt). */
+	float LookSensitivityMultiplier = 1.0f;
+
+	/** P1.3: Y-Achse invertieren (vom Settings-Subsystem gepflegt). */
+	bool bInvertLookY = false;
 	bool bFalling = false;
 
 	/** Maximum downward speed observed during the current fall (cm/s). */
