@@ -43,13 +43,13 @@
 - [x] **Steuerung & Gameplay:** Keybinding-Remapping (`EnhancedInput` User-Settings), Kamera-Empfindlichkeit, Invert-Y
 
 ### 1.4 Bug-Report-Funktion (Direkt-Feedback an den Entwickler)
-- [ ] **In-Game Bug-Report-Overlay (`F12` oder Pause-MenÃ¼):** Funktioniert jederzeit im HauptmenÃ¼, im Match und in der OpenWorld
-- [ ] **Automatisches Diagnose-Paket (`Saved/BugReports/Report_<Timestamp>.zip`):**
+- [x] **In-Game Bug-Report-Overlay (`F12` oder Pause-MenÃ¼):** Funktioniert jederzeit im HauptmenÃ¼, im Match und in der OpenWorld
+- [x] **Automatisches Diagnose-Paket (`Saved/BugReports/Report_<Timestamp>.zip`):**
   - Aktueller Viewport-Screenshot (`FScreenshotRequest`)
   - Kopie von `Saved/Logs/WormsMayhem.log`
   - System- & Spielkontext-JSON: Build-Version, Git-Commit, aktive Map/OpenWorld-Koordinaten, aktuelle Turn-Phase, Windvektor, geladene Mods (`Mods/*/mod.json`) und letzter Seed
   - Spielerbeschreibung + Kategorie (`Gameplay`, `Physik/Voxel`, `UI`, `Modding`, `Crash/Performance`)
-- [ ] **Direkt-Ãœbermittlung:** Asynchroner HTTP-POST (`FHttpModule`) an konfigurierbaren Developer-Endpoint (z. B. Discord-Webhook / GitHub-Issues-Proxy / Feedback-Server) mit Offline-Fallback auf lokales ZIP + â€žOrdner Ã¶ffnenâ€œ-Button
+- [x] **Direkt-Ãœbermittlung:** Asynchroner HTTP-POST (`FHttpModule`) an konfigurierbaren Developer-Endpoint (z. B. Discord-Webhook / GitHub-Issues-Proxy / Feedback-Server) mit Offline-Fallback auf lokales ZIP + â€žOrdner Ã¶ffnenâ€œ-Button
 
 ### 1.5 Stream-Modus (Streamer & Content-Creator Mode)
 - [ ] **Ein-Klick-Toggle (`bStreamerMode` in Settings & Quick-Toggle im HauptmenÃ¼):**

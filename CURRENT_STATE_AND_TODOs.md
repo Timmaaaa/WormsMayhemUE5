@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-09 · **P1.3 fertig**: `UWormSaveGame` + `UWormSettingsSubsystem` (Grafik-Presets, Audio-Mixer, Kamera-Sens/InvertY, Voxel-Sichtweite) + Character-Wiring + 2 Tests (`Worms.Settings.SaveGame`, `Worms.Settings.Subsystem`) · **33/33 Tests grün** · P1.2 Grundgerüst (MainMenu-Widget/Map, CratePickup-UFUNCTION-Fix) · Branch `main`
+2026-12-09 · **P1.3 fertig**: `UWormBugReportSubsystem` (F12-Trigger, Diagnose-Paket, HTTP-POST, Offline-Fallback) + 2 Tests (`Worms.BugReport.Package`, `Worms.BugReport.Submit`) · **35/35 Tests grün** (Grafik-Presets, Audio-Mixer, Kamera-Sens/InvertY, Voxel-Sichtweite) + Character-Wiring + 2 Tests (`Worms.Settings.SaveGame`, `Worms.Settings.Subsystem`) · **33/33 Tests grün** · P1.2 Grundgerüst (MainMenu-Widget/Map, CratePickup-UFUNCTION-Fix) · Branch `main`
 
 ## Current State
 
@@ -42,7 +42,7 @@
 - [x] **P5.4 – Packaging**: Headless Cook & Package via `BuildCookRun` (IO Store, Oodle, 31/31 Tests)
 - [x] **P1.1 – Roadmap Greybox/EnhancedInput**: 15 Input-Assets, Greybox-Meshes, VertexColor-Material + **BUGFIX** `SpawnWaterPlane()` crash-fix (`StaticLoadObject`)
 - [~] **P1.2 – Hauptmenü (Grundgerüst)**: `UWormMainMenuWidget` (7 `BlueprintNativeEvent`-Nav-Stubs), `WBP_WormMainMenu` (headless erzeugt), `Content/Maps/MainMenu.umap`, `AWormGameMode::SpawnMainMenuWidget()`-Wiring + **BUGFIX** `AWormCratePickup::HandleCollision` UFUNCTION (ensure-fix). Offen: BP-Button-Layout, `DefaultMainMenuWidgetClass`-Zuweisung, echte Nav-Logik
-- [x] **P1.3 – Settings & SaveGame**: `UWormSaveGame` (Presets/Audio/Gameplay), `UWormSettingsSubsystem` (Load/Save-Slot, `ApplyGraphicsPreset`, Clamping, Character-Propagation), `AWormCharacter` Sensitivitaets-Wiring, GameMode-Init-Hook · Tests `Worms.Settings.SaveGame` + `Worms.Settings.Subsystem` (33/33 gruen)
+- [x] **P1.4 – Bug-Report-Funktion**: `UWormBugReportSubsystem` (F12-Trigger, Diagnose-Paket mit Context-JSON + Log + Screenshot, HTTP-POST + Offline-Fallback), `AWormCharacter` F12-Bind · Tests `Worms.BugReport.Package` + `Worms.BugReport.Submit` (35/35 gruen)\n- [x] **P1.3 – Settings & SaveGame**: `UWormSaveGame` (Presets/Audio/Gameplay), `UWormSettingsSubsystem` (Load/Save-Slot, `ApplyGraphicsPreset`, Clamping, Character-Propagation), `AWormCharacter` Sensitivitaets-Wiring, GameMode-Init-Hook · Tests `Worms.Settings.SaveGame` + `Worms.Settings.Subsystem` (33/33 gruen)
 
 ## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
 
