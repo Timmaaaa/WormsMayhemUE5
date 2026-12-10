@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-10 · **Default Weapon, Projectile Spawn & Crater Fallback**: `AWormCharacter::BeginPlay` / `ChargeFireCompleted` auto-equip `AWormWeaponToolBase` (fallback wenn `DefaultWeaponClass == nullptr`), `AWormWeaponToolBase::Fire` Fallback auf `AWormProjectileBase::StaticClass()` + `WeaponDefinition`-Forwarding, `AWormProjectileBase::Detonate` Default-`FWormCraterPayload(250)`, `Worms.Gameplay.MoveRotateFireAndCrater` · Build & 51/51 Tests grün (Exit 0) · Branch `main`
+2026-12-10 · **Bugfix-Sprint: RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race** · Build grün (Exit 0) · 46/46 Tests · Branch `main`
 
 ## Current State
 
@@ -16,16 +16,16 @@
 - **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, Material-Registry), `UWormVoxelChunkComponent` (16³ SDF, Material-IDs), `FWormChunkMesherTask` (async, Vertex-Colors), `WormsIsland::EvalIslandDensity` + `EvalIslandMaterialId`
 - **WormsCore/Turn**: `UWormTurnStateMachine`, States: `TurnStart`, `Aim` (`PlayerControl`), `Retreat`, `PostActionResolve`, `TurnEnd` — PhaseTag via Native Gameplay Tags (`WormsCoreTags.h`), Init in Konstruktoren + `OnEnterState()`
 - **WormsCore/Movement**: `AWormCharacter` (Health, `PeakFallSpeed`, Knockback, Status, `IWormSimulationBlocker`, **P5.5**: `MaxWalkSpeed>=400`, `JumpZVelocity>=500`, `GravityScale=1.0`, `DefaultLandMovementMode=MOVE_Walking`), `UWormMovementComponent` (`CMOVE_NinjaRope`, `CMOVE_Jetpack`, `CMOVE_Parachute`), `UWormRopeComponent` (`WrapPoints`, `bAllowRopeAttach`), `UWormInputConfig` (C++-Klasse)
-- **WormsCore/Weapons**: `UWormBallisticsComponent` (`1/120s` Substeps, `PredictTrajectory`), `AWormProjectileBase`, `UWormPayloadRegistry` (Crater/Knockback/Cluster/Status), `UWormWeaponDefinition` (`DefaultPayloadName` + `EnsureDefaultPayload()`, `AWormGameMode::PopulateWeaponPayloads()` in `InitGame`)
-- **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, Wind, `ActiveScheme`, `TurnStates`, `SetViewTargetWithBlend`, Projektil-Kamera, `DefaultHUDWidgetClass`, `SpawnLightingFallback` für DirectionalLight + SkyLight + SkyAtmosphere-Component bei fehlendem Lighting im Map, `RestartPlayer`-Override gegen Duplicate-Pawn)
-- **WormsCore/UI**: `UWormHUDWidget` (Delegate-basiert, null Tick-Polling, **P5.6**: C++-UMG-Layout via `NativeOnInitialized`, Live-Countdown via `NativeTick`, Wind-Indikator)
+- **WormsCore/Weapons**: `UWormBallisticsComponent` (`1/120s` Substeps, `PredictTrajectory`, **Neu**: `SetShooterPawn` für Collision-Ignore), `AWormProjectileBase` (**Neu**: `SetRootComponent(GreyboxMesh)`, `SetShooterForTrajectory`), `UWormPayloadRegistry` (Crater/Knockback/Cluster/Status), `UWormWeaponDefinition` (`DefaultPayloadName` + `EnsureDefaultPayload()`, `AWormGameMode::PopulateWeaponPayloads()` in `InitGame`)
+- **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, Wind, `ActiveScheme`, `TurnStates`, `SetViewTargetWithBlend`, Projektil-Kamera, `DefaultHUDWidgetClass`, `SpawnLightingFallback` für DirectionalLight + SkyLight + SkyAtmosphere-Component bei fehlendem Lighting im Map, `RestartPlayer`-Override gegen Duplicate-Pawn, **Neu**: `FSlateApplication::Get().SetAllUserFocusToGameViewport()` in StartPlay + PossessNextWorm)
+- **WormsCore/UI**: `UWormHUDWidget` (Delegate-basiert, null Tick-Polling, **P5.6**: C++-UMG-Layout via `NativeOnInitialized`, Live-Countdown via `NativeTick`, Wind-Indikator), `UWormMainMenuWidget` (**Neu**: `RemoveFromParent()` vor `OpenLevel` für Slate-Fokus-Release)
 - **WormsModSDK**: `UWormModManagerSubsystem` (`Mods/*/mod.json`, Payload-Overrides, `schemes[]` mit Safe-Clamping, Runtime-WAV-Voicebank-Loader, `.pak`-Mount + Clean-Unmount via `RemovePlatformFile` in `Deinitialize()`; Mount läuft vor `LoadMods()` + erzwungenem AssetRegistry-Scan)
 - **Content & Plugins**: `Content/Maps/TestIsland.umap`, `Content/Weapons/` (8 Waffen-DAs mit `DefaultPayloadName`), `Plugins/WormsBaseGame/Content/` (`VoxelMaterials/DA_Mat_*`, `UI/WBP_WormHUD`), `Mods/ExampleCommunityMod/` (`mod.json`, `ExampleMod.pak`)
 - **Tools/**: `CodeGraphMCP/worms_graph_mcp.py`, `Scripts/` (`create_test_map.py`, `create_voxel_materials.py`, `create_hud_widget.py`, `set_weapon_default_payloads.py`, `create_input_assets.py`)
 
 ### Greybox-Visuals (P5.1, 2026-12-09)
 - **Character**: `GreyboxMesh` (Cube-Scale 0.6/0.6/1.6, Kapsel-Proxy) + `GreyboxNose` (Zylinder-Richtung) in `AWormCharacter`-Konstruktor; Input-Fallback `/Game/Input/DA_WormInputConfig` via `StaticLoadObject` in `PostInitializeComponents`
-- **Projektil**: `GreyboxMesh` (Sphere-Scale 0.25) in `AWormProjectileBase`
+- **Projektil**: `GreyboxMesh` (Sphere-Scale 0.25) in `AWormProjectileBase` (**Neu**: RootComponent)
 - **Ninja-Seil**: `RopeSegmentInstances` (ISM Cylinder) in `UWormRopeComponent`, live via `UpdateRopeVisuals()` bei `FireRope`/`DetachRope`/`AdjustLength`
 - **Ballistik**: Trajectory-Preview-Dots (ISM Sphere 0.3) bereits via `ShowTrajectory()`/`HideTrajectory()` in `UWormBallisticsComponent`
 - **Voxel**: `/Game/Materials/M_VoxelTerrain` (VertexColor) lazy-load in `InitializeFromDensityFunction`; `Content/Materials/M_VoxelTerrain.uasset` vorhanden
@@ -45,6 +45,37 @@
 - [x] **P1.5 – Stream-Modus**: `UWormSaveGame` Stream-Flags, `UWormSettingsSubsystem` Sanitize/ViewerNames, `UWormHUDWidget` KillFeed · Tests `Worms.StreamMode.Toggle` (36/36 gruen)\n- [x] **P1.4 – Bug-Report-Funktion**: `UWormSettingsSubsystem` Stream-Modus (Privatsphaere-Masking, DMCA-safe Audio-Flag, Viewer-Namen via `Mods/StreamNames.json`, Clean-HUD, Kill-Feed) + 1 Test (`Worms.StreamMode.Toggle`) · **36/36 Tests grün** (F12-Trigger, Diagnose-Paket mit Context-JSON + Log + Screenshot, HTTP-POST + Offline-Fallback), `AWormCharacter` F12-Bind · Tests `Worms.BugReport.Package` + `Worms.BugReport.Submit` (35/35 gruen)\n- [x] **P1.3 – Settings & SaveGame**: `UWormSaveGame` (Presets/Audio/Gameplay), `UWormSettingsSubsystem` (Load/Save-Slot, `ApplyGraphicsPreset`, Clamping, Character-Propagation), `AWormCharacter` Sensitivitaets-Wiring, GameMode-Init-Hook · Tests `Worms.Settings.SaveGame` + `Worms.Settings.Subsystem` (33/33 gruen)\n- [x] **P2.3 Level 1 – Sunbleached Atoll**: Inselkette (`IslandCount`, `IslandSpacing`, `HeightVariance`), Palm-Props (Material-ID 5), Wind aus Scheme (`WindStrength`, `WindDirectionDegrees`), `SpawnLevelProps()` (Palm/Barrel-Scan + Brücken), `Worms.Levels.SunbleachedAtoll` Test · Build grün, 46/46 Tests\n- [x] **P2.3 Level 2 – Ironclad Foundry**: Industrie-Festung (`IslandType=1`, `FortressFloors`, `SteelBeamDensity`, `ShaftWidth`, `ExplosiveBarrelsPerFloor`), Material-ID 6 (Steel, `bAllowRopeAttach=false`), Material-ID 7 (Barrel), Schacht-Generierung, Etagen-Struktur, `Worms.Levels.IroncladFoundry` Test · Build grün, 46/46 Tests\n- [x] **P2.3 Level 3 – Obsidian Caldera**: Vulkan-Krater (`IslandType=2`, `LavaHeight`, `ObsidianArchDensity`, `WindGustStrength`, `LavaRisePerTurn`), Material-ID 9 (Obsidian, zerbrechlich), Krater-Struktur (tiefes Zentrum, hoher Rand), `RaiseLavaLevel()` Sudden Death, Windböen-Tick, `Worms.Levels.ObsidianCaldera` Test · Build grün, 46/46 Tests\n- [x] **P3.1 – Meta-Progression**: `UWormProgressionSubsystem` (XP, Rang, Währung), `UWormPerkAsset` (Featherweight, Pyromaniac, Rope Virtuoso, Heavyweight, Wind Whisperer), `UWormCosmeticAsset` (Hat, Gravestone, Voicebank, Weapon Skin, Team Banner, Victory Animation), Freischalt-Logik + Ausrüstung, Tests (3/3) · Build grün
 - [x] **No-Bedrock Terrain**: Bedrock (`MaterialId == 4`) aus `WormsVoxel`, `UWormVoxelChunkComponent`, `AWormVoxelWorld`, `WormIslandGenerator` & `Tools/Scripts/` entfernt; 100% zerstörbar bis `KillZ` (`Worms.Voxel.FullDestructibilityNoBedrock`)
 - [x] **P4.1 – Map-Creator Random Map Preview & Bake**: `AWormMapEditorMode` + `UWormMapEditorWidget` (Seed/Randomize, Live-Preview-Kamera, Biome/Scale/Cavern/Bridge/Mirror, Spawn/Barrel-Marker, Bake -> Editable Chunks, Sculpting, `.wmap` & Mod-Export, `Worms.MapEditor.RandomMapPreviewAndBake`) · 45/45 Tests grün
+
+## Bugfix-Sprint 2026-12-10 (RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race)
+
+### Fix 1: Slate-Widget-Fokus & WASD+Mouse-Input
+- [x] `WormMainMenuWidget.cpp`: `RemoveFromParent()` vor `OpenLevel` → Slate-Fokus wird freigegeben
+- [x] `WormGameMode.cpp` StartPlay: `FSlateApplication::Get().SetAllUserFocusToGameViewport()`
+- [x] `WormGameMode.cpp` PossessNextWorm: `FSlateApplication::Get().SetAllUserFocusToGameViewport()`
+- [x] `WormCharacter`: Settings bereits korrekt (bUseControllerRotationYaw=true, CameraBoom->bUsePawnControlRotation=true, TargetArmLength=500)
+
+### Fix 2: ProjectileRootComponent, Muzzle-Offset & Voxel-Krater
+- [x] `WormProjectileBase.cpp` Konstruktor: `SetRootComponent(GreyboxMesh)` statt `SetupAttachment(RootComponent)`
+- [x] `WormWeaponToolBase.cpp` Konstruktor: `SetRootComponent(BallisticsComponent)` (Base-Klasse geändert zu `USceneComponent`)
+- [x] `WormWeaponToolBase.cpp` Fire: Muzzle-Offset `StartLocation + SafeDirection * 50.0f`
+- [x] `WormBallisticsComponent`: `SetShooterPawn(APawn*)` → ignoriert Schützen in Collision-Traces
+- [x] `WormProjectileBase.h`: `SetShooterForTrajectory(APawn*)` public Interface
+- [x] Detonate findet VoxelWorld via `TActorIterator` und ruft `ApplySphericalCrater` auf (bereits korrekt)
+
+### Fix 3: Hovering Worms & PostActionResolve 10s-Timeout
+- [x] `WormVoxelWorld.cpp` InitializeWorld: `SetCollisionEnabled(QueryAndPhysics)` + `ECC_Pawn` Block nach `SetComplexAsSimpleCollisionEnabled`
+- [x] `WormVoxelChunkComponent.cpp` RebuildMeshSync/FinishAsyncRebuild: Collision nach Mesh-Rebuild re-asserten
+- [x] `AWormCharacter::IsSimulationSettled`: bereits korrekt (bIsKnockedBack, bIsFalling, MOVE_Falling Check)
+
+### Fix 4: MTAccessDetector Data-Race
+- [x] `WormChunkMesherTask.h`: `ChunkWorldOrigin` (FVector) statt UObject-Zugriff auf Worker-Thread
+- [x] `WormChunkMesherTask.cpp`: Inline `WorldToLocalVoxel` Logik (kein UObject-Call auf Worker-Thread)
+- [x] `WormVoxelChunkComponent.cpp` TriggerAsyncRebuild: `CachedChunkOrigin` auf GameThread cachen, by-value in Task übergeben
+
+## Offene Tasks
+- [ ] Git commit + push (alle Fixes + vorherige Roadmap-Items)
+- [ ] Manueller Test: WASD+Mouse im Spiel, Projektil-Kollision, Voxel-Krater, Hovering-Worms
+- [ ] Manueller Test: PostActionResolve ohne 10s-Timeout
 
 ## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
 
@@ -74,7 +105,7 @@
 - [x] **Sudden Death & Wasseranstieg**: `SuddenDeathTurnThreshold` und `WaterRisePerTurn` in `UWormSchemeAsset` + `CurrentWaterZ`-Init in `InitGame()` + `RaiseWaterLevel()` + `SpawnWaterPlane()` + Test `Worms.Turn.SuddenDeathWaterRise`
 - [x] **Airdrop-Crates (`AWormCratePickup`)**: Fallschirm-Kisten (HP-Reward) mit `IWormSimulationBlocker`, Spawn bei `TurnStart` via `SpawnCrateForCurrentTurn()` + `Collect()` mit `Heal()` + Test `Worms.World.CrateDropPickup`
 
-### P5.3 – Klassischer 2D-Modus („mit allem drum und dran“)
+### P5.3 – Klassischer 2D-Modus („mit allem drum und dran")
 - [x] **Scheme- & Mod-Flag (`UWormSchemeAsset` & `WormsModSDK`)**: `bIs2DMode`, `PlaneY` (`0.0f`) und `CameraDistance2D` (`1800.0f`) ergänzt + JSON-Support (`"is2DMode"`, `"planeY"`, `"cameraDistance2D"`) in `UWormModManagerSubsystem` + Default-Scheme `DA_Scheme_Classic2D` & `Set2DModeEnabled(bool)`
 - [x] **2D-Physik-, Ballistik- & Bewegungs-Lock (`Y = PlaneY`)**: Links/Rechts-Bewegung entlang X (`Yaw = 0°`/`180°`), stufenloses Pitch-Zielen (`-85°` bis `+85°`), Vorwärtssprung + klassischer **Backflip** (`IA_Backflip`), strikter Y-Plane-Lock (`WindVelocity.Y = 0`, `Velocity.Y = 0`, `Y = PlaneY`) für Würmer, Projektile, Cluster-Splitter, Ninja-Seil und Crates
 - [x] **2D-Kamera & 2D-Fadenkreuz**: Seitliche 2D-Kamera entlang der Y-Achse (Zoom per Mausrad, sanftes Tracking auf aktiven Wurm & Projektile) + sichtbares 2D-Ziel-Fadenkreuz vor dem Wurm in der X-Z-Ebene
