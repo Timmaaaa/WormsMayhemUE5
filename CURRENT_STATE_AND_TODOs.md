@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-10 · **P2.4 Echtzeit-Modus (Liero-Style)** · Build grün (Exit 0) · 51/51 Tests · Branch `main`
+2026-12-10 · **P3.1 Meta-Progression (Perks & Unlocks)** · Build grün (Exit 0) · 51/51 Tests · Branch `main`
 
 ## Current State
 
@@ -92,6 +92,18 @@
 - `BlueprintReadOnly` kann nicht auf private Members → public/protected Sektion für P2.4-Members
 - `TObjectPtr<AWormCharacter>`-Map-Keys: `Cast<AWormCharacter>(GetInstigator())` statt `APawn*`
 - Test-FullCycle erwartet jetzt 6 States (statt 5) nach RealTimeBattle-Registrierung
+
+## P3.1 – Meta-Progression: Unlocks & Perks (2026-12-10)
+
+### Implementierung (bereits vorhanden aus P3.1-Commit)
+- [x] **Freischaltbare Waffen:** `UWormWeaponDefinition::UnlockCost` (int32, default 0 = sofort verfügbar), `UWormProgressionSubsystem::UnlockWeapon()`, `IsWeaponUnlocked()`, `GetUnlockedWeapons()`
+- [x] **Waffen-Perks:** `UWormWeaponDefinition`-Perk-Effekte: `ClusterSplitterBonus`, `CraterRadiusBonus`, `RopeWinchSpeedBonus` (float-Multiplikatoren)
+- [x] **Squad-Perks:** `UWormPerkAsset` mit `FallDamageReduction`, `FireExplosionDamageBonus`, `RopeRangeBonus`, `MaxHPBonus`, `KnockbackReduction`, `TrajectoryPreviewExtension` (bereits in P3.1 implementiert)
+- [x] **Fairness-Schalter:** `UWormSchemeAsset::bDisableMetaPerks` (bool, default false) → host-erzwungene Klassik-Turnier-Regeln
+
+### Technical Notes
+- `UWormProgressionSubsystem` nutzt `TMap<FString, int32>` für Weapon-Unlock-Tracking
+- Weapon-Perk-Effekte werden in `AWormCharacter::ApplyPerkEffects()` auf `MaxHealth`, `FallDamageMultiplier` etc. angewendet
 
 ## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
 
