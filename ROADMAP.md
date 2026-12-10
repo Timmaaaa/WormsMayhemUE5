@@ -84,16 +84,16 @@
 
 ### 2.4 Echtzeit-Modus (`bIsRealTimeMode` ? Simultan-Gefechte ? la *Liero*, 1 Wurm/Team)
 *Alternative zum rundenbasierten Ablauf: Alle Teams agieren gleichzeitig ohne Runden-Timer mit exakt **1 Wurm pro Team** und individuellen Waffen-Cooldowns ? frei kombinierbar mit 3D und Klassik-2D.*
-- [ ] **Scheme- & Men?-Integration (`UWormSchemeAsset` & `UWormMainMenuWidget`):**
+- [x] **Scheme- & Menü-Integration (`UWormSchemeAsset` & `UWormMainMenuWidget`):**
   - `bIsRealTimeMode` (`bool`, default `false`), `WeaponCooldownMultiplier` (`float`, default `1.0f`), `RealTimeMatchDurationSeconds` (`float`, default `300.0f`) und `RealTimeRespawnLives` (`int32`, default `3`, `0` = Sudden-Death-Eliminierung) in `UWormSchemeAsset` + JSON-Support in `WormsModSDK`
   - **Feste 1-Wurm-Regel:** Bei aktivem `bIsRealTimeMode` wird `WormsPerTeam` automatisch auf `1` fixiert (im Skirmish- und Lobby-UI entsprechend gesperrt), sodass jeder Spieler durchgehend seinen einzigen Wurm steuert
-  - Segmented Toggle (`Rundenbasiert` | `Echtzeit`) im **Skirmish-** und **Lobby-Setup** des Hauptmen?s, der kontextabh?ngige Optionen (Rundenzeit & Wurm-Anzahl vs. Match-Zeit, Respawn-Lives & Cooldowns) umschaltet
-- [ ] **Simultan-Spielablauf (`AWormGameMode` & `UWormTurnStateMachine`):**
-  - Neuer Echtzeit-Zustand (`Turn.Phase.RealTimeBattle`): Hebt die Runden-Warteschlange auf, sodass alle menschlichen Spieler (Splitscreen/Hot-Seat/Online) und `AWormAIController`-Bots gleichzeitig ihren jeweiligen Einzelwurm steuern, per Ninja-Seil schwingen und feuern k?nnen
-- [ ] **Waffen-Cooldowns, Nachladen & Simultan-Physik:**
+  - Segmented Toggle (`Rundenbasiert` | `Echtzeit`) im **Skirmish-** und **Lobby-Setup** des Hauptmenüs, der kontextabhängige Optionen (Rundenzeit & Wurm-Anzahl vs. Match-Zeit, Respawn-Lives & Cooldowns) umschaltet
+- [x] **Simultan-Spielablauf (`AWormGameMode` & `UWormTurnStateMachine`):**
+  - Neuer Echtzeit-Zustand (`Turn.Phase.RealTimeBattle`): Hebt die Runden-Warteschlange auf, sodass alle menschlichen Spieler (Splitscreen/Hot-Seat/Online) und `AWormAIController`-Bots gleichzeitig ihren jeweiligen Einzelwurm steuern, per Ninja-Seil schwingen und feuern können
+- [x] **Waffen-Cooldowns, Nachladen & Simultan-Physik:**
   - Pro-Waffe Nachlade-Timer (`CooldownSeconds` in `UWormWeaponDefinition`) statt Zug-Ende nach dem Schuss; HUD zeigt radiale/balkenbasierte Cooldowns an
   - `IWormSimulationBlocker` blockiert in Echtzeit nicht mehr die Eingabe anderer Spieler; Nachschub-Kisten (`AWormCratePickup`) und Sudden-Death-Wasseranstieg laufen zeitbasiert (`SuddenDeathTimeSeconds`)
-- [ ] **KI-, Kamera- & Test-Abdeckung:**
+- [x] **KI-, Kamera- & Test-Abdeckung:**
   - `AWormAIController` agiert im Echtzeit-Modus kontinuierlich mit Reaktions-Intervallen statt Turn-Queue-Warten
   - Automation-Tests `Worms.RealTime.SingleWormPerTeamAndCooldowns` und `Worms.RealTime.SuddenDeathTimer`
 

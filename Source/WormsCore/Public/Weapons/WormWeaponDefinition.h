@@ -33,6 +33,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Tactics")
 	float RetreatTimeOverride = 0.0f;
 
+	/** Cooldown in Sekunden nach dem Schuss (Echtzeit-Modus); wird mit Scheme->WeaponCooldownMultiplier multipliziert. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Tactics")
+	float CooldownSeconds = 0.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Payloads")
 	TArray<FInstancedStruct> OnDetonatePayloads;
 

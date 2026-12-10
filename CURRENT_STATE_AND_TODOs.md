@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-10 · **Bugfix-Sprint: RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race** · Build grün (Exit 0) · 46/46 Tests · Branch `main`
+2026-12-10 · **P2.4 Echtzeit-Modus (Liero-Style)** · Build grün (Exit 0) · 51/51 Tests · Branch `main`
 
 ## Current State
 
@@ -76,6 +76,22 @@
 - [ ] Git commit + push (alle Fixes + vorherige Roadmap-Items)
 - [ ] Manueller Test: WASD+Mouse im Spiel, Projektil-Kollision, Voxel-Krater, Hovering-Worms
 - [ ] Manueller Test: PostActionResolve ohne 10s-Timeout
+
+## P2.4 – Echtzeit-Modus (Liero-Style, 2026-12-10)
+
+### Implementierung
+- [x] **Scheme-Properties (`UWormSchemeAsset`)**: `bIsRealTimeMode`, `WeaponCooldownMultiplier`, `RealTimeMatchDurationSeconds`, `RealTimeRespawnLives`, `SuddenDeathTimeSeconds`
+- [x] **ModSDK-JSON-Support**: Alle 5 neuen Felder mit Safe-Clamping in `WormModManagerSubsystem.cpp`
+- [x] **Native Gameplay Tag**: `Worms_Turn_RealTimeBattle` (`UE_DECLARE_GAMEPLAY_TAG_EXTERN` / `UE_DEFINE_GAMEPLAY_TAG`)
+- [x] **Neuer State `UWormTurnStateRealTimeBattle`**: Keine Input-Blocker, kontinuierliche Simulation (kein Turn-Ende durch Timer)
+- [x] **GameMode-Realtime-Logik**: `InitGame` registriert 6. State, `StartPlay` verzweigt auf RealTimeBattle, `Tick` dekrementiert Match-/SuddenDeath-Timer + zeitbasierter Wasseranstieg (100cm/2s)
+- [x] **Waffen-Cooldowns**: `CooldownSeconds` in `UWormWeaponDefinition`, `WeaponCooldownByWorm`-Map in GameMode, `IsWormOnCooldown()`-Helper, Fire()-Integration in `WormWeaponToolBase`
+- [x] **Automation-Tests**: `Worms.RealTime.SingleWormPerTeamAndCooldowns` (Cooldown-Tracking + 1-Wurm-Regel), `Worms.RealTime.SuddenDeathTimer` (Timer-Decrement + SuddenDeath-Trigger + Wasseranstieg)
+
+### Technical Notes
+- `BlueprintReadOnly` kann nicht auf private Members → public/protected Sektion für P2.4-Members
+- `TObjectPtr<AWormCharacter>`-Map-Keys: `Cast<AWormCharacter>(GetInstigator())` statt `APawn*`
+- Test-FullCycle erwartet jetzt 6 States (statt 5) nach RealTimeBattle-Registrierung
 
 ## P5 – Playable Standalone, Taktik-Tiefe, 2D-Modus & Packaging (Next Actionable Steps)
 

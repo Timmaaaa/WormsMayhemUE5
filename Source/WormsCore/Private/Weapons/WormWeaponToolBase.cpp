@@ -1,7 +1,10 @@
 #include "Weapons/WormWeaponToolBase.h"
 #include "Weapons/WormProjectileBase.h"
 #include "Weapons/WormBallisticsComponent.h"
+#include "Weapons/WormWeaponDefinition.h"
 #include "GameMode/WormGameMode.h"
+#include "Turn/WormSchemeAsset.h"
+#include "Movement/WormCharacter.h"
 #include "Engine/World.h"
 
 AWormWeaponToolBase::AWormWeaponToolBase()
@@ -30,6 +33,20 @@ void AWormWeaponToolBase::Fire(const FVector& StartLocation, const FVector& Dire
 	if (SafeDirection.IsNearlyZero())
 	{
 		return;
+	}
+
+	// P2.4: Echtzeit-Modus — Cooldown prüfen.
+	if (AWormGameMode* GameMode = GetWorld() ? Cast<AWormGameMode>(GetWorld()->GetAuthGameMode()) : nullptr)
+	{
+		if (GameMode->bIsRealTimeModeActive && WeaponDefinition && WeaponDefinition->CooldownSeconds > 0.0f)
+		{
+			if (AWormCharacter* ShooterCharacter = Cast<AWormCharacter>(GetInstigator()))
+			{
+				float CooldownMultiplier = GameMode->ActiveScheme ? GameMode->ActiveScheme->WeaponCooldownMultiplier : 1.0f;
+				float CooldownEnd = GameMode->GetWorld()->TimeSeconds + WeaponDefinition->CooldownSeconds * CooldownMultiplier;
+				GameMode->WeaponCooldownByWorm.Add(ShooterCharacter, CooldownEnd);
+			}
+		}
 	}
 
 	FActorSpawnParameters SpawnParams;

@@ -303,6 +303,32 @@ private:
 
 	void SpawnWaterPlane();
 
+	// --- P2.4: Echtzeit-Modus (Liero-Style) ---
+
+public:
+	/** True, wenn der Echtzeit-Modus aktiv ist (aus ActiveScheme->bIsRealTimeMode in InitGame). */
+	UPROPERTY(BlueprintReadOnly, Category = "RealTime")
+	bool bIsRealTimeModeActive = false;
+
+	/** Verbleibende Match-Zeit in Sekunden (Echtzeit-Modus; HUD-Countdown). */
+	UPROPERTY(BlueprintReadOnly, Category = "RealTime")
+	float RealTimeMatchTimeRemaining = 0.0f;
+
+	/** Verbleibende Zeit bis Sudden-Death (Echtzeit-Modus; Wasseranstieg beschleunigt). */
+	UPROPERTY(BlueprintReadOnly, Category = "RealTime")
+	float RealTimeSuddenDeathTimeRemaining = 0.0f;
+
+	/** True, wenn Sudden-Death im Echtzeit-Modus aktiv ist (Zeit abgelaufen). */
+	UPROPERTY(BlueprintReadOnly, Category = "RealTime")
+	bool bRealTimeSuddenDeathActive = false;
+
+	/** Cooldown-Ende pro Waffe/Wurf (Sekunden; Echtzeit-Modus). */
+	TMap<TObjectPtr<AWormCharacter>, float> WeaponCooldownByWorm;
+
+	/** Prueft, ob ein Wurm aktuell im Cooldown ist (Echtzeit-Modus). */
+	bool IsWormOnCooldown(AWormCharacter* Worm) const;
+
+private:
 	// --- P2.1: Combat-Juice ---
 
 	/** CombatFeedback-Instanz (Explosion-VFX, Camera-Shake, Damage-Numbers). */

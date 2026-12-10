@@ -6,6 +6,7 @@
 #include "Turn/WormTurnStatePostActionResolve.h"
 #include "Turn/WormTurnStateTurnStart.h"
 #include "Turn/WormTurnStateTurnEnd.h"
+#include "Turn/WormTurnStateRealTimeBattle.h"
 #include "Movement/WormCharacter.h"
 #include "Weapons/WormProjectileBase.h"
 #include "Weapons/WormWeaponToolBase.h"
@@ -33,6 +34,7 @@
 #include "Blueprint/UserWidget.h"
 #include "HAL/PlatformFileManager.h"
 #include "Components/StaticMeshComponent.h"
+#include "WormsCoreTags.h"
 
 AWormGameMode::AWormGameMode()
 {
@@ -55,6 +57,7 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 	TurnStates.Add(NewObject<UWormTurnStatePostActionResolve>(this));
 	TurnStates.Add(NewObject<UWormTurnStateRetreat>(this));
 	TurnStates.Add(NewObject<UWormTurnStateTurnEnd>(this));
+	TurnStates.Add(NewObject<UWormTurnStateRealTimeBattle>(this));
 
 	if (TurnStateMachine)
 	{
@@ -74,6 +77,7 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 	{
 		TurnTimeRemaining = ActiveScheme->TurnTimeSeconds;
 		bIs2DModeActive = ActiveScheme->bIs2DMode;
+		bIsRealTimeModeActive = ActiveScheme->bIsRealTimeMode;
 
 		// P2.3: Level-Wind aus Scheme setzen.
 		if (ActiveScheme->WindStrength > 0.0f)
@@ -82,6 +86,15 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 			WindVelocity = FVector(FMath::Cos(WindRad), FMath::Sin(WindRad), 0.0f) * ActiveScheme->WindStrength;
 			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Level-Wind gesetzt (%.0f cm/s @ %.0f°)"),
 				ActiveScheme->WindStrength, ActiveScheme->WindDirectionDegrees);
+		}
+
+		// P2.4: Echtzeit-Modus Timer initialisieren.
+		if (bIsRealTimeModeActive)
+		{
+			RealTimeMatchTimeRemaining = ActiveScheme->RealTimeMatchDurationSeconds;
+			RealTimeSuddenDeathTimeRemaining = ActiveScheme->SuddenDeathTimeSeconds;
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Echtzeit-Modus aktiv (%.0fs Match, %.0fs Sudden-Death)"),
+				RealTimeMatchTimeRemaining, RealTimeSuddenDeathTimeRemaining);
 		}
 	}
 
@@ -195,7 +208,20 @@ void AWormGameMode::StartPlay()
 	CurrentWaterZ = -500.0f; // KillZ default
 	SpawnWaterPlane();
 
-	StartNextTurn();
+	// P2.4: Echtzeit-Modus — RealTimeBattle-State statt rundenbasierter Loop starten.
+	if (bIsRealTimeModeActive)
+	{
+		bTurnActive = true;
+		if (UWormTurnStateBase* RealTimeState = FindStateByTagName(TEXT("Worms.Turn.RealTimeBattle")))
+		{
+			TurnStateMachine->TransitionState(RealTimeState);
+		}
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Echtzeit-Modus gestartet — alle Spieler agieren gleichzeitig"));
+	}
+	else
+	{
+		StartNextTurn();
+	}
 
 	// HUD erst NACH PossessNextWorm + TurnStateMachine->Aim spawnen (initiale Werte gefüllt).
 	SpawnHUDForLocalPlayer();
@@ -1047,6 +1073,44 @@ void AWormGameMode::Tick(float DeltaSeconds)
 		}
 	}
 
+	// P2.4: Echtzeit-Modus — Match-Timer + Sudden-Death.
+	if (bIsRealTimeModeActive && ActiveScheme)
+	{
+		RealTimeMatchTimeRemaining -= DeltaSeconds;
+		RealTimeSuddenDeathTimeRemaining -= DeltaSeconds;
+
+		// Sudden-Death im Echtzeit-Modus: Wasser steigt schneller.
+		if (RealTimeSuddenDeathTimeRemaining <= 0.0f && !bRealTimeSuddenDeathActive)
+		{
+			bRealTimeSuddenDeathActive = true;
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Echtzeit-Modus Sudden-Death aktiv"));
+		}
+		if (bRealTimeSuddenDeathActive)
+		{
+			// Wasser steigt alle 2 Sekunden um 100cm (statt pro Turn).
+			static float WaterRiseAccumulator = 0.0f;
+			WaterRiseAccumulator += DeltaSeconds;
+			if (WaterRiseAccumulator >= 2.0f)
+			{
+				WaterRiseAccumulator = 0.0f;
+				CurrentWaterZ += 100.0f;
+				if (WaterPlaneActor)
+				{
+					WaterPlaneActor->SetActorLocation(FVector(0.0f, 0.0f, CurrentWaterZ));
+				}
+			}
+		}
+
+		// Match-Ende prüfen.
+		if (RealTimeMatchTimeRemaining <= 0.0f)
+		{
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Echtzeit-Match vorbei"));
+			// TODO: Match-Ende-Logik (Sieger bestimmen, etc.)
+		}
+
+		return; // Kein rundenbasierter Timer im Echtzeit-Modus.
+	}
+
 	if (!bTurnActive)
 	{
 		return;
@@ -1341,4 +1405,14 @@ void AWormGameMode::SpawnDamageNumberAtLocation(const FVector& WorldLocation, fl
 	{
 		CombatFeedbackActor->SpawnDamageNumber(WorldLocation, DamageAmount);
 	}
+}
+
+bool AWormGameMode::IsWormOnCooldown(AWormCharacter* Worm) const
+{
+	if (!Worm || !GetWorld())
+	{
+		return false;
+	}
+	const float* EndTime = WeaponCooldownByWorm.Find(Worm);
+	return EndTime && *EndTime > GetWorld()->TimeSeconds;
 }

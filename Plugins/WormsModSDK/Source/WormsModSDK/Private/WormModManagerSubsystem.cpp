@@ -191,6 +191,18 @@ void UWormModManagerSubsystem::ParseSchemeManifest(const TSharedPtr<FJsonObject>
 	double CameraDistance2D = 1800.0;
 	SchemeObj->TryGetNumberField(TEXT("cameraDistance2D"), CameraDistance2D);
 
+	// P2.4: Echtzeit-Modus-Flags aus mod.json.
+	bool bIsRealTimeMode = false;
+	SchemeObj->TryGetBoolField(TEXT("isRealTimeMode"), bIsRealTimeMode);
+	double WeaponCooldownMultiplier = 1.0;
+	SchemeObj->TryGetNumberField(TEXT("weaponCooldownMultiplier"), WeaponCooldownMultiplier);
+	double RealTimeMatchDurationSeconds = 300.0;
+	SchemeObj->TryGetNumberField(TEXT("realTimeMatchDurationSeconds"), RealTimeMatchDurationSeconds);
+	double RealTimeRespawnLives = 3.0;
+	SchemeObj->TryGetNumberField(TEXT("realTimeRespawnLives"), RealTimeRespawnLives);
+	double SuddenDeathTimeSeconds = 120.0;
+	SchemeObj->TryGetNumberField(TEXT("suddenDeathTimeSeconds"), SuddenDeathTimeSeconds);
+
 	// Safe-Clamping: fehlerhafte Mods duerfen das Spiel nicht zum Absturz bringen
 	Scheme->TurnTimeSeconds = static_cast<float>(FMath::Clamp(TurnTime, 5.0, 600.0));
 	Scheme->RetreatTimeSeconds = static_cast<float>(FMath::Clamp(RetreatTime, 0.0, 120.0));
@@ -201,6 +213,13 @@ void UWormModManagerSubsystem::ParseSchemeManifest(const TSharedPtr<FJsonObject>
 	Scheme->bIs2DMode = bIs2DMode;
 	Scheme->PlaneY = static_cast<float>(FMath::Clamp(PlaneY, -100000.0, 100000.0));
 	Scheme->CameraDistance2D = static_cast<float>(FMath::Clamp(CameraDistance2D, 400.0, 10000.0));
+
+	// P2.4: Echtzeit-Modus-Werte anwenden (Safe-Clamping).
+	Scheme->bIsRealTimeMode = bIsRealTimeMode;
+	Scheme->WeaponCooldownMultiplier = static_cast<float>(FMath::Clamp(WeaponCooldownMultiplier, 0.1, 10.0));
+	Scheme->RealTimeMatchDurationSeconds = static_cast<float>(FMath::Clamp(RealTimeMatchDurationSeconds, 30.0, 3600.0));
+	Scheme->RealTimeRespawnLives = static_cast<int32>(FMath::Clamp(RealTimeRespawnLives, 0.0, 99.0));
+	Scheme->SuddenDeathTimeSeconds = static_cast<float>(FMath::Clamp(SuddenDeathTimeSeconds, 10.0, 600.0));
 
 	if (TurnTime < 0.0 || RetreatTime < 0.0 || GravityScale <= 0.0 || FallDamageMultiplier < 0.0)
 	{

@@ -117,4 +117,26 @@ public:
 	/** Sudden-Death-Lava-Anstieg pro Turn (cm, Level 3: früher + schneller). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
 	float LavaRisePerTurn = 250.0f;
+
+	// --- P2.4: Echtzeit-Modus (Liero-Style, 1 Wurm/Team) ---
+
+	/** Aktiviert den Echtzeit-Modus: alle Teams agieren gleichzeitig ohne Runden-Timer. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "RealTime|Mode")
+	bool bIsRealTimeMode = false;
+
+	/** Cooldown-Multiplikator für Waffen im Echtzeit-Modus (1.0 = normale Cooldowns). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "RealTime|Mode")
+	float WeaponCooldownMultiplier = 1.0f;
+
+	/** Gesamtdauer eines Echtzeit-Matches in Sekunden (Standard: 300s = 5 Minuten). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "RealTime|Mode")
+	float RealTimeMatchDurationSeconds = 300.0f;
+
+	/** Respawn-Lives pro Wurm im Echtzeit-Modus (0 = Sudden-Death-Eliminierung). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "RealTime|Mode")
+	int32 RealTimeRespawnLives = 3;
+
+	/** Sudden-Death-Zeit in Sekunden im Echtzeit-Modus (nach dieser Zeit wird das Wasser schneller steigen). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "RealTime|Mode")
+	float SuddenDeathTimeSeconds = 120.0f;
 };

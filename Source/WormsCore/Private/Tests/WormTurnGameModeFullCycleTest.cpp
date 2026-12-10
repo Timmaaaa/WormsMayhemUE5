@@ -46,13 +46,14 @@ bool FWormTurnGameModeFullCycleTest::RunTest(const FString& Parameters)
 	UWormTurnStateMachine* Machine = GameMode->GetTurnStateMachine();
 	TestNotNull(TEXT("TurnStateMachine vorhanden"), Machine);
 
-	// Komplette State-Machine registriert: TurnStart, PlayerControl(Aim), Retreat, PostActionResolve, TurnEnd
+	// Komplette State-Machine registriert: TurnStart, PlayerControl(Aim), Retreat, PostActionResolve, TurnEnd, RealTimeBattle
 	TestNotNull(TEXT("TurnStart-State registriert"), Machine->FindStateByTag(TurnTag(TEXT("Worms.Turn.TurnStart"))));
 	TestNotNull(TEXT("PlayerControl(Aim)-State registriert"), Machine->FindStateByTag(TurnTag(TEXT("Worms.Turn.Aim"))));
 	TestNotNull(TEXT("Retreat-State registriert"), Machine->FindStateByTag(TurnTag(TEXT("Worms.Turn.Retreat"))));
 	TestNotNull(TEXT("PostActionResolve-State registriert"), Machine->FindStateByTag(TurnTag(TEXT("Worms.Turn.PostActionResolve"))));
 	TestNotNull(TEXT("TurnEnd-State registriert"), Machine->FindStateByTag(TurnTag(TEXT("Worms.Turn.TurnEnd"))));
-	TestEqual(TEXT("5 States registriert"), Machine->GetRegisteredStates().Num(), 5);
+	TestNotNull(TEXT("RealTimeBattle-State registriert"), Machine->FindStateByTag(TurnTag(TEXT("Worms.Turn.RealTimeBattle"))));
+	TestEqual(TEXT("6 States registriert"), Machine->GetRegisteredStates().Num(), 6);
 
 	// Turn-Zyklus starten: TurnStart -> PlayerControl (Aim)
 	GameMode->StartTurnCycle();
