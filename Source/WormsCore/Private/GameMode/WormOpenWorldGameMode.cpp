@@ -1,0 +1,207 @@
+#include "GameMode/WormOpenWorldGameMode.h"
+#include "Movement/WormCharacter.h"
+#include "Voxel/WormVoxelWorld.h"
+#include "Voxel/WormVoxelChunkComponent.h"
+#include "Voxel/WormIslandGenerator.h"
+#include "Progression/WormProgressionSubsystem.h"
+#include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/SkyLight.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
+
+AWormOpenWorldGameMode::AWormOpenWorldGameMode()
+{
+	// AWormCharacter als Default-Pawn, um TNotNull-Crash zu vermeiden.
+	DefaultPawnClass = AWormCharacter::StaticClass();
+}
+
+void AWormOpenWorldGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+
+	// Progression-Subsystem holen (GameInstance-Subsystem).
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		ProgressionSubsystem = GI->GetSubsystem<UWormProgressionSubsystem>();
+	}
+
+	// Overworld-Voxel-Welt spawnen und generieren.
+	SpawnVoxelWorld();
+	GenerateOpenWorld();
+
+	// Squad-Würmer spawnen.
+	SpawnSquadWorms();
+
+	// Lighting-Fallbacks.
+	SpawnLightingFallback();
+}
+
+void AWormOpenWorldGameMode::StartPlay()
+{
+	Super::StartPlay();
+
+	// Aktiven Wurm possessen.
+	PossessActiveWorm();
+
+	UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: StartPlay — %d Squad-Würmer, Seed=%d, Islands=%d"),
+		SquadWorms.Num(), WorldSeed, IslandCount);
+}
+
+void AWormOpenWorldGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	// Wind-Velocity (für Ballistik) — einfach deterministisch aus Seed.
+	const FRandomStream Stream(WorldSeed);
+	const float WindRad = Stream.FRandRange(0.0f, 2.0f * PI);
+	const float WindStrength = Stream.FRandRange(50.0f, 200.0f);
+	WindVelocity = FVector(FMath::Cos(WindRad), FMath::Sin(WindRad), 0.0f) * WindStrength;
+}
+
+void AWormOpenWorldGameMode::CycleToNextWorm()
+{
+	if (SquadWorms.IsEmpty())
+	{
+		return;
+	}
+
+	ActiveWormIndex = (ActiveWormIndex + 1) % SquadWorms.Num();
+	PossessActiveWorm();
+
+	UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Squad-Wechsel zu Wurm %d/%d"),
+		ActiveWormIndex + 1, SquadWorms.Num());
+}
+
+void AWormOpenWorldGameMode::PossessActiveWorm()
+{
+	if (!SquadWorms.IsValidIndex(ActiveWormIndex))
+	{
+		return;
+	}
+
+	AWormCharacter* ActiveWorm = SquadWorms[ActiveWormIndex].Get();
+	if (!ActiveWorm)
+	{
+		return;
+	}
+
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+	{
+		PC->Possess(ActiveWorm);
+		PC->SetViewTargetWithBlend(ActiveWorm, 0.25f, EViewTargetBlendFunction::VTBlend_Cubic);
+		UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Wurm %d possessiert"), ActiveWormIndex);
+	}
+}
+
+void AWormOpenWorldGameMode::SpawnSquadWorms()
+{
+	// 3 Würmer als Squad-Default.
+	const int32 SquadSize = 3;
+
+	for (int32 i = 0; i < SquadSize; ++i)
+	{
+		FVector SpawnLocation(500.0f * i, 0.0f, 800.0f);
+
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		AWormCharacter* Worm = GetWorld()->SpawnActor<AWormCharacter>(
+			FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+
+		if (Worm)
+		{
+			Worm->SetActorLocation(SpawnLocation);
+			SquadWorms.Add(Worm);
+			UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Squad-Wurm %d gespawned bei (%.0f, %.0f, %.0f)"),
+				i + 1, SpawnLocation.X, SpawnLocation.Y, SpawnLocation.Z);
+		}
+	}
+}
+
+void AWormOpenWorldGameMode::GenerateOpenWorld()
+{
+	if (!OpenWorldVoxelWorld)
+	{
+		UE_LOG(LogTemp, Error, TEXT("OpenWorldGameMode: OpenWorld-Voxel-Welt nicht initialisiert"));
+		return;
+	}
+
+	OpenWorldVoxelWorld->ChunkGridDimensions = ChunkGridDimensions;
+
+	// Archipel-Parameter: mehrere Inseln verteilt.
+	WormsIsland::FWormIslandParams IslandParams;
+	IslandParams.IslandRadius = IslandRadius;
+	IslandParams.IslandCount = IslandCount;
+	IslandParams.IslandSpacing = IslandRadius * 2.5f;
+	IslandParams.Seed = WorldSeed;
+	IslandParams.PeakHeight = 400.0f;
+	IslandParams.NoiseAmplitude = 120.0f;
+	IslandParams.PalmDensity = 0.2f;
+	IslandParams.CavernDensity = 0.1f;
+
+	OpenWorldVoxelWorld->InitializeWorld([&IslandParams](const FIntVector& ChunkIdx, UWormVoxelChunkComponent& Chunk)
+	{
+		const TFunctionRef<int32(const FVector&)> MaterialFunc =
+			[&IslandParams](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandMaterialId(WorldPos, IslandParams);
+			};
+
+		Chunk.InitializeFromDensityFunction(
+			[&IslandParams](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandDensity(WorldPos, IslandParams);
+			},
+			&MaterialFunc);
+	});
+
+	UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Overworld generiert — %d Chunks, %d Inseln"),
+		OpenWorldVoxelWorld->GetChunkSpatialHash().Num(), IslandCount);
+}
+
+void AWormOpenWorldGameMode::SpawnVoxelWorld()
+{
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	SpawnParams.Name = MakeUniqueObjectName(GetWorld(), AWormVoxelWorld::StaticClass(), TEXT("OpenWorldVoxelWorld"));
+
+	OpenWorldVoxelWorld = GetWorld()->SpawnActor<AWormVoxelWorld>(
+		AWormVoxelWorld::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+
+	if (!OpenWorldVoxelWorld)
+	{
+		UE_LOG(LogTemp, Error, TEXT("OpenWorldGameMode: OpenWorld-Voxel-Welt konnte nicht gespawnt werden"));
+	}
+}
+
+void AWormOpenWorldGameMode::SpawnLightingFallback()
+{
+	// DirectionalLight.
+	FActorSpawnParameters LightParams;
+	LightParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	ADirectionalLight* DirectionalLight = GetWorld()->SpawnActor<ADirectionalLight>(
+		FVector(0.0f, 0.0f, 1000.0f), FRotator(-45.0f, -45.0f, 0.0f), LightParams);
+
+	if (DirectionalLight)
+	{
+		DirectionalLight->GetLightComponent()->SetIntensity(10.0f);
+	}
+
+	// SkyLight.
+	ASkyLight* SkyLight = GetWorld()->SpawnActor<ASkyLight>(
+		FVector(0.0f, 0.0f, 500.0f), FRotator::ZeroRotator, LightParams);
+
+	// SkyAtmosphere.
+	AActor* AtmosphereActor = GetWorld()->SpawnActor<AActor>(FVector::ZeroVector, FRotator::ZeroRotator, LightParams);
+	if (AtmosphereActor)
+	{
+		USkyAtmosphereComponent* Atmosphere = NewObject<USkyAtmosphereComponent>(AtmosphereActor);
+		Atmosphere->RegisterComponent();
+		Atmosphere->AttachToComponent(AtmosphereActor->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Lighting-Fallbacks gespawned"));
+}

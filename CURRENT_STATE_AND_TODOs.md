@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-10 · **P4.1 Map-Creator Sculpting & Objects** · Build grün (Exit 0) · 55/55 Tests · Branch `main`
+2026-12-10 · **P4.2a OpenWorld GameMode + Overworld Voxel-Streaming** · Build grün (Exit 0) · 58/58 Tests · Branch `main`
 
 ## Current State
 
@@ -47,6 +47,7 @@
 - [x] **No-Bedrock Terrain**: Bedrock (`MaterialId == 4`) aus `WormsVoxel`, `UWormVoxelChunkComponent`, `AWormVoxelWorld`, `WormIslandGenerator` & `Tools/Scripts/` entfernt; 100% zerstörbar bis `KillZ` (`Worms.Voxel.FullDestructibilityNoBedrock`)
 - [x] **P4.1 – Map-Creator Random Map Preview & Bake**: `AWormMapEditorMode` + `UWormMapEditorWidget` (Seed/Randomize, Live-Preview-Kamera, Biome/Scale/Cavern/Bridge/Mirror, Spawn/Barrel-Marker, Bake -> Editable Chunks, Sculpting, `.wmap` & Mod-Export, `Worms.MapEditor.RandomMapPreviewAndBake`) · 45/45 Tests grün
 - [x] **P4.1 – Sculpting Brushes & Object Placement**: `EWormSculptBrushShape` (Sphere/Box/Cylinder), `EWormSculptMode` (Add/Subtract/Smooth), `SculptWithBrush()` mit Mirror-Symmetrie (X-Achse), `PlaceObjectMarker()`/`RemoveObjectMarker()`, `.wmap`-Persistenz `placedObjects`, Tests `Worms.MapEditor.SculptingBrushes` + `Worms.MapEditor.ObjectPlacement` · 55/55 Tests grün
+- [x] **P4.2a – OpenWorld GameMode + Overworld Voxel-Streaming**: `AWormOpenWorldGameMode` (Squad-Verwaltung `CycleToNextWorm()`/`PossessActiveWorm()`, prozedurale Archipel-Generierung via `FWormIslandParams`, Lighting-Fallback, deterministische Wind-Berechnung), 3 Tests `Worms.OpenWorld.GameModeInitialization` + `Worms.OpenWorld.VoxelGeneration` + `Worms.OpenWorld.SquadManagement` · 58/58 Tests grün
 
 ## Bugfix-Sprint 2026-12-10 (RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race)
 

@@ -152,7 +152,10 @@
     - **P4.1 Fortschritt:** `SculptWithBrush()` (Sphere/Box/Cylinder, Add/Subtract/Smooth), Mirror-Symmetrie (X-Achse), `PlaceObjectMarker()`/`RemoveObjectMarker()`, `.wmap`-Persistenz `placedObjects`, Tests `Worms.MapEditor.SculptingBrushes` + `Worms.MapEditor.ObjectPlacement` (55/55 Tests grün)
 
 ### 4.2 OpenWorld-Spielmodus (Overworld + Gegnerische Forts als Kampf-Missionen)
-- [ ] **Große OpenWorld-Oberwelt (`OpenWorld_Archipelago.umap`):**
+- [x] **Große OpenWorld-Oberwelt (`AWormOpenWorldGameMode`):**
+  - Weitläufige, gestreamte Voxel-/Insel-Oberwelt mit konfigurierbarem Chunk-Grid (`ChunkGridDimensions`) und prozeduraler Archipel-Generierung via `FWormIslandParams`
+  - Freie Bewegung ohne Runden-Timer, Squad-Verwaltung (`CycleToNextWorm()`, `PossessActiveWorm()`), Lighting-Fallback, deterministische Wind-Berechnung aus Seed
+  - **P4.2a Fortschritt:** `AWormOpenWorldGameMode` (Header + Cpp), 3 Automation-Tests `Worms.OpenWorld.GameModeInitialization` + `Worms.OpenWorld.VoxelGeneration` + `Worms.OpenWorld.SquadManagement` (58/58 Tests grün)
   - Weitläufige, gestreamte Voxel-/Insel-Oberwelt (World Partition / Chunk-Streaming) mit verschiedenen Klimazonen (Küste, Industrie-Ödland, Vulkan-Gebirge)
   - Freie Erkundung mit dem eigenen Wurm-Trupp (Laufen, Ninja-Seil, Jetpack, Brücken & Geheimverstecke) ohne Runden-Timer
 - [ ] **Gegnerische Forts & Fraktionen:**
