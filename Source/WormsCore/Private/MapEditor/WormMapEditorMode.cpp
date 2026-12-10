@@ -270,6 +270,116 @@ bool AWormMapEditorMode::SculptAtWorldPos(const FVector& WorldPos, float Radius,
 	return true;
 }
 
+bool AWormMapEditorMode::SculptWithBrush(const FVector& WorldPos, float Radius, EWormSculptBrushShape Shape,
+	EWormSculptMode Mode, int32 MaterialId, bool bMirrorX)
+{
+	if (!bPreviewBaked || !EditableVoxelWorld)
+	{
+		return false;
+	}
+
+	const float ClampedRadius = FMath::Max(25.0f, Radius);
+
+	// Symmetrie-Achse: gespiegelte Position (X-Achse um 0).
+	TArray<FVector> Targets;
+	Targets.Add(WorldPos);
+	if (bMirrorX)
+	{
+		Targets.Add(FVector(-WorldPos.X, WorldPos.Y, WorldPos.Z));
+	}
+
+	for (const FVector& Target : Targets)
+	{
+		for (const TPair<FIntVector, TObjectPtr<UWormVoxelChunkComponent>>& Pair : EditableVoxelWorld->GetChunkSpatialHash())
+		{
+			UWormVoxelChunkComponent* Chunk = Pair.Value.Get();
+			if (!Chunk)
+			{
+				continue;
+			}
+
+			switch (Mode)
+			{
+			case EWormSculptMode::Add:
+				switch (Shape)
+				{
+				case EWormSculptBrushShape::Sphere:
+					Chunk->ApplyAdditiveBrush(Target, ClampedRadius, MaterialId);
+					break;
+				case EWormSculptBrushShape::Box:
+					Chunk->ApplyBrushBox(Target, ClampedRadius, true, MaterialId);
+					break;
+				case EWormSculptBrushShape::Cylinder:
+					Chunk->ApplyBrushCylinder(Target, ClampedRadius, ClampedRadius, true, MaterialId);
+					break;
+				}
+				break;
+
+			case EWormSculptMode::Subtract:
+				switch (Shape)
+				{
+				case EWormSculptBrushShape::Sphere:
+				{
+					TMap<int32, float> ResistanceLookup;
+					for (int32 MatId = 1; MatId <= 9; ++MatId)
+					{
+						ResistanceLookup.Add(MatId, EditableVoxelWorld->GetMaterialBlastResistance(MatId));
+					}
+					EditableVoxelWorld->ApplySphericalCrater(Target, ClampedRadius, 1.0f, ResistanceLookup);
+					break;
+				}
+				case EWormSculptBrushShape::Box:
+					Chunk->ApplyBrushBox(Target, ClampedRadius, false, MaterialId);
+					break;
+				case EWormSculptBrushShape::Cylinder:
+					Chunk->ApplyBrushCylinder(Target, ClampedRadius, ClampedRadius, false, MaterialId);
+					break;
+				}
+				break;
+
+			case EWormSculptMode::Smooth:
+				Chunk->ApplySmoothBrush(Target, ClampedRadius);
+				break;
+			}
+		}
+	}
+
+	return true;
+}
+
+bool AWormMapEditorMode::PlaceObjectMarker(const FVector& Location, bool bIsBarrel, int32 TeamIndex)
+{
+	FWormMapSpawnPreview Marker;
+	Marker.Location = Location;
+	Marker.bIsBarrel = bIsBarrel;
+	Marker.TeamIndex = bIsBarrel ? -1 : TeamIndex;
+	PlacedObjectMarkers.Add(Marker);
+	return true;
+}
+
+bool AWormMapEditorMode::RemoveObjectMarker(const FVector& Location, float Tolerance)
+{
+	int32 BestIdx = INDEX_NONE;
+	float BestDistSq = FMath::Square(Tolerance);
+
+	for (int32 i = 0; i < PlacedObjectMarkers.Num(); ++i)
+	{
+		const float DistSq = FVector::DistSquared(PlacedObjectMarkers[i].Location, Location);
+		if (DistSq < BestDistSq)
+		{
+			BestDistSq = DistSq;
+			BestIdx = i;
+		}
+	}
+
+	if (BestIdx != INDEX_NONE)
+	{
+		PlacedObjectMarkers.RemoveAt(BestIdx);
+		return true;
+	}
+	return false;
+}
+
 bool AWormMapEditorMode::SerializeMapJson(const FString& MapName, FString& OutJson) const
 {
 	TSharedRef<FJsonObject> RootObj = MakeShared<FJsonObject>();
@@ -300,6 +410,20 @@ bool AWormMapEditorMode::SerializeMapJson(const FString& MapName, FString& OutJs
 		MarkerArray.Add(MakeShared<FJsonValueObject>(MObj));
 	}
 	RootObj->SetArrayField(TEXT("markers"), MarkerArray);
+
+	// P4.1: Manuell platzierte Objekt-Marker in .wmap persistieren.
+	TArray<TSharedPtr<FJsonValue>> PlacedMarkerArray;
+	for (const FWormMapSpawnPreview& Marker : PlacedObjectMarkers)
+	{
+		TSharedRef<FJsonObject> MObj = MakeShared<FJsonObject>();
+		MObj->SetNumberField(TEXT("x"), Marker.Location.X);
+		MObj->SetNumberField(TEXT("y"), Marker.Location.Y);
+		MObj->SetNumberField(TEXT("z"), Marker.Location.Z);
+		MObj->SetBoolField(TEXT("isBarrel"), Marker.bIsBarrel);
+		MObj->SetNumberField(TEXT("teamIndex"), Marker.TeamIndex);
+		PlacedMarkerArray.Add(MakeShared<FJsonValueObject>(MObj));
+	}
+	RootObj->SetArrayField(TEXT("placedObjects"), PlacedMarkerArray);
 
 	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&OutJson);
 	return FJsonSerializer::Serialize(RootObj, Writer);

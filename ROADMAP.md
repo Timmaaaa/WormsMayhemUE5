@@ -138,17 +138,18 @@
 *Ziel: Spieler bauen eigene Voxel-Welten und erkunden eine zusammenhängende OpenWorld mit gegnerischen Forts und Missionen.*
 
 ### 4.1 In-Game Map-Creator (`AWormMapEditorMode`)
-- [ ] **3D-Voxel-Sculpting-Werkzeuge:**
-  - Kugel-, Würfel- und Zylinder-Pinsel (Hinzufügen / Abtragen / Glätten)
-  - Material-Pinsel (Gras, Erde, Fels — komplett zerstörbar ohne Bedrock) + Spiegelungs-/Symmetrie-Achse für faire Multiplayer-Karten
-  - [x] **Randomly Generated Worm Map mit Live-Preview (`AWormMapEditorMode` & `UWormMapEditorWidget`):**
+- [x] **3D-Voxel-Sculpting-Werkzeuge:**
+  - [x] Kugel-, Würfel- und Zylinder-Pinsel (Hinzufügen / Abtragen / Glätten)
+  - [x] Material-Pinsel (Gras, Erde, Fels — komplett zerstörbar ohne Bedrock) + Spiegelungs-/Symmetrie-Achse für faire Multiplayer-Karten
+- [x] **Objekt- & Regel-Platzierung:** Team-Spawnpunkte, Nachschub-Kisten-Zonen, explosive Fässer, Wasser-/Lava-Höhe und Himmelbox/Beleuchtung
+- [x] **Speichern, Teilen & ModSDK-Export:**
+  - [x] Speichert kompakte `.wmap`-Dateien (Voxel-SDF + Metadaten) unter `Saved/CustomMaps/`
+  - [x] Ein-Klick-Export als fertiges `Mods/<MapName>/`-Paket inkl. `mod.json` zum direkten Teilen mit anderen Spielern
+- [x] **Randomly Generated Worm Map mit Live-Preview (`AWormMapEditorMode` & `UWormMapEditorWidget`):**
     - Zufalls-Seed-Generator (*„Randomize Map“*-Button + Seed-Eingabe) mit **sofortiger 3D/2D-Live-Vorschau** im Editor-Viewport vor dem Bearbeiten
     - Konfigurierbare Generator-Parameter: Insel-Typ/Biom (*Classic Atoll*, *Sunbleached Atoll*, *Ironclad Foundry*, *Obsidian Caldera*), `IslandScale`, `CavernDensity`, `BridgeCount`, `bMirrorSymmetry` und automatische Team-Spawn-/Prop-Vorschau
     - **„Generate & Edit“-Button:** Übernimmt die generierte Vorschau-Insel direkt in die editierbaren Voxel-Chunks zum Weiter-Sculpten, Speichern als `.wmap` (`Saved/CustomMaps/`) oder ModSDK-Export (`Mods/<MapName>/`) — verifiziert durch `Worms.MapEditor.RandomMapPreviewAndBake` (45/45 Tests grün)
-- [ ] **Objekt- & Regel-Platzierung:** Team-Spawnpunkte, Nachschub-Kisten-Zonen, explosive Fässer, Wasser-/Lava-Höhe und Himmelbox/Beleuchtung
-- [ ] **Speichern, Teilen & ModSDK-Export:**
-  - Speichert kompakte `.wmap`-Dateien (Voxel-SDF + Metadaten) unter `Saved/CustomMaps/`
-  - Ein-Klick-Export als fertiges `Mods/<MapName>/`-Paket inkl. `mod.json` zum direkten Teilen mit anderen Spielern
+    - **P4.1 Fortschritt:** `SculptWithBrush()` (Sphere/Box/Cylinder, Add/Subtract/Smooth), Mirror-Symmetrie (X-Achse), `PlaceObjectMarker()`/`RemoveObjectMarker()`, `.wmap`-Persistenz `placedObjects`, Tests `Worms.MapEditor.SculptingBrushes` + `Worms.MapEditor.ObjectPlacement` (55/55 Tests grün)
 
 ### 4.2 OpenWorld-Spielmodus (Overworld + Gegnerische Forts als Kampf-Missionen)
 - [ ] **Große OpenWorld-Oberwelt (`OpenWorld_Archipelago.umap`):**

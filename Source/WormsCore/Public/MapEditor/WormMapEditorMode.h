@@ -66,6 +66,24 @@ struct WORMSCORE_API FWormMapSpawnPreview
 	int32 TeamIndex = 0;
 };
 
+/** Pinsel-Formen für das 3D-Voxel-Sculpting (P4.1). */
+UENUM(BlueprintType)
+enum class EWormSculptBrushShape : uint8
+{
+	Sphere UMETA(DisplayName = "Sphere"),
+	Box UMETA(DisplayName = "Box"),
+	Cylinder UMETA(DisplayName = "Cylinder")
+};
+
+/** Pinsel-Operationen für das Sculpting (P4.1). */
+UENUM(BlueprintType)
+enum class EWormSculptMode : uint8
+{
+	Add UMETA(DisplayName = "Add"),
+	Subtract UMETA(DisplayName = "Subtract"),
+	Smooth UMETA(DisplayName = "Smooth")
+};
+
 /**
  * In-Game Map-Creator GameMode mit Random-Map-Generator, Live-Preview und Bake in editierbare Chunks.
  */
@@ -103,6 +121,22 @@ public:
 	/** Sculptet auf der gebackenen editierbaren VoxelWorld (Abtragen via Krater oder Hinzufügen). */
 	UFUNCTION(BlueprintCallable, Category = "MapEditor")
 	bool SculptAtWorldPos(const FVector& WorldPos, float Radius, bool bAddTerrain, int32 MaterialId = 2);
+
+	/** P4.1: Pinsel-basiertes Sculpting (Kugel/Würfel/Zylinder, Add/Subtract/Smooth, Symmetrie). */
+	UFUNCTION(BlueprintCallable, Category = "MapEditor")
+	bool SculptWithBrush(const FVector& WorldPos, float Radius, EWormSculptBrushShape Shape,
+		EWormSculptMode Mode, int32 MaterialId = 2, bool bMirrorX = false);
+
+	/** P4.1: Platziert ein Objekt (Team-Spawn, Barrel, Crate) an der Position. */
+	UFUNCTION(BlueprintCallable, Category = "MapEditor")
+	bool PlaceObjectMarker(const FVector& Location, bool bIsBarrel, int32 TeamIndex = 0);
+
+	/** P4.1: Entfernt den Objekt-Marker am nächsten zur Position (Radius-Toleranz). */
+	UFUNCTION(BlueprintCallable, Category = "MapEditor")
+	bool RemoveObjectMarker(const FVector& Location, float Tolerance = 150.0f);
+
+	/** P4.1: Alle Objekt-Marker der EditableWorld (für Save/Export). */
+	const TArray<FWormMapSpawnPreview>& GetPlacedObjectMarkers() const { return PlacedObjectMarkers; }
 
 	/** Speichert die aktuelle editierbare Map unter Saved/CustomMaps/<MapName>.wmap. */
 	UFUNCTION(BlueprintCallable, Category = "MapEditor")
@@ -160,6 +194,10 @@ protected:
 
 	UPROPERTY(Transient)
 	TArray<FWormMapSpawnPreview> PreviewMarkers;
+
+	/** P4.1: manuell platzierte Objekt-Marker (überleben Bake, landen in .wmap). */
+	UPROPERTY(Transient)
+	TArray<FWormMapSpawnPreview> PlacedObjectMarkers;
 
 	bool bPreviewBaked = false;
 	float PreviewOrbitAngle = 0.0f;

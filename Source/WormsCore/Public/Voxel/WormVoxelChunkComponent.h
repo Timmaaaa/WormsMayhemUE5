@@ -93,6 +93,17 @@ public:
 	/** Fügt Voxel-Terrain kugelförmig hinzu (Editor-Sculpting-Pinsel). */
 	void ApplyAdditiveBrush(const FVector& WorldCenter, float WorldRadius, int32 MaterialId);
 
+	// --- P4.1: Sculpting-Pinsel-Varianten (Kugel, Würfel, Zylinder) + Glätten ---
+
+	/** Würfel-Pinsel: additiv/subtraktiv im achsparallelen Quader. */
+	void ApplyBrushBox(const FVector& WorldCenter, float HalfExtent, bool bAdd, int32 MaterialId);
+
+	/** Zylinder-Pinsel: additiv/subtraktiv entlang der Z-Achse. */
+	void ApplyBrushCylinder(const FVector& WorldCenter, float Radius, float HalfHeight, bool bAdd, int32 MaterialId);
+
+	/** Glätt-Pinsel: mittelt Dichte nachbarschaftlicher Solids (weiche Kanten). */
+	void ApplySmoothBrush(const FVector& WorldCenter, float Radius);
+
 	/** Weltursprung des Chunks in Weltkoordinaten. */
 	FVector GetChunkWorldOrigin() const { return CachedChunkOrigin; }
 

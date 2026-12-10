@@ -139,6 +139,136 @@ void UWormVoxelChunkComponent::ApplyAdditiveBrush(const FVector& WorldCenter, fl
 	MarkChunkDirty();
 }
 
+void UWormVoxelChunkComponent::ApplyBrushBox(const FVector& WorldCenter, float HalfExtent, bool bAdd, int32 MaterialId)
+{
+	for (int32 Z = 0; Z < WormsVoxel::ChunkSize; ++Z)
+	{
+		for (int32 Y = 0; Y < WormsVoxel::ChunkSize; ++Y)
+		{
+			for (int32 X = 0; X < WormsVoxel::ChunkSize; ++X)
+			{
+				const FVector VoxelWorld = LocalVoxelToWorld(X, Y, Z);
+				const bool bInside =
+					FMath::Abs(VoxelWorld.X - WorldCenter.X) <= HalfExtent &&
+					FMath::Abs(VoxelWorld.Y - WorldCenter.Y) <= HalfExtent &&
+					FMath::Abs(VoxelWorld.Z - WorldCenter.Z) <= HalfExtent;
+				if (!bInside)
+				{
+					continue;
+				}
+				const int32 Idx = FieldIndex(X, Y, Z);
+				if (bAdd)
+				{
+					DensityField[Idx] = FMath::Max(DensityField[Idx] - 2.0f, -1.0f);
+					if (MaterialIdField[Idx] == 0)
+					{
+						MaterialIdField[Idx] = FMath::Max(1, MaterialId);
+					}
+				}
+				else
+				{
+					DensityField[Idx] = FMath::Max(DensityField[Idx], 1.0f);
+				}
+			}
+		}
+	}
+	MarkChunkDirty();
+}
+
+void UWormVoxelChunkComponent::ApplyBrushCylinder(const FVector& WorldCenter, float Radius, float HalfHeight, bool bAdd, int32 MaterialId)
+{
+	const float RadiusSq = Radius * Radius;
+	for (int32 Z = 0; Z < WormsVoxel::ChunkSize; ++Z)
+	{
+		for (int32 Y = 0; Y < WormsVoxel::ChunkSize; ++Y)
+		{
+			for (int32 X = 0; X < WormsVoxel::ChunkSize; ++X)
+			{
+				const FVector VoxelWorld = LocalVoxelToWorld(X, Y, Z);
+				const FVector Offset = VoxelWorld - WorldCenter;
+				const bool bInRadius = (Offset.X * Offset.X + Offset.Y * Offset.Y) <= RadiusSq;
+				const bool bInHeight = FMath::Abs(Offset.Z) <= HalfHeight;
+				if (!bInRadius || !bInHeight)
+				{
+					continue;
+				}
+				const int32 Idx = FieldIndex(X, Y, Z);
+				if (bAdd)
+				{
+					DensityField[Idx] = FMath::Max(DensityField[Idx] - 2.0f, -1.0f);
+					if (MaterialIdField[Idx] == 0)
+					{
+						MaterialIdField[Idx] = FMath::Max(1, MaterialId);
+					}
+				}
+				else
+				{
+					DensityField[Idx] = FMath::Max(DensityField[Idx], 1.0f);
+				}
+			}
+		}
+	}
+	MarkChunkDirty();
+}
+
+void UWormVoxelChunkComponent::ApplySmoothBrush(const FVector& WorldCenter, float Radius)
+{
+	// Glättet Solids: Dichte wird Richtung lokaler Mitte gemittelt (sanfte Kanten).
+	const float RadiusSq = Radius * Radius;
+
+	// Ziel-Dichten zuerst berechnen, damit das Mitteln nicht sequenziell driftet.
+	TArray<float> Smoothed(DensityField);
+
+	for (int32 Z = 0; Z < WormsVoxel::ChunkSize; ++Z)
+	{
+		for (int32 Y = 0; Y < WormsVoxel::ChunkSize; ++Y)
+		{
+			for (int32 X = 0; X < WormsVoxel::ChunkSize; ++X)
+			{
+				const FVector VoxelWorld = LocalVoxelToWorld(X, Y, Z);
+				if (FVector::DistSquared(VoxelWorld, WorldCenter) > RadiusSq)
+				{
+					continue;
+				}
+				const int32 Idx = FieldIndex(X, Y, Z);
+				if (DensityField[Idx] <= WormsVoxel::DensitySolidThreshold)
+				{
+					continue; // Air bleibt Air.
+				}
+
+				// Nachbarschaft im 3x3x3-Block mitteln.
+				float Sum = 0.0f;
+				int32 Count = 0;
+				for (int32 dZ = -1; dZ <= 1; ++dZ)
+				{
+					for (int32 dY = -1; dY <= 1; ++dY)
+					{
+						for (int32 dX = -1; dX <= 1; ++dX)
+						{
+							const int32 NX = X + dX, NY = Y + dY, NZ = Z + dZ;
+							if (NX < 0 || NX >= WormsVoxel::ChunkSize ||
+								NY < 0 || NY >= WormsVoxel::ChunkSize ||
+								NZ < 0 || NZ >= WormsVoxel::ChunkSize)
+							{
+								continue;
+							}
+							Sum += DensityField[FieldIndex(NX, NY, NZ)];
+							Count++;
+						}
+					}
+				}
+				if (Count > 0)
+				{
+					Smoothed[Idx] = Sum / Count;
+				}
+			}
+		}
+	}
+
+	DensityField = MoveTemp(Smoothed);
+	MarkChunkDirty();
+}
+
 void UWormVoxelChunkComponent::MarkChunkDirty()
 {
 	bPendingRebuild = true;
