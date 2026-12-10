@@ -189,10 +189,12 @@ namespace WormsIsland
 
 	float EvalIslandSurfaceHeight(float WorldX, float WorldY, const FWormIslandParams& Params)
 	{
+		const float EffectiveX = Params.bMirrorSymmetry ? FMath::Abs(WorldX) : WorldX;
+
 		// P2.3 Level 3: Obsidian Caldera (Vulkan-Krater mit tiefem Zentrum).
 		if (Params.IslandType == 2)
 		{
-			const float Radial = FMath::Sqrt(WorldX * WorldX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
+			const float Radial = FMath::Sqrt(EffectiveX * EffectiveX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
 
 			// Krater-Struktur: Tiefer im Zentrum, hoeher am Rand.
 			const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
@@ -215,7 +217,7 @@ namespace WormsIsland
 		// P2.3 Level 2: Industrie-Festung (flache Plattform, keine Inselkette).
 		if (Params.IslandType == 1)
 		{
-			const float Radial = FMath::Sqrt(WorldX * WorldX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
+			const float Radial = FMath::Sqrt(EffectiveX * EffectiveX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
 
 			// Flache Festungs-Plattform (Basis 200, Basis-Peak 800).
 			const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
@@ -249,7 +251,7 @@ namespace WormsIsland
 		{
 			// Insel-Zentren entlang X-Achse versetzt.
 			const float IslandCenterX = (IslandIdx - (Params.IslandCount - 1) * 0.5f) * Params.IslandSpacing;
-			const float LocalX = WorldX - IslandCenterX;
+			const float LocalX = EffectiveX - IslandCenterX;
 			const float Radial = FMath::Sqrt(LocalX * LocalX + WorldY * WorldY) / FMath::Max(1.0f, IslandWorldRadius);
 
 			// 1 im Zentrum, 0 am und jenseits des Radius.
@@ -278,17 +280,53 @@ namespace WormsIsland
 
 	float EvalIslandDensity(const FVector& WorldPos, const FWormIslandParams& Params)
 	{
-		const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
-		return (WorldPos.Z - Height) / WormsVoxel::VoxelSize;
+		const FVector EffectivePos(Params.bMirrorSymmetry ? FMath::Abs(WorldPos.X) : WorldPos.X, WorldPos.Y, WorldPos.Z);
+		const float Height = EvalIslandSurfaceHeight(EffectivePos.X, EffectivePos.Y, Params);
+		float Density = (EffectivePos.Z - Height) / WormsVoxel::VoxelSize;
+
+		// Optionale Brücken zwischen benachbarten Inseln (bei IslandCount > 1 und BridgeCount > 0).
+		if (Params.BridgeCount > 0 && Params.IslandCount > 1 && Density > 0.0f)
+		{
+			const float BridgeZ = Params.PeakHeight * 0.35f;
+			const float BridgeHalfThickness = 50.0f;
+			const float BridgeHalfWidth = 100.0f;
+			if (FMath::Abs(EffectivePos.Z - BridgeZ) < BridgeHalfThickness && FMath::Abs(EffectivePos.Y) < BridgeHalfWidth)
+			{
+				const float MaxBridgeX = (Params.IslandCount - 1) * 0.5f * Params.IslandSpacing;
+				if (FMath::Abs(EffectivePos.X) <= MaxBridgeX)
+				{
+					Density = FMath::Min(Density, -1.0f);
+				}
+			}
+		}
+
+		// Optionale Höhlen/Tunnel im Inneren der Insel.
+		if (Params.CavernDensity > 0.0f && Density < -0.5f)
+		{
+			const float CavernNoise = ValueNoise(EffectivePos, Params.NoiseFrequency * 2.2f, Params.Seed + 303);
+			const float Threshold = 1.0f - FMath::Clamp(Params.CavernDensity, 0.0f, 1.0f) * 0.55f;
+			if (CavernNoise > Threshold)
+			{
+				Density = FMath::Max(Density, (CavernNoise - Threshold) * 4.0f);
+			}
+		}
+
+		return Density;
 	}
 
 	int32 EvalIslandMaterialId(const FVector& WorldPos, const FWormIslandParams& Params)
 	{
+		const FVector EffectivePos(Params.bMirrorSymmetry ? FMath::Abs(WorldPos.X) : WorldPos.X, WorldPos.Y, WorldPos.Z);
+		if (EvalIslandDensity(EffectivePos, Params) > WormsVoxel::DensitySolidThreshold)
+		{
+			return 0; // Luft (inkl. Höhlen)
+		}
+
 		// P2.3 Level 3: Obsidian Caldera (Material-IDs 0=Luft, 9=Obsidian).
 		if (Params.IslandType == 2)
 		{
-			const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
-			const float Depth = Height - WorldPos.Z;
+			const float Height = EvalIslandSurfaceHeight(EffectivePos.X, EffectivePos.Y, Params);
+			const float Depth = Height - EffectivePos.Z;
 
 			if (Depth < 0.0f)
 			{
@@ -296,7 +334,7 @@ namespace WormsIsland
 			}
 
 			// Obsidian-Bögen (Material-ID 9, zerbrechlich).
-			if (EvalObsidianArch(WorldPos, Params))
+			if (EvalObsidianArch(EffectivePos, Params))
 			{
 				return 9; // Obsidian (Material-ID 9, zerbrechlich).
 			}
@@ -308,8 +346,8 @@ namespace WormsIsland
 		// P2.3 Level 2: Industrie-Festung (Material-IDs 0=Luft, 6=Stahl, 7=Fass, 8=Schacht).
 		if (Params.IslandType == 1)
 		{
-			const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
-			const float Depth = Height - WorldPos.Z;
+			const float Height = EvalIslandSurfaceHeight(EffectivePos.X, EffectivePos.Y, Params);
+			const float Depth = Height - EffectivePos.Z;
 
 			if (Depth < 0.0f)
 			{
@@ -317,19 +355,19 @@ namespace WormsIsland
 			}
 
 			// Schächte (Material-ID 8, Luft in Festung).
-			if (EvalShaft(WorldPos, Params))
+			if (EvalShaft(EffectivePos, Params))
 			{
 				return 0; // Schacht = Luft (löchrig).
 			}
 
 			// Stahlträger (Material-ID 6, bAllowRopeAttach=false).
-			if (EvalSteelBeam(WorldPos, Params))
+			if (EvalSteelBeam(EffectivePos, Params))
 			{
 				return 6; // Stahl (Material-ID 6, kein Rope-Attach).
 			}
 
 			// Explosive Fässer (Material-ID 7, wird in GameMode als Prop gespawnt).
-			if (EvalBarrelSpawn(WorldPos, Params))
+			if (EvalBarrelSpawn(EffectivePos, Params))
 			{
 				return 7; // Fass (Material-ID 7, wird als AWormDestructibleProp gespawnt).
 			}
@@ -338,31 +376,26 @@ namespace WormsIsland
 			return 3;
 		}
 
-		const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
-		const float Depth = Height - WorldPos.Z; // Abstand unter Oberfläche (>0 = unter der Oberfläche)
+		const float Height = EvalIslandSurfaceHeight(EffectivePos.X, EffectivePos.Y, Params);
+		const float Depth = Height - EffectivePos.Z; // Abstand unter Oberfläche (>0 = unter der Oberfläche)
 
 		if (Depth < 0.0f)
 		{
-			return 0; // Luft (oberhalb der Oberfläche)
+			// Brücke zwischen Inseln: Dirt/Wood (Material-ID 2)
+			return 2;
 		}
 
 		// P2.3: Palm-Props auf Gras-Oberfläche.
-		if (Depth < 2.0f && EvalPalmSpawn(WorldPos, Params))
+		if (Depth < 2.0f && EvalPalmSpawn(EffectivePos, Params))
 		{
 			return 5; // Palm (Material-ID 5, wird in GameMode als Prop gespawnt)
 		}
 
-		// Schichtung basierend auf Tiefe unter der Oberfläche:
+		// Schichtung basierend auf Tiefe unter der Oberfläche (100% zerstörbar, kein Bedrock):
 		// 0..2 Voxel: Grass (Oberfläche)
 		// 2..6 Voxel: Dirt
-		// 6..12 Voxel: Rock
-		// >12 Voxel oder Z < -300: Bedrock (unzerstörbarer Kern)
+		// >=6 Voxel: Rock
 		const float DepthInVoxels = Depth / WormsVoxel::VoxelSize;
-
-		if (WorldPos.Z < -300.0f)
-		{
-			return 4; // Bedrock-Sockel
-		}
 
 		if (DepthInVoxels < 2.0f)
 		{
@@ -372,13 +405,9 @@ namespace WormsIsland
 		{
 			return 2; // Dirt
 		}
-		else if (DepthInVoxels < 12.0f)
-		{
-			return 3; // Rock
-		}
 		else
 		{
-			return 4; // Bedrock (tiefer Kern)
+			return 3; // Rock (komplett zerstörbar)
 		}
 	}
 }

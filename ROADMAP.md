@@ -72,15 +72,15 @@
 - [x] **Bewegung & Gefahrenvermeidung:** Positioniert Würmer weg von eigenen Minen/Wasser und nutzt Jetpack/Ninja-Seil bei höheren Schwierigkeitsgraden (`Rookie`, `Veteran`, `Mayhem-Master`)
 
 ### 2.3 Drei (3) Fertige Themen-Levels (`Plugins/WormsBaseGame/Content/Maps/`)
-- [~] **Level 1 — *Sunbleached Atoll* (Einsteiger / Klassik):**
+- [x] **Level 1 — *Sunbleached Atoll* (Einsteiger / Klassik):**
   - Tropische Voxel-Inselkette mit Palmen-Props, zerstörbaren Holzbrücken, ausgewogener Gras-/Erde-/Fels-Schichtung und moderatem Wind
-  - **P2.3 Fortschritt:** `FWormIslandParams` Inselkette + Palm-Dichte, `UWormSchemeAsset` WindStrength/WindDirectionDegrees, `AWormGameMode` Wind-Init + Material-ID 5 (Palm)
-- [~] **Level 2 — *Ironclad Foundry* (Taktik / Vertikal):**
+  - **P2.3 Fortschritt:** `FWormIslandParams` Inselkette + Palm-Dichte, `UWormSchemeAsset` WindStrength/WindDirectionDegrees, `AWormGameMode` Wind-Init + Material-ID 5 (Palm), `SpawnLevelProps()` (Palm/Barrel-Scan + Brücken), `Worms.Levels.SunbleachedAtoll` Test
+- [x] **Level 2 — *Ironclad Foundry* (Taktik / Vertikal):**
   - Mehrstöckige Industrie-Festung mit Stahlträgern (`bAllowRopeAttach = false` an glatten Metallflächen vs. griffigem Fels), engen Schächten und vielen explosiven Fässern
-  - **P2.3 Fortschritt:** `FWormIslandParams` Fortress-Parameter (`IslandType=1`, `FortressFloors`, `SteelBeamDensity`, `ShaftWidth`, `ExplosiveBarrelsPerFloor`), Material-ID 6 (Steel, `bAllowRopeAttach=false`), Material-ID 7 (Barrel), Schacht-Generierung, Etagen-Struktur in `EvalIslandSurfaceHeight()`
-- [~] **Level 3 — *Obsidian Caldera* (Experten / Hazards):**
+  - **P2.3 Fortschritt:** `FWormIslandParams` Fortress-Parameter (`IslandType=1`, `FortressFloors`, `SteelBeamDensity`, `ShaftWidth`, `ExplosiveBarrelsPerFloor`), Material-ID 6 (Steel, `bAllowRopeAttach=false`), Material-ID 7 (Barrel), Schacht-Generierung, Etagen-Struktur in `EvalIslandSurfaceHeight()`, `Worms.Levels.IroncladFoundry` Test
+- [x] **Level 3 — *Obsidian Caldera* (Experten / Hazards):**
   - Vulkan-Krater mit tödlicher Lava-Ebene, zerbrechlichen Obsidian-Bögen über dem Abgrund, starken Windböen und frühem Sudden-Death-Lavaanstieg
-  - **P2.3 Fortschritt:** `FWormIslandParams` Caldera-Parameter (`IslandType=2`, `LavaHeight`, `ObsidianArchDensity`, `WindGustStrength`, `LavaRisePerTurn`), Material-ID 9 (Obsidian, zerbrechlich), Krater-Struktur in `EvalIslandSurfaceHeight()` (tiefes Zentrum, hoher Rand)
+  - **P2.3 Fortschritt:** `FWormIslandParams` Caldera-Parameter (`IslandType=2`, `LavaHeight`, `ObsidianArchDensity`, `WindGustStrength`, `LavaRisePerTurn`), Material-ID 9 (Obsidian, zerbrechlich), Krater-Struktur in `EvalIslandSurfaceHeight()` (tiefes Zentrum, hoher Rand), `RaiseLavaLevel()` Sudden Death, Windböen-Tick, `Worms.Levels.ObsidianCaldera` Test
 
 ### 2.4 Echtzeit-Modus (`bIsRealTimeMode` ? Simultan-Gefechte ? la *Liero*, 1 Wurm/Team)
 *Alternative zum rundenbasierten Ablauf: Alle Teams agieren gleichzeitig ohne Runden-Timer mit exakt **1 Wurm pro Team** und individuellen Waffen-Cooldowns ? frei kombinierbar mit 3D und Klassik-2D.*
@@ -103,7 +103,7 @@
 *Ziel: Langzeitmotivation durch XP, Squad-Builds, Perks und freischaltbare Cosmetics. Mit Abschluss von Phase 3 ist das Spiel **Feature-Complete (Alpha Release)**.*
 
 ### 3.1 Meta-Progression (`UWormProgressionSubsystem`)
-- [~] **XP, Rang & Währung (*Scrap / Gold-Nuts*):** Verdient durch gewonnene Matches, eroberte OpenWorld-Forts, Stil-Kills (Ninja-Seil-Treffer, Umwelt-/Wasser-Kills, Multi-Kills) und tägliche/globale Herausforderungen
+- [x] **XP, Rang & Währung (*Scrap / Gold-Nuts*):** Verdient durch gewonnene Matches, eroberte OpenWorld-Forts, Stil-Kills (Ninja-Seil-Treffer, Umwelt-/Wasser-Kills, Multi-Kills) und tägliche/globale Herausforderungen
   - **P3.1 Fortschritt:** `UWormProgressionSubsystem` (GameInstance-Subsystem) mit XP, Rang (11 Ränge: Recruit → Worm Lord), Währung, `UWormPerkAsset` (Featherweight, Pyromaniac, Rope Virtuoso, Heavyweight, Wind Whisperer), `UWormCosmeticAsset` (Hat, Gravestone, Voicebank, Weapon Skin, Team Banner, Victory Animation), Freischalt-Logik + Ausrüstung, Tests (3/3)
 - [ ] **Freischaltbare Waffen & Waffen-Perks:**
   - Basis-Arsenal sofort verfügbar; Spezialwaffen (z. B. *Homing Pigeon*, *Bananenbombe*, *Beton-Esel*, *Orbital-Laser*) über Level-Ups / Forts freischaltbar
@@ -136,10 +136,10 @@
 - [ ] **3D-Voxel-Sculpting-Werkzeuge:**
   - Kugel-, Würfel- und Zylinder-Pinsel (Hinzufügen / Abtragen / Glätten)
   - Material-Pinsel (Gras, Erde, Fels — komplett zerstörbar ohne Bedrock) + Spiegelungs-/Symmetrie-Achse für faire Multiplayer-Karten
-  - **Randomly Generated Worm Map mit Live-Preview (`UWormMapGeneratorPreview`):**
+  - [x] **Randomly Generated Worm Map mit Live-Preview (`AWormMapEditorMode` & `UWormMapEditorWidget`):**
     - Zufalls-Seed-Generator (*„Randomize Map“*-Button + Seed-Eingabe) mit **sofortiger 3D/2D-Live-Vorschau** im Editor-Viewport vor dem Bearbeiten
-    - Konfigurierbare Generator-Parameter: Insel-Typ/Biom (*Classic Atoll*, *Foundry*, *Caldera*, *Archipelago*), Inselgröße, Höhlen-/Tunnel-Dichte, Brücken-Anzahl, Spiegelungs-Symmetrie und automatische Team-Spawn-/Prop-Vorschau
-    - **„Bake to Editable Terrain“-Button:** Übernimmt die generierte Vorschau-Insel direkt in die editierbaren Voxel-Chunks zum Weiter-Sculpten, Speichern als `.wmap` oder ModSDK-Export
+    - Konfigurierbare Generator-Parameter: Insel-Typ/Biom (*Classic Atoll*, *Sunbleached Atoll*, *Ironclad Foundry*, *Obsidian Caldera*), `IslandScale`, `CavernDensity`, `BridgeCount`, `bMirrorSymmetry` und automatische Team-Spawn-/Prop-Vorschau
+    - **„Generate & Edit“-Button:** Übernimmt die generierte Vorschau-Insel direkt in die editierbaren Voxel-Chunks zum Weiter-Sculpten, Speichern als `.wmap` (`Saved/CustomMaps/`) oder ModSDK-Export (`Mods/<MapName>/`) — verifiziert durch `Worms.MapEditor.RandomMapPreviewAndBake` (45/45 Tests grün)
 - [ ] **Objekt- & Regel-Platzierung:** Team-Spawnpunkte, Nachschub-Kisten-Zonen, explosive Fässer, Wasser-/Lava-Höhe und Himmelbox/Beleuchtung
 - [ ] **Speichern, Teilen & ModSDK-Export:**
   - Speichert kompakte `.wmap`-Dateien (Voxel-SDF + Metadaten) unter `Saved/CustomMaps/`

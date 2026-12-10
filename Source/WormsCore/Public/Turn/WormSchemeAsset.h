@@ -56,6 +56,28 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
 	float WindDirectionDegrees = 0.0f;
 
+	// --- P2.3 Level 1: Sunbleached Atoll (Tropen-Inselkette) ---
+
+	/** Anzahl Inseln der Inselkette (1 = Einzelinsel, >1 = Archipel). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level|Atoll")
+	int32 IslandCount = 1;
+
+	/** Abstand zwischen Insel-Zentren (cm). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level|Atoll")
+	float IslandSpacing = 2400.0f;
+
+	/** Varianz der Insel-Höhen (cm) — für Hügelketten. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level|Atoll")
+	float HeightVariance = 80.0f;
+
+	/** Palm-Häufigkeit (0..1) — Anteil der Gras-Oberfläche mit Palm-Props. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level|Atoll")
+	float PalmDensity = 0.3f;
+
+	/** Anzahl zerstörbarer Holzbrücken zwischen Inseln. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level|Atoll")
+	int32 BridgeCount = 0;
+
 	// --- P2.3 Level 2: Ironclad Foundry (Industrie-Festung) ---
 
 	/** Insel-Typ: 0=Natuerlich (Tropeninsel), 1=Industrie-Festung (Ironclad Foundry). */

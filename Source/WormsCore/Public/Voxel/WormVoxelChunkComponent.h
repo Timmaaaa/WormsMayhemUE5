@@ -87,10 +87,16 @@ public:
 	const TArray<float>& GetDensityField() const { return DensityField; }
 	const TArray<int32>& GetMaterialIdField() const { return MaterialIdField; }
 
+	/** Kopiert DensityField und MaterialIdField aus einem anderen Chunk (z.B. Preview -> Editable Bake). */
+	void CopyVoxelFieldsFrom(const UWormVoxelChunkComponent& Source);
+
+	/** Fügt Voxel-Terrain kugelförmig hinzu (Editor-Sculpting-Pinsel). */
+	void ApplyAdditiveBrush(const FVector& WorldCenter, float WorldRadius, int32 MaterialId);
+
 	/** Weltursprung des Chunks in Weltkoordinaten. */
 	FVector GetChunkWorldOrigin() const { return CachedChunkOrigin; }
 
-private:
+public:
 	/** Index-Helfer: (x, y, z) -> flacher Index. */
 	static int32 FieldIndex(int32 X, int32 Y, int32 Z)
 	{

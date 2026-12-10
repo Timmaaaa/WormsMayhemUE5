@@ -70,16 +70,15 @@ void UWormVoxelChunkComponent::ApplyCrater(const FVector& WorldCenter, float Wor
 					const int32 MaterialId = MaterialIdField[Idx];
 					const float& Density = DensityField[Idx];
 
-					// Unzerstörbares Material (BlastResistance >= 100) nicht abtragen.
+					if (MaterialId == 0)
+					{
+						continue; // Air: unverändert lassen (kein Bedrock, alles Solide zerstörbar)
+					}
+
 					float Resistance = 1.0f;
 					if (const float* Res = MaterialResistanceLookup.Find(MaterialId))
 					{
 						Resistance = *Res;
-					}
-
-					if (Resistance >= 100.0f)
-					{
-						continue; // Bedrock oder Air: unverändert lassen
 					}
 
 					const float NormDist = FMath::Sqrt(DistSq) / WorldRadius;
@@ -93,6 +92,50 @@ void UWormVoxelChunkComponent::ApplyCrater(const FVector& WorldCenter, float Wor
 		}
 	}
 
+	MarkChunkDirty();
+}
+
+void UWormVoxelChunkComponent::CopyVoxelFieldsFrom(const UWormVoxelChunkComponent& Source)
+{
+	if (Source.DensityField.Num() != DensityField.Num())
+	{
+		InitEmptyField();
+	}
+	DensityField = Source.DensityField;
+	MaterialIdField = Source.MaterialIdField;
+	if (!VertexColorMaterial && Source.VertexColorMaterial)
+	{
+		VertexColorMaterial = Source.VertexColorMaterial;
+		SetMaterial(0, VertexColorMaterial);
+	}
+	MarkChunkDirty();
+}
+
+void UWormVoxelChunkComponent::ApplyAdditiveBrush(const FVector& WorldCenter, float WorldRadius, int32 MaterialId)
+{
+	const float RadiusSq = WorldRadius * WorldRadius;
+	for (int32 Z = 0; Z < WormsVoxel::ChunkSize; ++Z)
+	{
+		for (int32 Y = 0; Y < WormsVoxel::ChunkSize; ++Y)
+		{
+			for (int32 X = 0; X < WormsVoxel::ChunkSize; ++X)
+			{
+				const FVector VoxelWorld = LocalVoxelToWorld(X, Y, Z);
+				const float DistSq = FVector::DistSquared(VoxelWorld, WorldCenter);
+				if (DistSq < RadiusSq)
+				{
+					const int32 Idx = FieldIndex(X, Y, Z);
+					const float NormDist = FMath::Sqrt(DistSq) / FMath::Max(1.0f, WorldRadius);
+					const float AddStrength = (1.0f - NormDist) * 2.0f;
+					DensityField[Idx] = FMath::Max(DensityField[Idx] - AddStrength, -1.0f);
+					if (DensityField[Idx] <= WormsVoxel::DensitySolidThreshold && MaterialIdField[Idx] == 0)
+					{
+						MaterialIdField[Idx] = FMath::Max(1, MaterialId);
+					}
+				}
+			}
+		}
+	}
 	MarkChunkDirty();
 }
 
@@ -117,7 +160,7 @@ void UWormVoxelChunkComponent::TriggerAsyncRebuild()
 	{
 		if (const AWormVoxelWorld* VoxelWorld = Cast<AWormVoxelWorld>(Owner))
 		{
-			for (int32 MatId = 0; MatId <= 4; ++MatId)
+			for (int32 MatId = 0; MatId <= 9; ++MatId)
 			{
 				if (const UWormVoxelMaterialAsset* Asset = VoxelWorld->GetMaterialAsset(MatId))
 				{
@@ -125,14 +168,17 @@ void UWormVoxelChunkComponent::TriggerAsyncRebuild()
 				}
 				else
 				{
-					// Builtin-Defaults.
+					// Builtin-Defaults (kein Bedrock).
 					switch (MatId)
 					{
-					case 0: MaterialColorMap.Add(MatId, FColor(0, 0, 0)); break;       // Air
-					case 1: MaterialColorMap.Add(MatId, FColor(110, 110, 90)); break;  // Grass
-					case 2: MaterialColorMap.Add(MatId, FColor(139, 90, 43)); break;   // Dirt
-					case 3: MaterialColorMap.Add(MatId, FColor(128, 128, 128)); break; // Rock
-					case 4: MaterialColorMap.Add(MatId, FColor(64, 64, 64)); break;    // Bedrock
+					case 0: MaterialColorMap.Add(MatId, FColor(0, 0, 0)); break;        // Air
+					case 1: MaterialColorMap.Add(MatId, FColor(110, 110, 90)); break;   // Grass
+					case 2: MaterialColorMap.Add(MatId, FColor(139, 90, 43)); break;    // Dirt
+					case 3: MaterialColorMap.Add(MatId, FColor(128, 128, 128)); break;  // Rock
+					case 5: MaterialColorMap.Add(MatId, FColor(76, 153, 0)); break;     // Palm
+					case 6: MaterialColorMap.Add(MatId, FColor(160, 170, 180)); break;  // Steel
+					case 7: MaterialColorMap.Add(MatId, FColor(200, 60, 40)); break;    // Barrel
+					case 9: MaterialColorMap.Add(MatId, FColor(45, 25, 65)); break;     // Obsidian
 					}
 				}
 			}
@@ -212,7 +258,7 @@ void UWormVoxelChunkComponent::InitEmptyField()
 void UWormVoxelChunkComponent::InitializeFromDensityFunction(const TFunctionRef<float(const FVector&)>& DensityFunc,
 	const TFunctionRef<int32(const FVector&)>* MaterialFunc)
 {
-	// P5.1: VertexColor-Material zuweisen, damit Grass/Dirt/Rock/Bedrock sichtbar sind.
+	// P5.1: VertexColor-Material zuweisen, damit Grass/Dirt/Rock sichtbar sind.
 	// Lazy-load ueber StaticLoadObject (sicherer als ConstructorHelpers in Test-Kontext).
 	if (!VertexColorMaterial)
 	{

@@ -18,6 +18,8 @@ class ADirectionalLight;
 class ASkyLight;
 class AWormCratePickup;
 class AWormCombatFeedback;
+class AWormDestructibleProp;
+class AWormVoxelWorld;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWormPossessed, AWormCharacter*, NewWorm);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTurnEnded);
@@ -187,6 +189,18 @@ public:
 	/** P2/P2.2: Registry-Zugriff (Headless-Tests). */
 	UWormPayloadRegistry* GetPayloadRegistry() const { return PayloadRegistry; }
 
+	// --- P2.3: Level-Props & Windböen ---
+
+	/** Spawned Palm-/Barrel-/Brücken-Props aus der Voxel-Material-Registry (nach SpawnVoxelIsland). */
+	void SpawnLevelProps();
+
+	/** Aktuelle Windböen-Stärke (cm/s); in Tick gedämpft, bei WindGustStrength reset. */
+	UFUNCTION(BlueprintPure, Category = "Wind")
+	float GetWindGustStrength() const { return WindGustStrength; }
+
+	/** Windböen-Auslöser (Level 3: plötzliche Windstöße). */
+	void TriggerWindGust();
+
 	// --- P2.1: Combat-Juice ---
 
 	/** Spawned Explosion-VFX + Camera-Shake (CombatFeedback-Instanz). */
@@ -217,6 +231,8 @@ private:
 	void SpawnHUDForLocalPlayer();
 	void SpawnMainMenuWidget();
 	void SpawnLightingFallback();
+	void SpawnBridgeProps();
+	void RaiseLavaLevel();
 
 	UPROPERTY()
 	TArray<TObjectPtr<AWormCharacter>> Team0Queue;
@@ -253,6 +269,25 @@ private:
 	/** Sichtbare Wasser-Plane (Sudden Death); in StartPlay via SpawnWaterPlane erzeugt. */
 	UPROPERTY(Transient)
 	TObjectPtr<AActor> WaterPlaneActor;
+
+	// --- P2.3: Level-Props, Windböen & Lava ---
+
+	/** Voxel-Welt-Referenz (für Prop-Scan nach SpawnVoxelIsland). */
+	UPROPERTY(Transient)
+	TObjectPtr<AWormVoxelWorld> VoxelWorldActor;
+
+	/** Spawned Level-Props (Palmen, Fässer, Brücken). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<AWormDestructibleProp>> LevelProps;
+
+	/** Aktuelle Windböen-Stärke (cm/s), wird pro Zug auf WindGustStrength zurückgesetzt. */
+	float WindGustStrength = 0.0f;
+
+	/** Timer bis zum nächsten Windstoß (Sekunden; nur bei WindGustStrength > 0). */
+	float WindGustTimer = 0.0f;
+
+	/** Lava-Pegel-Z (Level 3 Sudden Death); Rise bei IslandType==2 pro Zug. */
+	float CurrentLavaZ = 0.0f;
 
 	/** Munition pro Waffe: Key = Wurf, Value = Waffendefinition-Pfad -> Rest-Munition (-1 = unendlich). */
 	TMap<TObjectPtr<AWormCharacter>, TMap<FString, int32>> AmmoByWorm;

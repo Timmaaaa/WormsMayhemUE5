@@ -190,9 +190,8 @@ bool FWormVoxelWorldInitializeTest::RunTest(const FString& Parameters)
 	int32 MaterialId = 0;
 	TestTrue(TEXT("Unterer zentraler Voxel vorhanden"), CenterChunk->GetVoxelDensity(8, 8, 0, Density, MaterialId));
 	TestTrue(TEXT("Untergrund am Inselkern: fest"), Density < 0.0f);
-	// EvalIslandMaterialId schichtet nach Tiefe: zentraler Kern (Z < -300 bzw. >12 Voxels
-	// unter der Oberkante) ist Bedrock (4); der Default-Fallback waere Grass (1).
-	TestTrue(TEXT("Material-Default gesetzt (solide Inselzelle)"), MaterialId >= 1 && MaterialId <= 4);
+	// EvalIslandMaterialId schichtet nach Tiefe: Grass (1), Dirt (2), Rock (3) — kein Bedrock.
+	TestTrue(TEXT("Material-Default gesetzt (solide Inselzelle)"), MaterialId >= 1 && MaterialId <= 3);
 
 	TestTrue(TEXT("Rebuilds fuer alle Chunks ausstehend"), VoxelWorld->HasPendingChunkRebuilds());
 

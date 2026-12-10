@@ -1,6 +1,6 @@
 """
 Erzeugt M_VoxelTerrain: Unlit-Material mit VertexColor -> BaseColor + Emissive.
-Damit die Insel-Schichtung (Grass/Dirt/Rock/Bedrock) in WormsMayhem.exe sichtbar ist.
+Damit die Insel-Schichtung (Grass/Dirt/Rock) in WormsMayhem.exe sichtbar ist.
 Headless via UnrealEditor-Cmd.exe mit PythonScriptPlugin.
 """
 

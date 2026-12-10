@@ -21,6 +21,7 @@
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Voxel/WormIslandGenerator.h"
 #include "World/WormCratePickup.h"
+#include "World/WormDestructibleProp.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -168,6 +169,7 @@ void AWormGameMode::StartPlay()
 	}
 
 	SpawnVoxelIsland();
+	SpawnLevelProps();
 	SpawnWormsAtPlayerStarts();
 	SetupTeamQueues();
 	SpawnLightingFallback();
@@ -260,6 +262,8 @@ void AWormGameMode::SpawnVoxelIsland()
 		return;
 	}
 
+	VoxelWorldActor = VoxelWorld;
+
 	VoxelWorld->InitializeWorld([this](const FIntVector& /*ChunkIndex*/, UWormVoxelChunkComponent& Chunk)
 	{
 		WormsIsland::FWormIslandParams IslandParams;
@@ -276,6 +280,13 @@ void AWormGameMode::SpawnVoxelIsland()
 			IslandParams.ObsidianArchDensity = ActiveScheme->ObsidianArchDensity;
 			IslandParams.WindGustStrength = ActiveScheme->WindGustStrength;
 			IslandParams.LavaRisePerTurn = ActiveScheme->LavaRisePerTurn;
+
+			// P2.3 Level 1: Sunbleached Atoll (Archipel-Parameter).
+			IslandParams.IslandCount = ActiveScheme->IslandCount;
+			IslandParams.IslandSpacing = ActiveScheme->IslandSpacing;
+			IslandParams.HeightVariance = ActiveScheme->HeightVariance;
+			IslandParams.PalmDensity = ActiveScheme->PalmDensity;
+			IslandParams.BridgeCount = ActiveScheme->BridgeCount;
 		}
 
 		// P5.3: 2D-Modus — schmale Querschnittsinsel (begrenzte Y-Tiefe).
@@ -323,6 +334,177 @@ void AWormGameMode::SpawnVoxelIsland()
 
 	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Voxel-Insel initialisiert (%dx%dx%d Chunks)"),
 		VoxelWorld->ChunkGridDimensions.X, VoxelWorld->ChunkGridDimensions.Y, VoxelWorld->ChunkGridDimensions.Z);
+}
+
+void AWormGameMode::SpawnLevelProps()
+{
+	if (!VoxelWorldActor || !ActiveScheme)
+	{
+		return;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	const int32 DimsX = VoxelWorldActor->ChunkGridDimensions.X;
+	const int32 DimsY = VoxelWorldActor->ChunkGridDimensions.Y;
+	const int32 DimsZ = VoxelWorldActor->ChunkGridDimensions.Z;
+	const FIntVector Half(DimsX / 2, DimsY / 2, DimsZ / 2);
+
+	int32 PropCount = 0;
+
+	for (int32 Z = 0; Z < DimsZ; ++Z)
+	{
+		for (int32 Y = 0; Y < DimsY; ++Y)
+		{
+			for (int32 X = 0; X < DimsX; ++X)
+			{
+				const FIntVector ChunkIdx(X - Half.X, Y - Half.Y, Z - Half.Z);
+				UWormVoxelChunkComponent* Chunk = VoxelWorldActor->GetChunkAtIndex(ChunkIdx);
+				if (!Chunk)
+				{
+					continue;
+				}
+
+				const TArray<int32>& MatField = Chunk->GetMaterialIdField();
+				const int32 ChunkSize = WormsVoxel::ChunkSize;
+
+				for (int32 LZ = 0; LZ < ChunkSize; ++LZ)
+				{
+					for (int32 LY = 0; LY < ChunkSize; ++LY)
+					{
+						for (int32 LX = 0; LX < ChunkSize; ++LX)
+						{
+							const int32 FieldIdx = Chunk->FieldIndex(LX, LY, LZ);
+							if (!MatField.IsValidIndex(FieldIdx))
+							{
+								continue;
+							}
+
+							const int32 MatId = MatField[FieldIdx];
+							const FVector WorldPos = Chunk->LocalVoxelToWorld(LX, LY, LZ);
+
+							// Palm (5) → OilBarrel prop (Platzhalter-Mesh, explodiert bei Schaden).
+							if (MatId == 5)
+							{
+								AWormDestructibleProp* Prop = GetWorld()->SpawnActor<AWormDestructibleProp>(
+									AWormDestructibleProp::StaticClass(), WorldPos, FRotator::ZeroRotator, SpawnParams);
+								if (Prop)
+								{
+									Prop->PropType = EPropType::OilBarrel;
+									Prop->ExplosionDamage = 30.0f;
+									Prop->ExplosionRadius = 200.0f;
+									LevelProps.Add(Prop);
+									++PropCount;
+								}
+							}
+							// Barrel (7) → OilBarrel prop (Level 2).
+							else if (MatId == 7)
+							{
+								AWormDestructibleProp* Prop = GetWorld()->SpawnActor<AWormDestructibleProp>(
+									AWormDestructibleProp::StaticClass(), WorldPos, FRotator::ZeroRotator, SpawnParams);
+								if (Prop)
+								{
+									Prop->PropType = EPropType::OilBarrel;
+									Prop->ExplosionDamage = 50.0f;
+									Prop->ExplosionRadius = 300.0f;
+									LevelProps.Add(Prop);
+									++PropCount;
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// Brücken zwischen Inseln (Level 1: BridgeCount > 0).
+	SpawnBridgeProps();
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: %d Level-Props gespawnt (Palm/Barrel/Bruecke)"), PropCount);
+}
+
+void AWormGameMode::SpawnBridgeProps()
+{
+	if (!VoxelWorldActor || !ActiveScheme || ActiveScheme->BridgeCount <= 0)
+	{
+		return;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	// Insel-Zentren entlang X-Achse (wie im Generator).
+	const int32 IslandCount = ActiveScheme->IslandCount;
+	if (IslandCount < 2)
+	{
+		return;
+	}
+
+	const float Spacing = ActiveScheme->IslandSpacing;
+	const int32 BridgesToSpawn = FMath::Min(ActiveScheme->BridgeCount, IslandCount - 1);
+
+	for (int32 i = 0; i < BridgesToSpawn; ++i)
+	{
+		// Mitte zwischen Insel i und i+1.
+		const float CenterX = (i - (IslandCount - 1) * 0.5f + 0.5f) * Spacing;
+		const float SurfaceZ = WormsIsland::EvalIslandSurfaceHeight(CenterX, 0.0f, WormsIsland::FWormIslandParams());
+		const FVector BridgePos(CenterX, 0.0f, FMath::Max(SurfaceZ, 100.0f));
+
+		// Bruecke = SupplyCrate (Platzhalter; kein dedicated Bridge-Prop-Typ).
+		AWormDestructibleProp* Bridge = GetWorld()->SpawnActor<AWormDestructibleProp>(
+			AWormDestructibleProp::StaticClass(), BridgePos, FRotator::ZeroRotator, SpawnParams);
+		if (Bridge)
+		{
+			Bridge->PropType = EPropType::SupplyCrate;
+			Bridge->ExplosionDamage = 0.0f;
+			Bridge->ExplosionRadius = 0.0f;
+			LevelProps.Add(Bridge);
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Bruecke %d bei (%.0f, %.0f, %.0f)"), i, CenterX, 0.0f, BridgePos.Z);
+		}
+	}
+}
+
+void AWormGameMode::TriggerWindGust()
+{
+	if (!ActiveScheme || ActiveScheme->WindGustStrength <= 0.0f)
+	{
+		return;
+	}
+
+	WindGustStrength = ActiveScheme->WindGustStrength;
+	WindGustTimer = 3.0f; // 3 Sekunden Starkwind, dann Abklingen.
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Windstoß! Stärke %.0f cm/s"), WindGustStrength);
+}
+
+void AWormGameMode::RaiseLavaLevel()
+{
+	if (!ActiveScheme || ActiveScheme->IslandType != 2)
+	{
+		return;
+	}
+
+	CurrentLavaZ += ActiveScheme->LavaRisePerTurn;
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Lava-Anstieg (Level 3 Sudden Death) — Pegel jetzt %.0f cm"), CurrentLavaZ);
+
+	// Alle Würmer unter dem Lava-Pegel eliminieren.
+	for (const TObjectPtr<AWormCharacter>& Worm : Team0Queue)
+	{
+		if (Worm && Worm->GetActorLocation().Z < CurrentLavaZ)
+		{
+			Worm->ApplyDamage(9999.0f, this);
+		}
+	}
+	for (const TObjectPtr<AWormCharacter>& Worm : Team1Queue)
+	{
+		if (Worm && Worm->GetActorLocation().Z < CurrentLavaZ)
+		{
+			Worm->ApplyDamage(9999.0f, this);
+		}
+	}
 }
 
 void AWormGameMode::SpawnLightingFallback()
@@ -586,6 +768,12 @@ void AWormGameMode::StartTurnCycle()
 	{
 		RaiseWaterLevel();
 
+		// Level 3: Lava-Anstieg zusätzlich zum Wasser.
+		if (ActiveScheme && ActiveScheme->IslandType == 2)
+		{
+			RaiseLavaLevel();
+		}
+
 		// Alle Würmer unter dem neuen Wasserpegel eliminieren.
 		for (const TObjectPtr<AWormCharacter>& Worm : Team0Queue)
 		{
@@ -721,6 +909,23 @@ void AWormGameMode::Tick(float DeltaSeconds)
 	if (TurnStateMachine)
 	{
 		TurnStateMachine->TickComponent(DeltaSeconds, LEVELTICK_All, nullptr);
+	}
+
+	// P2.3: Windböen-Timer (Level 3: plötzliche Windstöße) — läuft auch außerhalb des Zugs.
+	if (ActiveScheme && ActiveScheme->IslandType == 2 && ActiveScheme->WindGustStrength > 0.0f)
+	{
+		if (WindGustStrength > 0.0f)
+		{
+			WindGustTimer -= DeltaSeconds;
+			if (WindGustTimer <= 0.0f)
+			{
+				WindGustStrength = 0.0f; // Abklingen.
+			}
+		}
+		else if (FMath::FRand() < 0.02f)
+		{
+			TriggerWindGust();
+		}
 	}
 
 	if (!bTurnActive)

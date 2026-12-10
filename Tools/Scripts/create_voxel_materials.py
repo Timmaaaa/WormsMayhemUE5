@@ -7,7 +7,7 @@ import unreal
 import os
 
 def create_voxel_materials():
-    """Erzeugt DA_Mat_Grass, DA_Mat_Dirt, DA_Mat_Rock und DA_Mat_Bedrock."""
+    """Erzeugt DA_Mat_Grass, DA_Mat_Dirt und DA_Mat_Rock (kein Bedrock)."""
     
     asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
     
@@ -19,7 +19,6 @@ def create_voxel_materials():
         ("DA_Mat_Grass", 1, 0.2, 0.3, True, unreal.Color(110, 110, 90, 255)),
         ("DA_Mat_Dirt", 2, 0.5, 0.2, True, unreal.Color(139, 90, 43, 255)),
         ("DA_Mat_Rock", 3, 0.8, 0.1, True, unreal.Color(128, 128, 128, 255)),
-        ("DA_Mat_Bedrock", 4, 100.0, 0.05, False, unreal.Color(64, 64, 64, 255)),
     ]
     
     created_assets = []

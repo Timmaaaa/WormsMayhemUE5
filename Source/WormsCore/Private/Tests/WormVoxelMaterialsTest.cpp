@@ -8,7 +8,7 @@
 #if !UE_BUILD_SHIPPING
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormVoxelBlastResistanceTest,
-	"Worms.Voxel.Materials.BlastResistanceAndBedrock",
+	"Worms.Voxel.Materials.BlastResistance",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 bool FWormVoxelBlastResistanceTest::RunTest(const FString& Parameters)
@@ -58,22 +58,22 @@ bool FWormVoxelBlastResistanceTest::RunTest(const FString& Parameters)
 	GrassMat->bAllowRopeAttach = true;
 	VoxelWorld->RegisterVoxelMaterial(GrassMat);
 
-	UWormVoxelMaterialAsset* BedrockMat = NewObject<UWormVoxelMaterialAsset>(GetTransientPackage());
-	BedrockMat->MaterialId = 4;
-	BedrockMat->BlastResistance = 100.0f;
-	BedrockMat->bAllowRopeAttach = false;
-	VoxelWorld->RegisterVoxelMaterial(BedrockMat);
+	UWormVoxelMaterialAsset* RockMat = NewObject<UWormVoxelMaterialAsset>(GetTransientPackage());
+	RockMat->MaterialId = 3;
+	RockMat->BlastResistance = 0.8f;
+	RockMat->bAllowRopeAttach = true;
+	VoxelWorld->RegisterVoxelMaterial(RockMat);
 
-	// Builtin-Defaults prüfen.
+	// Builtin-Defaults prüfen (kein Bedrock).
 	TestTrue(TEXT("Grass BlastResistance < 1"), VoxelWorld->GetMaterialBlastResistance(1) < 1.0f);
-	TestTrue(TEXT("Bedrock BlastResistance >= 100"), VoxelWorld->GetMaterialBlastResistance(4) >= 100.0f);
+	TestTrue(TEXT("Rock BlastResistance < 1"), VoxelWorld->GetMaterialBlastResistance(3) < 1.0f);
 	TestTrue(TEXT("Grass bAllowRopeAttach == true"), VoxelWorld->GetMaterialRopeAttach(1));
-	TestTrue(TEXT("Bedrock bAllowRopeAttach == false"), !VoxelWorld->GetMaterialRopeAttach(4));
+	TestTrue(TEXT("Rock bAllowRopeAttach == true"), VoxelWorld->GetMaterialRopeAttach(3));
 
-	// Krater auf Grass: sollte abtragen.
+	// Krater auf Grass & Rock: beide sollten abtragen.
 	// Resistance-Lookup aus der Registry bauen (ApplyCrater erwartet explizite Map).
 	TMap<int32, float> ResistanceLookup;
-	for (int32 MatId = 1; MatId <= 4; ++MatId)
+	for (int32 MatId = 1; MatId <= 3; ++MatId)
 	{
 		ResistanceLookup.Add(MatId, VoxelWorld->GetMaterialBlastResistance(MatId));
 	}
@@ -123,54 +123,50 @@ bool FWormVoxelBlastResistanceTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Krater traegt Grass ab (Dichte steigt Richtung 1)"), DensityAfter > DensityBefore);
 	}
 
-	// --- Test 2: Krater traegt Bedrock NICHT ab ---
-	// Isolierter Chunk mit synthetischen Grass- und Bedrock-Voxeln.
-	// (Die Insel bei PeakHeight=100 hat keine Bedrock-Voxeln in Reichweite —
-	//  EvalIslandMaterialId liefert Bedrock nur bei Z<-300, aber dort ist
-	//  EvalIslandDensity positiv (Luft). Darum direkter Chunk-Test.)
-	UWormVoxelChunkComponent* BedrockChunk = NewObject<UWormVoxelChunkComponent>(VoxelWorld, TEXT("BedrockTestChunk"));
-	BedrockChunk->ChunkIndex = FIntVector(99, 99, 99); // ausserhalb des Rasters
-	BedrockChunk->RegisterComponent();
-	BedrockChunk->AttachToComponent(VoxelWorld->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
-	BedrockChunk->SetRelativeLocation(FVector(9900.0f, 9900.0f, 0.0f)); // weit weg von anderen Chunks
-	BedrockChunk->InitEmptyField();
+	// --- Test 2: Krater traegt sowohl Grass als auch Rock ab (100% zerstoerbar, kein Bedrock) ---
+	UWormVoxelChunkComponent* DestructChunk = NewObject<UWormVoxelChunkComponent>(VoxelWorld, TEXT("DestructTestChunk"));
+	DestructChunk->ChunkIndex = FIntVector(99, 99, 99); // ausserhalb des Rasters
+	DestructChunk->RegisterComponent();
+	DestructChunk->AttachToComponent(VoxelWorld->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+	DestructChunk->SetRelativeLocation(FVector(9900.0f, 9900.0f, 0.0f)); // weit weg von anderen Chunks
+	DestructChunk->InitEmptyField();
 
 	// Grass-Voxel bei (4,4,4): Dichte -5, Material 1
-	BedrockChunk->SetVoxelDensity(4, 4, 4, -5.0f, 1);
-	// Bedrock-Voxel bei (8,8,8): Dichte -10, Material 4
-	BedrockChunk->SetVoxelDensity(8, 8, 8, -10.0f, 4);
+	DestructChunk->SetVoxelDensity(4, 4, 4, -5.0f, 1);
+	// Rock-Voxel bei (8,8,8): Dichte -1.0, Material 3
+	DestructChunk->SetVoxelDensity(8, 8, 8, -1.0f, 3);
 
-	// Krater direkt auf das Bedrock-Voxel anwenden
+	// Krater direkt auf das Rock-Voxel anwenden
 	{
 		float DensityBefore; int32 MatIdBefore;
-		BedrockChunk->GetVoxelDensity(8, 8, 8, DensityBefore, MatIdBefore);
+		DestructChunk->GetVoxelDensity(8, 8, 8, DensityBefore, MatIdBefore);
 
-		const FVector CraterCenter = BedrockChunk->LocalVoxelToWorld(8, 8, 8);
-		BedrockChunk->ApplyCrater(CraterCenter, 150.0f, 1.0f, ResistanceLookup);
+		const FVector CraterCenter = DestructChunk->LocalVoxelToWorld(8, 8, 8);
+		DestructChunk->ApplyCrater(CraterCenter, 150.0f, 1.0f, ResistanceLookup);
 
 		float DensityAfter; int32 MatIdAfter;
-		BedrockChunk->GetVoxelDensity(8, 8, 8, DensityAfter, MatIdAfter);
+		DestructChunk->GetVoxelDensity(8, 8, 8, DensityAfter, MatIdAfter);
 
-		TestTrue(TEXT("Bedrock-Dichte vor Krater negativ"), DensityBefore < 0.0f);
-		TestEqual(TEXT("Krater traegt Bedrock NICHT ab"), DensityAfter, DensityBefore);
+		TestTrue(TEXT("Rock-Dichte vor Krater negativ"), DensityBefore < 0.0f);
+		TestTrue(TEXT("Krater traegt Rock ab"), DensityAfter > DensityBefore);
 	}
 
 	// Kontroll-Test: Grass-Voxel im selben Chunk WIRD abgetragen
 	{
 		float DensityBefore; int32 MatIdBefore;
-		BedrockChunk->GetVoxelDensity(4, 4, 4, DensityBefore, MatIdBefore);
+		DestructChunk->GetVoxelDensity(4, 4, 4, DensityBefore, MatIdBefore);
 
-		const FVector CraterCenter = BedrockChunk->LocalVoxelToWorld(4, 4, 4);
-		BedrockChunk->ApplyCrater(CraterCenter, 150.0f, 1.0f, ResistanceLookup);
+		const FVector CraterCenter = DestructChunk->LocalVoxelToWorld(4, 4, 4);
+		DestructChunk->ApplyCrater(CraterCenter, 150.0f, 1.0f, ResistanceLookup);
 
 		float DensityAfter; int32 MatIdAfter;
-		BedrockChunk->GetVoxelDensity(4, 4, 4, DensityAfter, MatIdAfter);
+		DestructChunk->GetVoxelDensity(4, 4, 4, DensityAfter, MatIdAfter);
 
 		TestTrue(TEXT("Krater traegt Grass-Voxel ab"), DensityAfter > DensityBefore);
 	}
 
 	// Cleanup
-	BedrockChunk->DestroyComponent();
+	DestructChunk->DestroyComponent();
 
 	VoxelWorld->Destroy();
 	TestWorld->DestroyWorld(false);
@@ -216,20 +212,124 @@ bool FWormVoxelRopeAttachmentTest::RunTest(const FString& Parameters)
 			&MaterialFunc);
 	});
 
-	// Material-IDs: Grass/Dirt/Rock erlauben Rope, Bedrock nicht.
+	// Material-IDs: Grass/Dirt/Rock erlauben Rope, Steel/Obsidian nicht (kein Bedrock).
 	TestTrue(TEXT("Grass erlaubt Rope"), VoxelWorld->GetMaterialRopeAttach(1));
 	TestTrue(TEXT("Dirt erlaubt Rope"), VoxelWorld->GetMaterialRopeAttach(2));
 	TestTrue(TEXT("Rock erlaubt Rope"), VoxelWorld->GetMaterialRopeAttach(3));
-	TestFalse(TEXT("Bedrock erlaubt keine Rope"), VoxelWorld->GetMaterialRopeAttach(4));
+	TestFalse(TEXT("Steel erlaubt keine Rope"), VoxelWorld->GetMaterialRopeAttach(6));
 
-	// Island-Schichtung prüfen: EvalIslandMaterialId sollte Grass oben, Bedrock unten liefern.
+	// Island-Schichtung prüfen: EvalIslandMaterialId sollte Grass oben, Rock unten liefern (kein Bedrock).
 	const FVector SurfacePos(0, 0, 50);
 	const int32 SurfaceMatId = WormsIsland::EvalIslandMaterialId(SurfacePos, Params);
 	TestTrue(TEXT("Oberfläche hat MaterialId != 0 (solid)"), SurfaceMatId != 0);
 
 	const FVector DeepPos(0, 0, -400);
 	const int32 DeepMatId = WormsIsland::EvalIslandMaterialId(DeepPos, Params);
-	TestEqual(TEXT("Tiefe Zone hat MaterialId == 4 (Bedrock)"), DeepMatId, 4);
+	TestEqual(TEXT("Tiefe Zone hat MaterialId == 3 (Rock, kein Bedrock)"), DeepMatId, 3);
+
+	VoxelWorld->Destroy();
+	TestWorld->DestroyWorld(false);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormVoxelFullDestructibilityNoBedrockTest,
+	"Worms.Voxel.FullDestructibilityNoBedrock",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormVoxelFullDestructibilityNoBedrockTest::RunTest(const FString& Parameters)
+{
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false);
+	if (!TestTrue(TEXT("Test-Welt erzeugt"), TestWorld != nullptr))
+	{
+		return false;
+	}
+
+	AWormVoxelWorld* VoxelWorld = TestWorld->SpawnActor<AWormVoxelWorld>();
+	if (!TestTrue(TEXT("Voxel-Welt gespawnt"), VoxelWorld != nullptr))
+	{
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+
+	VoxelWorld->ChunkGridDimensions = FIntVector(2, 2, 2);
+
+	WormsIsland::FWormIslandParams Params;
+	Params.IslandRadius = 400.0f;
+	Params.PeakHeight = 150.0f;
+
+	VoxelWorld->InitializeWorld([&](const FIntVector& ChunkIdx, UWormVoxelChunkComponent& Chunk)
+	{
+		const TFunctionRef<int32(const FVector&)> MaterialFunc =
+			[&Params](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandMaterialId(WorldPos, Params);
+			};
+		Chunk.InitializeFromDensityFunction(
+			[&Params](const FVector& WorldPos)
+			{
+				return WormsIsland::EvalIslandDensity(WorldPos, Params);
+			},
+			&MaterialFunc);
+	});
+
+	// 1. Kein einziges Voxel darf MaterialId == 4 (Bedrock) besitzen.
+	int32 BedrockCount = 0;
+	for (int32 CX = -1; CX <= 0; ++CX)
+	{
+		for (int32 CY = -1; CY <= 0; ++CY)
+		{
+			for (int32 CZ = -1; CZ <= 0; ++CZ)
+			{
+				UWormVoxelChunkComponent* Chunk = VoxelWorld->GetChunkAtIndex(FIntVector(CX, CY, CZ));
+				if (!Chunk)
+				{
+					continue;
+				}
+				for (int32 MatId : Chunk->GetMaterialIdField())
+				{
+					if (MatId == 4)
+					{
+						++BedrockCount;
+					}
+				}
+			}
+		}
+	}
+	TestEqual(TEXT("Kein Bedrock-Material (ID 4) in der gesamten Insel"), BedrockCount, 0);
+
+	// 2. Krater am Boden und an der Seite stanzen ein komplettes Loch durch die Insel.
+	TMap<int32, float> ResistanceLookup;
+	for (int32 MatId = 1; MatId <= 9; ++MatId)
+	{
+		ResistanceLookup.Add(MatId, VoxelWorld->GetMaterialBlastResistance(MatId));
+	}
+
+	// Unterer Chunk (0, 0, -1) bei (X=12.5, Y=12.5, Z=-387.5 .. -12.5):
+	// Mehrfache starke Krater bohren von unten bis oben durch.
+	for (int32 ZStep = -400; ZStep <= 200; ZStep += 100)
+	{
+		VoxelWorld->ApplySphericalCrater(FVector(12.5f, 12.5f, static_cast<float>(ZStep)), 250.0f, 1.0f, ResistanceLookup);
+	}
+	// Seitenkrater bei X=200
+	VoxelWorld->ApplySphericalCrater(FVector(200.0f, 12.5f, 0.0f), 250.0f, 1.0f, ResistanceLookup);
+
+	UWormVoxelChunkComponent* BottomChunk = VoxelWorld->GetChunkAtIndex(FIntVector(0, 0, -1));
+	if (TestTrue(TEXT("BottomChunk (0,0,-1) existiert"), BottomChunk != nullptr))
+	{
+		float BottomDensity = -1.0f;
+		int32 BottomMat = 0;
+		BottomChunk->GetVoxelDensity(0, 0, 0, BottomDensity, BottomMat);
+		TestTrue(TEXT("Boden-Voxel komplett zu Luft gesprengt (kein unzerstoerbarer Boden)"), BottomDensity > WormsVoxel::DensitySolidThreshold);
+	}
+
+	UWormVoxelChunkComponent* SideChunk = VoxelWorld->GetChunkAtIndex(FIntVector(0, 0, 0));
+	if (TestTrue(TEXT("SideChunk (0,0,0) existiert"), SideChunk != nullptr))
+	{
+		float SideDensity = -1.0f;
+		int32 SideMat = 0;
+		SideChunk->GetVoxelDensity(8, 0, 0, SideDensity, SideMat);
+		TestTrue(TEXT("Seiten-Voxel komplett zu Luft gesprengt"), SideDensity > WormsVoxel::DensitySolidThreshold);
+	}
 
 	VoxelWorld->Destroy();
 	TestWorld->DestroyWorld(false);

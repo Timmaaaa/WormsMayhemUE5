@@ -180,7 +180,7 @@ void UWormRopeComponent::TraceAndWrapRope(const FVector& TargetLocation)
 					{
 						if (!VoxelWorld->GetMaterialRopeAttach(MaterialId))
 						{
-							// Material erlaubt kein Seil-Haken (z.B. Bedrock): abprallen lassen.
+							// Material erlaubt kein Seil-Haken (z.B. Steel/Obsidian): abprallen lassen.
 							break;
 						}
 					}

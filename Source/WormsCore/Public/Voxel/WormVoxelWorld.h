@@ -40,6 +40,9 @@ public:
 	/** Liefert den Chunk am angegebenen Index (oder nullptr). */
 	UWormVoxelChunkComponent* GetChunkAtIndex(const FIntVector& ChunkIndex) const;
 
+	/** Alle Chunks im Spatial-Hash (z.B. für Editor-Bake & Serialisierung). */
+	const TMap<FIntVector, TObjectPtr<UWormVoxelChunkComponent>>& GetChunkSpatialHash() const { return ChunkSpatialHash; }
+
 	/** Stößt Rebuild für alle dirty Chunks an. */
 	void ProcessPendingRebuilds();
 
@@ -49,10 +52,10 @@ public:
 	/** Liefert Material-Asset für MaterialId (oder nullptr, wenn nicht registriert). */
 	UWormVoxelMaterialAsset* GetMaterialAsset(int32 MaterialId) const;
 
-	/** Liefert BlastResistance für MaterialId (Builtin-Defaults: 0=0, 1=0.2, 2=0.5, 3=0.8, 4=100). */
+	/** Liefert BlastResistance für MaterialId (Builtin-Defaults: 1=0.2, 2=0.5, 3=0.8, 5=0.3, 6=0.6, 7=0.1, 9=0.15). */
 	float GetMaterialBlastResistance(int32 MaterialId) const;
 
-	/** Liefert bAllowRopeAttach für MaterialId (Builtin-Defaults: alle true außer 4=Bedrock=false, 6=Steel=false, 9=Obsidian=false). */
+	/** Liefert bAllowRopeAttach für MaterialId (Builtin-Defaults: alle true außer 6=Steel=false, 7=Barrel=false, 9=Obsidian=false). */
 	bool GetMaterialRopeAttach(int32 MaterialId) const;
 
 protected:

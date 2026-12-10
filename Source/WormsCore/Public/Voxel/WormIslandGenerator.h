@@ -37,6 +37,12 @@ namespace WormsIsland
 		/** Holzbrücken zwischen Inseln (anzahl). */
 		int32 BridgeCount = 0;
 
+		/** Höhlen-/Tunnel-Dichte (0..1, 0 = keine Höhlen). */
+		float CavernDensity = 0.0f;
+
+		/** X-Achsen-Spiegelung für faire Multiplayer-Karten. */
+		bool bMirrorSymmetry = false;
+
 		// --- P2.3 Level 2: Ironclad Foundry (Industrie-Festung) ---
 
 		/** Insel-Typ: 0=Natuerlich (Tropeninsel), 1=Industrie-Festung (Ironclad Foundry). */
@@ -79,6 +85,6 @@ namespace WormsIsland
 	/** Geländehöhe (Z in cm) an einer gegebenen (X, Y)-Position; deterministisch. */
 	WORMSCORE_API float EvalIslandSurfaceHeight(float WorldX, float WorldY, const FWormIslandParams& Params);
 
-	/** Material-ID für eine Weltposition (0=Luft, 1=Grass, 2=Dirt, 3=Rock, 4=Bedrock). */
+	/** Material-ID für eine Weltposition (0=Luft, 1=Grass, 2=Dirt, 3=Rock, 5=Palm, 6=Steel, 7=Barrel, 9=Obsidian). */
 	WORMSCORE_API int32 EvalIslandMaterialId(const FVector& WorldPos, const FWormIslandParams& Params);
 }
