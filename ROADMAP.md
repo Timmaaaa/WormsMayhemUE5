@@ -78,8 +78,9 @@
 - [~] **Level 2 — *Ironclad Foundry* (Taktik / Vertikal):**
   - Mehrstöckige Industrie-Festung mit Stahlträgern (`bAllowRopeAttach = false` an glatten Metallflächen vs. griffigem Fels), engen Schächten und vielen explosiven Fässern
   - **P2.3 Fortschritt:** `FWormIslandParams` Fortress-Parameter (`IslandType=1`, `FortressFloors`, `SteelBeamDensity`, `ShaftWidth`, `ExplosiveBarrelsPerFloor`), Material-ID 6 (Steel, `bAllowRopeAttach=false`), Material-ID 7 (Barrel), Schacht-Generierung, Etagen-Struktur in `EvalIslandSurfaceHeight()`
-- [ ] **Level 3 — *Obsidian Caldera* (Experten / Hazards):**
+- [~] **Level 3 — *Obsidian Caldera* (Experten / Hazards):**
   - Vulkan-Krater mit tödlicher Lava-Ebene, zerbrechlichen Obsidian-Bögen über dem Abgrund, starken Windböen und frühem Sudden-Death-Lavaanstieg
+  - **P2.3 Fortschritt:** `FWormIslandParams` Caldera-Parameter (`IslandType=2`, `LavaHeight`, `ObsidianArchDensity`, `WindGustStrength`, `LavaRisePerTurn`), Material-ID 9 (Obsidian, zerbrechlich), Krater-Struktur in `EvalIslandSurfaceHeight()` (tiefes Zentrum, hoher Rand)
 
 ---
 

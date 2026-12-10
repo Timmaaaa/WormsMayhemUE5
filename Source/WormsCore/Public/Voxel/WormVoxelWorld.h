@@ -52,7 +52,7 @@ public:
 	/** Liefert BlastResistance für MaterialId (Builtin-Defaults: 0=0, 1=0.2, 2=0.5, 3=0.8, 4=100). */
 	float GetMaterialBlastResistance(int32 MaterialId) const;
 
-	/** Liefert bAllowRopeAttach für MaterialId (Builtin-Defaults: alle true außer 4=Bedrock=false, 6=Steel=false). */
+	/** Liefert bAllowRopeAttach für MaterialId (Builtin-Defaults: alle true außer 4=Bedrock=false, 6=Steel=false, 9=Obsidian=false). */
 	bool GetMaterialRopeAttach(int32 MaterialId) const;
 
 protected:

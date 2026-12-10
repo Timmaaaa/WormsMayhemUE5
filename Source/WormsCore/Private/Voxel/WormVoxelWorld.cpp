@@ -146,7 +146,7 @@ float AWormVoxelWorld::GetMaterialBlastResistance(int32 MaterialId) const
 		return Asset->BlastResistance;
 	}
 
-	// Builtin-Defaults: 0=Air(unzerstörbar), 1=Grass, 2=Dirt, 3=Rock, 4=Bedrock(unzerstörbar), 6=Steel, 7=Barrel.
+	// Builtin-Defaults: 0=Air(unzerstörbar), 1=Grass, 2=Dirt, 3=Rock, 4=Bedrock(unzerstörbar), 6=Steel, 7=Barrel, 9=Obsidian.
 	switch (MaterialId)
 	{
 	case 0: return 100.0f;  // Air (nicht relevant, aber sicher)
@@ -157,6 +157,7 @@ float AWormVoxelWorld::GetMaterialBlastResistance(int32 MaterialId) const
 	case 5: return 0.3f;    // Palm (P2.3 Level 1)
 	case 6: return 0.6f;    // Steel (P2.3 Level 2 — Stahlträger)
 	case 7: return 0.1f;    // Barrel (P2.3 Level 2 — explosive Fässer, leicht explodierbar)
+	case 9: return 0.15f;   // Obsidian (P2.3 Level 3 — zerbrechliche Bögen)
 	default: return 0.5f;   // Fallback
 	}
 }
@@ -168,8 +169,8 @@ bool AWormVoxelWorld::GetMaterialRopeAttach(int32 MaterialId) const
 		return Asset->bAllowRopeAttach;
 	}
 
-	// Builtin-Defaults: alle true außer Bedrock (4), Steel (6), Barrel (7).
-	return (MaterialId != 4 && MaterialId != 6 && MaterialId != 7);
+	// Builtin-Defaults: alle true außer Bedrock (4), Steel (6), Barrel (7), Obsidian (9).
+	return (MaterialId != 4 && MaterialId != 6 && MaterialId != 7 && MaterialId != 9);
 }
 
 void AWormVoxelWorld::BeginPlay()

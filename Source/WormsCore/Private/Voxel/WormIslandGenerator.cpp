@@ -153,10 +153,64 @@ namespace WormsIsland
 			// Fässer seltener als Stahlträger (z.B. 10% Wahrscheinlichkeit).
 			return Hash < 0.1f;
 		}
+
+		// --- P2.3 Level 3: Obsidian Caldera (Vulkan-Krater) ---
+
+		/** Obsidian-Bögen deterministisch generieren (zerbrechliche Bögen über dem Abgrund). */
+		bool EvalObsidianArch(const FVector& WorldPos, const FWormIslandParams& Params)
+		{
+			if (Params.IslandType != 2)
+			{
+				return false;
+			}
+
+			// Obsidian-Bögen nur über dem Krater-Abgrund (Z < LavaHeight).
+			if (WorldPos.Z >= Params.LavaHeight)
+			{
+				return false;
+			}
+
+			// Bögen nur in der Nähe des Krater-Rands (nicht im Zentrum).
+			const float Radial = FMath::Sqrt(WorldPos.X * WorldPos.X + WorldPos.Y * WorldPos.Y);
+			if (Radial < Params.IslandRadius * 0.3f)
+			{
+				return false; // Zentrum ist zu tief für Bögen.
+			}
+
+			// Deterministischer Hash für Bogen-Platzierung.
+			const int32 VoxelX = FMath::RoundToInt(WorldPos.X / WormsVoxel::VoxelSize);
+			const int32 VoxelY = FMath::RoundToInt(WorldPos.Y / WormsVoxel::VoxelSize);
+			const int32 VoxelZ = FMath::RoundToInt(WorldPos.Z / WormsVoxel::VoxelSize);
+			const float Hash = static_cast<float>(HashCoord(VoxelX, VoxelY, VoxelZ, Params.Seed + 2000)) / 4294967295.0f;
+
+			return Hash < Params.ObsidianArchDensity;
+		}
 	}
 
 	float EvalIslandSurfaceHeight(float WorldX, float WorldY, const FWormIslandParams& Params)
 	{
+		// P2.3 Level 3: Obsidian Caldera (Vulkan-Krater mit tiefem Zentrum).
+		if (Params.IslandType == 2)
+		{
+			const float Radial = FMath::Sqrt(WorldX * WorldX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
+
+			// Krater-Struktur: Tiefer im Zentrum, höher am Rand.
+			const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
+			float Height = 800.0f * Falloff - 600.0f * (1.0f - Falloff); // Rand 800, Zentrum 200.
+
+			// Krater-Zentrum: Sehr tief (Lava drin).
+			if (Radial < 0.4f)
+			{
+				Height = FMath::Min(Height, Params.LavaHeight + 100.0f); // Knapp über Lava.
+			}
+
+			// Ausserhalb des Radius absinken lassen.
+			const float Edge = 1.0f - Falloff;
+			Height -= Edge * Edge * Params.EdgeSinkDepth;
+
+			return Height;
+		}
+
 		// P2.3 Level 2: Industrie-Festung (flache Plattform, keine Inselkette).
 		if (Params.IslandType == 1)
 		{
@@ -229,6 +283,27 @@ namespace WormsIsland
 
 	int32 EvalIslandMaterialId(const FVector& WorldPos, const FWormIslandParams& Params)
 	{
+		// P2.3 Level 3: Obsidian Caldera (Material-IDs 0=Luft, 9=Obsidian).
+		if (Params.IslandType == 2)
+		{
+			const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
+			const float Depth = Height - WorldPos.Z;
+
+			if (Depth < 0.0f)
+			{
+				return 0; // Luft (oberhalb der Krater-Oberfläche)
+			}
+
+			// Obsidian-Bögen (Material-ID 9, zerbrechlich).
+			if (EvalObsidianArch(WorldPos, Params))
+			{
+				return 9; // Obsidian (Material-ID 9, zerbrechlich).
+			}
+
+			// Krater-Rand: Rock (Material-ID 3, griffig für Rope).
+			return 3;
+		}
+
 		// P2.3 Level 2: Industrie-Festung (Material-IDs 0=Luft, 6=Stahl, 7=Fass, 8=Schacht).
 		if (Params.IslandType == 1)
 		{

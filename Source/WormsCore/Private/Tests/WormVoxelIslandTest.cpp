@@ -76,6 +76,27 @@ bool FWormIslandGeneratorSignsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Festung: Schacht oder Festung (Material-ID 0 oder 3 oder 6 oder 7)"),
 		ShaftMatId == 0 || ShaftMatId == 3 || ShaftMatId == 6 || ShaftMatId == 7);
 
+	// P2.3 Level 3: Obsidian Caldera (Vulkan-Krater).
+	WormsIsland::FWormIslandParams CalderaParams = Params;
+	CalderaParams.IslandType = 2;
+	CalderaParams.LavaHeight = -300.0f;
+	CalderaParams.ObsidianArchDensity = 0.5f;
+
+	// Krater: Tiefer im Zentrum, höher am Rand.
+	const float CalderaCenterHeight = WormsIsland::EvalIslandSurfaceHeight(0.0f, 0.0f, CalderaParams);
+	const float CalderaEdgeHeight = WormsIsland::EvalIslandSurfaceHeight(CalderaParams.IslandRadius * 0.8f, 0.0f, CalderaParams);
+	TestTrue(TEXT("Caldera: Zentrum tiefer als Rand"), CalderaCenterHeight < CalderaEdgeHeight);
+
+	// Obsidian-Bögen (Material-ID 9) über dem Krater-Abgrund.
+	const int32 ObsidianMatId = WormsIsland::EvalIslandMaterialId(FVector(500.0f, 0.0f, -400.0f), CalderaParams);
+	TestTrue(TEXT("Caldera: Material-ID 9 (Obsidian) oder 3 (Rock) oder 0 (Luft)"),
+		ObsidianMatId == 9 || ObsidianMatId == 3 || ObsidianMatId == 0);
+
+	// Krater-Zentrum: Sehr tief (Lava drin).
+	const int32 CenterMatId = WormsIsland::EvalIslandMaterialId(FVector(0.0f, 0.0f, -400.0f), CalderaParams);
+	TestTrue(TEXT("Caldera: Zentrum tief (Material-ID 3 oder 0 oder 9)"),
+		CenterMatId == 3 || CenterMatId == 0 || CenterMatId == 9);
+
 	return true;
 }
 

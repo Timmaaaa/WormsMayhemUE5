@@ -53,6 +53,20 @@ namespace WormsIsland
 
 		/** Explosive Fässer pro Etag (Level 2: viele explodierende Props). */
 		int32 ExplosiveBarrelsPerFloor = 5;
+
+		// --- P2.3 Level 3: Obsidian Caldera (Vulkan-Krater) ---
+
+		/** Lava-Höhe in cm (Level 3: tödliche Lava-Ebene im Krater). */
+		float LavaHeight = -300.0f;
+
+		/** Obsidian-Bogen-Dichte (0..1, hoeher = mehr zerbrechliche Bögen). */
+		float ObsidianArchDensity = 0.3f;
+
+		/** Windböen-Stärke (cm/s, Level 3: starke plötzliche Windstöße). */
+		float WindGustStrength = 200.0f;
+
+		/** Sudden-Death-Lava-Anstieg pro Turn (cm, Level 3: früher + schneller). */
+		float LavaRisePerTurn = 250.0f;
 	};
 
 	/**

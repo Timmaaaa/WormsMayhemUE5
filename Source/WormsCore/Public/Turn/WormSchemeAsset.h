@@ -77,4 +77,22 @@ public:
 	/** Explosive Fässer pro Etag (Level 2: viele explodierende Props). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
 	int32 ExplosiveBarrelsPerFloor = 5;
+
+	// --- P2.3 Level 3: Obsidian Caldera (Vulkan-Krater) ---
+
+	/** Lava-Höhe in cm (Level 3: tödliche Lava-Ebene im Krater). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	float LavaHeight = -300.0f;
+
+	/** Obsidian-Bogen-Dichte (0..1, hoeher = mehr zerbrechliche Bögen). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	float ObsidianArchDensity = 0.3f;
+
+	/** Windböen-Stärke (cm/s, Level 3: starke plötzliche Windstöße). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	float WindGustStrength = 200.0f;
+
+	/** Sudden-Death-Lava-Anstieg pro Turn (cm, Level 3: früher + schneller). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	float LavaRisePerTurn = 250.0f;
 };

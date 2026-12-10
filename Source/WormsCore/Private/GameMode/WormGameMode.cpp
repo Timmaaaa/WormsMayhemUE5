@@ -272,6 +272,10 @@ void AWormGameMode::SpawnVoxelIsland()
 			IslandParams.SteelBeamDensity = ActiveScheme->SteelBeamDensity;
 			IslandParams.ShaftWidth = ActiveScheme->ShaftWidth;
 			IslandParams.ExplosiveBarrelsPerFloor = ActiveScheme->ExplosiveBarrelsPerFloor;
+			IslandParams.LavaHeight = ActiveScheme->LavaHeight;
+			IslandParams.ObsidianArchDensity = ActiveScheme->ObsidianArchDensity;
+			IslandParams.WindGustStrength = ActiveScheme->WindGustStrength;
+			IslandParams.LavaRisePerTurn = ActiveScheme->LavaRisePerTurn;
 		}
 
 		// P5.3: 2D-Modus — schmale Querschnittsinsel (begrenzte Y-Tiefe).
