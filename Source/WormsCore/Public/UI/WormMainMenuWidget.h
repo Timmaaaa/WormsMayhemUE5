@@ -18,6 +18,8 @@ class WORMSCORE_API UWormMainMenuWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
+	UWormMainMenuWidget(const FObjectInitializer& ObjectInitializer);
+
 	// --- Hauptmenü-Navigation (Blueprint-implementiert) ---
 
 	/** Schnelles Gefecht (Skirmish): Team-Anzahl, Würmer pro Team, Level, Scheme. */
@@ -61,6 +63,27 @@ public:
 private:
 	UFUNCTION()
 	void HandleButtonClicked();
+
+	UFUNCTION()
+	void HandleSkirmishClicked();
+
+	UFUNCTION()
+	void HandleOpenWorldClicked();
+
+	UFUNCTION()
+	void HandleArmoryClicked();
+
+	UFUNCTION()
+	void HandleMapCreatorClicked();
+
+	UFUNCTION()
+	void HandleModManagerClicked();
+
+	UFUNCTION()
+	void HandleSettingsClicked();
+
+	UFUNCTION()
+	void HandleQuitClicked();
 
 protected:
 	// --- BP-Widgets (optional, via BindWidget) ---

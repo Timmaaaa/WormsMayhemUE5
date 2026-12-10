@@ -86,7 +86,7 @@ void UWormVoxelChunkComponent::ApplyCrater(const FVector& WorldCenter, float Wor
 
 					// Effektive Schadensskalierung: 1/(BlastResistance) skaliert die Kraterstärke.
 					const float EffectiveDamage = CraterStrength / FMath::Max(Resistance, 0.01f);
-					DensityField[Idx] = FMath::Min(Density + EffectiveDamage, 1.0f);
+					DensityField[Idx] = FMath::Max(DensityField[Idx], FMath::Min(1.0f, EffectiveDamage));
 				}
 			}
 		}

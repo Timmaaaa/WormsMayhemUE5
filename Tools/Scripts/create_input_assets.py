@@ -61,12 +61,37 @@ def create_input_actions():
         path = f"{INPUT_PATH}/{name}"
         factory = unreal.InputAction_Factory()
         ia = ensure_asset(path, factory, unreal.InputAction)
-        if ia and not EAL.does_asset_exist(path):
+        if ia:
             ia.set_editor_property("value_type", vtype)
             save(path)
         actions[name] = ia
 
     return actions
+
+
+def make_key(key_name):
+    k = unreal.Key()
+    k.set_editor_property("key_name", key_name)
+    return k
+
+
+def make_swizzle_yxz():
+    mod = unreal.InputModifierSwizzleAxis()
+    mod.set_editor_property("order", unreal.InputAxisSwizzle.YXZ)
+    return mod
+
+
+def make_negate():
+    return unreal.InputModifierNegate()
+
+
+def map_with_modifiers(imc, ia, key_name, modifiers=None):
+    if not ia:
+        return
+    mapping = imc.map_key(ia, make_key(key_name))
+    if modifiers:
+        mapping.set_editor_property("modifiers", modifiers)
+    unreal.log(f"Mapped {ia.get_name()} -> {key_name} (mods={len(modifiers) if modifiers else 0})")
 
 
 def create_imcs(actions):
@@ -78,8 +103,17 @@ def create_imcs(actions):
     factory = unreal.InputMappingContext_Factory()
     imc = ensure_asset(path, factory, unreal.InputMappingContext)
     if imc:
+        imc.unmap_all()
+        ia_move = actions.get("IA_Move")
+        map_with_modifiers(imc, ia_move, "W", [make_swizzle_yxz()])
+        map_with_modifiers(imc, ia_move, "S", [make_swizzle_yxz(), make_negate()])
+        map_with_modifiers(imc, ia_move, "D")
+        map_with_modifiers(imc, ia_move, "A", [make_negate()])
+
+        map_with_modifiers(imc, actions.get("IA_Look"), "Mouse2D")
+        map_with_modifiers(imc, actions.get("IA_RopeLength"), "MouseWheelAxis")
+
         mappings = [
-            ("IA_Move", "W"), ("IA_Move", "A"), ("IA_Move", "S"), ("IA_Move", "D"),
             ("IA_Jump", "SpaceBar"),
             ("IA_ToggleAim", "RightMouseButton"),
             ("IA_ChargeFire", "LeftMouseButton"),
@@ -91,12 +125,7 @@ def create_imcs(actions):
             ("IA_SkipTurn", "X"),
         ]
         for action_name, key_name in mappings:
-            ia = actions.get(action_name)
-            if ia:
-                k = unreal.Key()
-                k.set_editor_property("key_name", key_name)
-                imc.map_key(ia, k)
-                unreal.log(f"Mapped {action_name} -> {key_name}")
+            map_with_modifiers(imc, actions.get(action_name), key_name)
         save(path)
     imcs["Default"] = imc
 
@@ -105,12 +134,10 @@ def create_imcs(actions):
     factory = unreal.InputMappingContext_Factory()
     imc = ensure_asset(path, factory, unreal.InputMappingContext)
     if imc:
+        imc.unmap_all()
+        map_with_modifiers(imc, actions.get("IA_Look"), "Mouse2D")
         for action_name, key_name in [("IA_ToggleAim", "RightMouseButton"), ("IA_ChargeFire", "LeftMouseButton"), ("IA_CycleWeapon", "Tab")]:
-            ia = actions.get(action_name)
-            if ia:
-                k = unreal.Key()
-                k.set_editor_property("key_name", key_name)
-                imc.map_key(ia, k)
+            map_with_modifiers(imc, actions.get(action_name), key_name)
         save(path)
     imcs["Aim"] = imc
 
@@ -119,12 +146,10 @@ def create_imcs(actions):
     factory = unreal.InputMappingContext_Factory()
     imc = ensure_asset(path, factory, unreal.InputMappingContext)
     if imc:
+        imc.unmap_all()
+        map_with_modifiers(imc, actions.get("IA_RopeLength"), "MouseWheelAxis")
         for action_name, key_name in [("IA_FireRope", "E"), ("IA_DetachRope", "E")]:
-            ia = actions.get(action_name)
-            if ia:
-                k = unreal.Key()
-                k.set_editor_property("key_name", key_name)
-                imc.map_key(ia, k)
+            map_with_modifiers(imc, actions.get(action_name), key_name)
         save(path)
     imcs["NinjaRope"] = imc
 

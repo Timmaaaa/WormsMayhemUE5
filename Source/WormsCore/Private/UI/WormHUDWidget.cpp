@@ -273,28 +273,44 @@ void UWormHUDWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
+	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+
 	if (WidgetTree && WidgetTree->RootWidget == nullptr)
 	{
 		// P5.6: Programmatisches UMG-Layout bauen (C++-Fallback ohne Blueprint).
 		CanvasRoot = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass());
+		CanvasRoot->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		WidgetTree->RootWidget = CanvasRoot;
+
+		auto StyleText = [](UTextBlock* TextBlock, int32 FontSize, const FLinearColor& Color)
+		{
+			TextBlock->SetVisibility(ESlateVisibility::HitTestInvisible);
+			TextBlock->SetColorAndOpacity(FSlateColor(Color));
+			FSlateFontInfo FontInfo = TextBlock->GetFont();
+			FontInfo.Size = FontSize;
+			TextBlock->SetFont(FontInfo);
+		};
 
 		// Top-Left: Active Worm Name, Team & HP
 		TopLeftText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		TopLeftText->SetText(FText::FromString(TEXT("Worm | HP: 100/100")));
+		StyleText(TopLeftText, 20, FLinearColor::White);
 		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(TopLeftText))
 		{
 			CanvasSlot->SetAnchors(FAnchors(0.0f, 0.0f, 0.0f, 0.0f));
-			CanvasSlot->SetPosition(FVector2D(20.0f, 20.0f));
+			CanvasSlot->SetAlignment(FVector2D(0.0f, 0.0f));
+			CanvasSlot->SetPosition(FVector2D(24.0f, 20.0f));
 			CanvasSlot->SetAutoSize(true);
 		}
 
 		// Top-Center: Turn Phase & Countdown
 		TopCenterText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		TopCenterText->SetText(FText::FromString(TEXT("Aim | 45.0s")));
+		StyleText(TopCenterText, 22, FLinearColor(1.0f, 0.92f, 0.2f, 1.0f));
 		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(TopCenterText))
 		{
 			CanvasSlot->SetAnchors(FAnchors(0.5f, 0.0f, 0.5f, 0.0f));
+			CanvasSlot->SetAlignment(FVector2D(0.5f, 0.0f));
 			CanvasSlot->SetPosition(FVector2D(0.0f, 20.0f));
 			CanvasSlot->SetAutoSize(true);
 		}
@@ -302,45 +318,54 @@ void UWormHUDWidget::NativeOnInitialized()
 		// Top-Right: Wind Direction & Strength
 		TopRightText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		TopRightText->SetText(FText::FromString(TEXT("Wind: >>> 45%")));
+		StyleText(TopRightText, 20, FLinearColor::White);
 		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(TopRightText))
 		{
 			CanvasSlot->SetAnchors(FAnchors(1.0f, 0.0f, 1.0f, 0.0f));
-			CanvasSlot->SetPosition(FVector2D(-20.0f, 20.0f));
+			CanvasSlot->SetAlignment(FVector2D(1.0f, 0.0f));
+			CanvasSlot->SetPosition(FVector2D(-24.0f, 20.0f));
 			CanvasSlot->SetAutoSize(true);
 		}
 
 		// Bottom-Left: Equipped Weapon & Ammo
 		BottomLeftText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		BottomLeftText->SetText(FText::FromString(TEXT("Bazooka [INF]")));
+		StyleText(BottomLeftText, 20, FLinearColor::White);
 		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(BottomLeftText))
 		{
 			CanvasSlot->SetAnchors(FAnchors(0.0f, 1.0f, 0.0f, 1.0f));
-			CanvasSlot->SetPosition(FVector2D(20.0f, -40.0f));
+			CanvasSlot->SetAlignment(FVector2D(0.0f, 1.0f));
+			CanvasSlot->SetPosition(FVector2D(24.0f, -24.0f));
 			CanvasSlot->SetAutoSize(true);
 		}
 
 		// Bottom-Center: Shot Charge Power (ProgressBar 0.0–1.0)
 		BottomCenterBar = WidgetTree->ConstructWidget<UProgressBar>(UProgressBar::StaticClass());
+		BottomCenterBar->SetVisibility(ESlateVisibility::HitTestInvisible);
+		BottomCenterBar->SetFillColorAndOpacity(FLinearColor(1.0f, 0.8f, 0.1f, 1.0f));
 		BottomCenterBar->SetPercent(0.0f);
 		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(BottomCenterBar))
 		{
 			CanvasSlot->SetAnchors(FAnchors(0.5f, 1.0f, 0.5f, 1.0f));
-			CanvasSlot->SetPosition(FVector2D(0.0f, -60.0f));
-			CanvasSlot->SetSize(FVector2D(200.0f, 20.0f));
+			CanvasSlot->SetAlignment(FVector2D(0.5f, 1.0f));
+			CanvasSlot->SetPosition(FVector2D(0.0f, -24.0f));
+			CanvasSlot->SetSize(FVector2D(240.0f, 22.0f));
 		}
 
 		// Center: Match Winner Banner (collapsed until OnMatchEnded)
 		CenterBannerText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		CenterBannerText->SetText(FText::FromString(TEXT("Match Over!")));
+		StyleText(CenterBannerText, 32, FLinearColor(1.0f, 0.92f, 0.2f, 1.0f));
 		CenterBannerText->SetVisibility(ESlateVisibility::Collapsed);
 		if (UCanvasPanelSlot* CanvasSlot = CanvasRoot->AddChildToCanvas(CenterBannerText))
 		{
 			CanvasSlot->SetAnchors(FAnchors(0.5f, 0.5f, 0.5f, 0.5f));
+			CanvasSlot->SetAlignment(FVector2D(0.5f, 0.5f));
 			CanvasSlot->SetPosition(FVector2D(0.0f, 0.0f));
 			CanvasSlot->SetAutoSize(true);
 		}
 
-		UE_LOG(LogTemp, Log, TEXT("UWormHUDWidget: C++-UMG-Layout gebaut"));
+		UE_LOG(LogTemp, Log, TEXT("UWormHUDWidget: C++-UMG-Layout gebaut (Visible, Font>=20, Alignment fix)"));
 	}
 }
 

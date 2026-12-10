@@ -160,6 +160,11 @@ void AWormCharacter::Tick(float DeltaTime)
 		}
 	}
 
+	if (bAimMode)
+	{
+		UpdateAimTrajectoryPreview();
+	}
+
 	// Out-of-bounds: Worm dropped below kill plane; eliminate immediately.
 	if (GetActorLocation().Z < KillZ)
 	{
@@ -290,6 +295,15 @@ void AWormCharacter::PostInitializeComponents()
 			UE_LOG(LogTemp, Warning, TEXT("AWormCharacter: No InputConfig set and fallback /Game/Input/DA_WormInputConfig not found."));
 		}
 	}
+}
+
+void AWormCharacter::PawnClientRestart()
+{
+	Super::PawnClientRestart();
+
+	// Sicherstellen, dass IMC_WormDefault nach Level-Wechsel / Possess auf dem LocalPlayer aktiv ist.
+	ApplyInputMappingContexts(true);
+	RefreshTurnInputGating();
 }
 
 void AWormCharacter::PossessedBy(AController* NewController)
@@ -431,44 +445,106 @@ bool AWormCharacter::IsActionAllowed(bool bRequiresFullInput) const
 
 void AWormCharacter::HandleMove(const FInputActionValue& Value)
 {
-	if (!IsActionAllowed(false) || !Controller)
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		if (MoveComp->MovementMode == MOVE_None)
+		{
+			MoveComp->SetMovementMode(MOVE_Walking);
+		}
+		if (MoveComp->MaxWalkSpeed < 400.0f)
+		{
+			MoveComp->MaxWalkSpeed = 400.0f;
+		}
+	}
+
+	if (!IsActionAllowed(false))
 	{
 		static bool bWarned = false;
 		if (!bWarned)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("AWormCharacter: HandleMove blocked — Input-Gating nicht aktiv (Phase nicht Aim/Retreat)"));
+			const FString PhaseStr = CachedTurnStateMachine.IsValid()
+				? CachedTurnStateMachine->GetCurrentPhaseTag().ToString()
+				: TEXT("NoStateMachine");
+			const UCharacterMovementComponent* MoveComp = GetCharacterMovement();
+			UE_LOG(LogTemp, Warning, TEXT("AWormCharacter: HandleMove blocked — Phase=%s, bMove=%d, bFull=%d, Controller=%s, InputConfig=%d, IMC=%d, MoveMode=%d, MaxWalk=%.0f"),
+				*PhaseStr, bMovementInputEnabled ? 1 : 0, bFullInputEnabled ? 1 : 0,
+				Controller ? *Controller->GetName() : TEXT("None"),
+				InputConfig ? 1 : 0, bMappingContextsAttached ? 1 : 0,
+				MoveComp ? static_cast<int32>(MoveComp->MovementMode.GetValue()) : -1,
+				MoveComp ? MoveComp->MaxWalkSpeed : 0.0f);
 			bWarned = true;
 		}
 		return;
 	}
 
-	const FVector2D AxisValue = Value.Get<FVector2D>();
-
-	// Controller-Rotation: Bewegung in Blickrichtung.
-	const FRotator Rotation = Controller->GetControlRotation();
-	const FRotator YawRotation(0.0f, Rotation.Yaw, 0.0f);
-	AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y), AxisValue.Y);
-	AddMovementInput(FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X), AxisValue.X);
-}
-
-void AWormCharacter::HandleLook(const FInputActionValue& Value)
-{
-	if (!IsActionAllowed(false) || !Controller)
+	const FVector2D MoveAxis = Value.Get<FVector2D>();
+	if (MoveAxis.IsNearlyZero())
 	{
 		return;
 	}
 
-	const FVector2D AxisValue = Value.Get<FVector2D>();
-	const float YawDelta = AxisValue.X * LookSensitivityMultiplier;
-	const float PitchDelta = AxisValue.Y * LookSensitivityMultiplier * (bInvertLookY ? -1.0f : 1.0f);
-	AddControllerYawInput(YawDelta);
-	AddControllerPitchInput(PitchDelta);
+	if (b2DModeEnabled)
+	{
+		AddMovementInput(FVector::ForwardVector, MoveAxis.X);
+		return;
+	}
+
+	// Horizontale Vorwaerts-/Rechts-Vektoren aus ControlRotation (Fallback auf Actor-Vektoren).
+	FVector ForwardDir = GetActorForwardVector();
+	FVector RightDir = GetActorRightVector();
+	if (Controller)
+	{
+		const FRotator YawRotation(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
+		ForwardDir = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X);
+		RightDir = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y);
+	}
+	else
+	{
+		ForwardDir.Z = 0.0f;
+		ForwardDir.Normalize();
+		RightDir.Z = 0.0f;
+		RightDir.Normalize();
+	}
+
+	AddMovementInput(ForwardDir, MoveAxis.Y);
+	AddMovementInput(RightDir, MoveAxis.X);
+}
+
+void AWormCharacter::HandleLook(const FInputActionValue& Value)
+{
+	if (!IsActionAllowed(false))
+	{
+		return;
+	}
+
+	const FVector2D LookAxis = Value.Get<FVector2D>();
+	if (LookAxis.IsNearlyZero())
+	{
+		return;
+	}
+
+	const float YawDelta = LookAxis.X * LookSensitivityMultiplier;
+	const float PitchDelta = LookAxis.Y * LookSensitivityMultiplier * (bInvertLookY ? 1.0f : -1.0f);
+	if (Controller)
+	{
+		AddControllerYawInput(YawDelta);
+		AddControllerPitchInput(PitchDelta);
+	}
+	else
+	{
+		AddActorLocalRotation(FRotator(0.0f, YawDelta, 0.0f));
+	}
 }
 
 void AWormCharacter::HandleJump()
 {
 	if (!IsActionAllowed(false))
 	{
+		const FString PhaseStr = CachedTurnStateMachine.IsValid()
+			? CachedTurnStateMachine->GetCurrentPhaseTag().ToString()
+			: TEXT("NoStateMachine");
+		UE_LOG(LogTemp, Warning, TEXT("AWormCharacter: HandleJump blocked — Phase=%s, bMove=%d, bFull=%d"),
+			*PhaseStr, bMovementInputEnabled ? 1 : 0, bFullInputEnabled ? 1 : 0);
 		return;
 	}
 
@@ -530,11 +606,11 @@ void AWormCharacter::ChargeFireCompleted()
 
 	bChargingFire = false;
 
-	// Schuss abgeben: Projektil mit geladener Kraft + GameMode ueber NotifyShotFired.
+	// Schuss abgeben: Projektil mit geladener Kraft (inkl. 3D-Aim-Pitch) + GameMode ueber NotifyShotFired.
 	if (SelectedWeapon)
 	{
-		const FVector FireDirection = GetActorForwardVector();
-		SelectedWeapon->Fire(GetActorLocation(), FireDirection, BaseFireForce * CurrentChargePower);
+		const FVector FireDirection = Controller ? Controller->GetControlRotation().Vector() : GetActorForwardVector();
+		SelectedWeapon->Fire(GetActorLocation() + FireDirection * 60.0f, FireDirection, BaseFireForce * CurrentChargePower);
 
 		// Paket E: Audio-/VFX-Hook (BP-Überschreibung für Schuss-Sound/Effekte).
 		OnWeaponFiredNative(SelectedWeapon, CurrentChargePower);
@@ -760,19 +836,32 @@ void AWormCharacter::SetAimMode(bool bInAimMode)
 	// P5.1: Trajectory-Preview im Aim-Mode ein-/ausblenden.
 	if (BallisticsComponent)
 	{
-		if (bInAimMode && SelectedWeapon)
+		if (bInAimMode)
 		{
-			const FVector StartLoc = GetActorLocation() + GetActorForwardVector() * 100.0f;
-			const FVector FireDir = GetActorForwardVector() * BaseFireForce * CurrentChargePower;
-			TArray<FWormTrajectoryPoint> Points;
-			BallisticsComponent->PredictTrajectory(StartLoc, FireDir, Points);
-			BallisticsComponent->ShowTrajectory(Points);
+			UpdateAimTrajectoryPreview();
 		}
 		else
 		{
 			BallisticsComponent->HideTrajectory();
 		}
 	}
+}
+
+void AWormCharacter::UpdateAimTrajectoryPreview()
+{
+	if (!BallisticsComponent)
+	{
+		return;
+	}
+
+	const FRotator AimRot = Controller ? Controller->GetControlRotation() : GetBaseAimRotation();
+	const FVector AimDir = AimRot.Vector();
+	const FVector StartLoc = GetActorLocation() + AimDir * 100.0f + FVector(0.0f, 0.0f, 30.0f);
+	const FVector InitialVel = AimDir * (BaseFireForce * CurrentChargePower);
+
+	TArray<FWormTrajectoryPoint> Points;
+	BallisticsComponent->PredictTrajectory(StartLoc, InitialVel, Points);
+	BallisticsComponent->ShowTrajectory(Points);
 }
 
 void AWormCharacter::ResetAimMode()
@@ -784,6 +873,10 @@ void AWormCharacter::ResetAimMode()
 void AWormCharacter::Set2DModeEnabled(bool bEnabled)
 {
 	b2DModeEnabled = bEnabled;
+	if (BallisticsComponent)
+	{
+		BallisticsComponent->Set2DPlaneLock(bEnabled);
+	}
 
 	if (bEnabled && CameraBoom)
 	{
@@ -858,6 +951,11 @@ void AWormCharacter::EquipWeapon(AActor* WeaponActor)
 
 bool AWormCharacter::IsSimulationSettled_Implementation() const
 {
+	if (Health <= 0.0f || GetActorLocation().Z < -500.0f)
+	{
+		return true;
+	}
+
 	if (bIsKnockedBack)
 	{
 		return false;

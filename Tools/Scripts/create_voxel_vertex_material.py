@@ -22,6 +22,11 @@ def create_voxel_vertex_material():
     mat_dir = os.path.join(CONTENT_DIR, "Materials")
     os.makedirs(mat_dir, exist_ok=True)
 
+    # Overwrite existing material if present.
+    asset_path = f"{output_path}/{material_name}"
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
+        unreal.EditorAssetLibrary.delete_asset(asset_path)
+
     # Create material via factory.
     factory = unreal.MaterialFactoryNew()
     material = asset_tools.create_asset(material_name, output_path, unreal.Material, factory)
@@ -33,13 +38,10 @@ def create_voxel_vertex_material():
     # Set material domain to Surface.
     material.set_editor_property("material_domain", unreal.MaterialDomain.MD_SURFACE)
 
-    # Probe shading model enum values.
+    # Set shading model to DefaultLit so DirectionalLight + VertexColor -> BaseColor render brightly.
     sm = unreal.MaterialShadingModel
-    vals = [v for v in dir(sm) if not v.startswith("_")]
-    unreal.log(f"MaterialShadingModel values: {vals}")
-    # Try to find unlit.
-    for v in vals:
-        if "UNLIT" in v.upper():
+    for v in dir(sm):
+        if "DEFAULT_LIT" in v.upper():
             material.set_editor_property("shading_model", getattr(sm, v))
             unreal.log(f"Set shading_model to {v}")
             break
@@ -54,12 +56,6 @@ def create_voxel_vertex_material():
         vc_expr, "RGB", unreal.MaterialProperty.MP_BASE_COLOR
     )
     unreal.log(f"Connected VertexColor -> BaseColor: {ok_base}")
-
-    # Connect VertexColor.RGB -> EmissiveColor (for unlit visibility).
-    ok_emissive = unreal.MaterialEditingLibrary.connect_material_property(
-        vc_expr, "RGB", unreal.MaterialProperty.MP_EMISSIVE_COLOR
-    )
-    unreal.log(f"Connected VertexColor -> EmissiveColor: {ok_emissive}")
 
     # Recompile.
     errors = unreal.MaterialEditingLibrary.recompile_material(material)

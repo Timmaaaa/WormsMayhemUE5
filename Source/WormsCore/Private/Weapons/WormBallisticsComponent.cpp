@@ -26,9 +26,12 @@ void UWormBallisticsComponent::Launch(const FVector& InitialVelocity)
 		CurrentPosition = OwnerPawn->GetActorLocation();
 	}
 
-	// P5.3: 2D-Plane-Lock — Y-Achse der Ballistik nullen.
+	// P5.3: 2D-Plane-Lock nur im 2D-Modus.
 	CurrentVelocity = InitialVelocity;
-	CurrentVelocity.Y = 0.0f;
+	if (bLockTo2DPlane)
+	{
+		CurrentVelocity.Y = 0.0f;
+	}
 	bInFlight = true;
 }
 
@@ -50,10 +53,13 @@ void UWormBallisticsComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	// Identische Parameter wie PredictTrajectory: gleiche Substeps, Gravitation und Wind.
 	const FVector Gravity = World->GetGravityZ() * GravityScale * FVector::UpVector;
 
-	// P5.3: 2D-Plane-Lock — Velocity.Y und Wind.Y nullen.
-	CurrentVelocity.Y = 0.0f;
+	// P5.3: 2D-Plane-Lock nur im 2D-Modus.
 	FVector LocalWind = WindVelocity;
-	LocalWind.Y = 0.0f;
+	if (bLockTo2DPlane)
+	{
+		CurrentVelocity.Y = 0.0f;
+		LocalWind.Y = 0.0f;
+	}
 
 	float RemainingTime = DeltaTime;
 	while (RemainingTime > 0.0f && bInFlight)
@@ -79,12 +85,15 @@ void UWormBallisticsComponent::PredictTrajectory(const FVector& StartPosition, c
 	// gleiche Gravitation (GravityScale) und gleicher Wind-Term (Wind * WindInfluenceScale).
 	const FVector Gravity = World->GetGravityZ() * GravityScale * FVector::UpVector;
 
-	// P5.3: 2D-Plane-Lock — Velocity.Y und Wind.Y nullen.
+	// P5.3: 2D-Plane-Lock nur im 2D-Modus.
 	FVector Position = StartPosition;
 	FVector Velocity = InitialVelocity;
-	Velocity.Y = 0.0f;
 	FVector LocalWind = WindVelocity;
-	LocalWind.Y = 0.0f;
+	if (bLockTo2DPlane)
+	{
+		Velocity.Y = 0.0f;
+		LocalWind.Y = 0.0f;
+	}
 
 	float Elapsed = 0.0f;
 	float TimeSinceSample = 0.0f;

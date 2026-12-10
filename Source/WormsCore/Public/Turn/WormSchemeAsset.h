@@ -14,7 +14,7 @@ public:
 	float TurnTimeSeconds = 45.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Turn")
-	float RetreatTimeSeconds = 10.0f;
+	float RetreatTimeSeconds = 5.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Physics")
 	float GravityScale = 1.0f;

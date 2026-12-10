@@ -32,7 +32,8 @@ void AWormVoxelWorld::InitializeWorld(const TFunctionRef<void(const FIntVector&,
 					continue;
 				}
 
-				UWormVoxelChunkComponent* Chunk = NewObject<UWormVoxelChunkComponent>(this, TEXT("VoxelChunk"));
+				const FName ChunkName(*FString::Printf(TEXT("VoxelChunk_%d_%d_%d"), ChunkIdx.X, ChunkIdx.Y, ChunkIdx.Z));
+				UWormVoxelChunkComponent* Chunk = NewObject<UWormVoxelChunkComponent>(this, ChunkName);
 				Chunk->ChunkIndex = ChunkIdx;
 				Chunk->OwningWorldActor = this;
 				Chunk->RegisterComponent();

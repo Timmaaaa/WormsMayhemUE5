@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-10 · **No-Bedrock + Map-Creator Random Preview**: Bedrock komplett entfernt (100% zerstörbares Terrain + `Worms.Voxel.FullDestructibilityNoBedrock`), `AWormMapEditorMode` + `UWormMapEditorWidget` (Randomize Seed, Live-Preview-Kamera, Biome/Scale/Cavern/Bridge/Mirror, Spawn/Barrel-Preview, Bake to Editable Chunks, Sculpting, `.wmap` Save & Mod-Export + `Worms.MapEditor.RandomMapPreviewAndBake`), Build & Tests (45/45 grün) · Branch `main`
+2026-12-10 · **WASD, Mouse Look & 3D Aim Arc Fixes**: `IMC_WormDefault` WASD `Swizzle(YXZ)`/`Negate` + `IA_Look` (`Mouse2D`) + `IA_RopeLength` (`MouseWheelAxis`), `HandleMove`/`HandleLook` 3D/2D fixes + fallback, live `UpdateAimTrajectoryPreview()` in `Tick()`/`SetAimMode()`, `UWormBallisticsComponent::Set2DPlaneLock` (`bLockTo2DPlane=false` in 3D), `Worms.Movement.Character.MoveAndAimInAimPhase` · Build & 49/49 Tests grün (Exit 0) · Branch `main`
 
 ## Current State
 
@@ -10,7 +10,7 @@
 - `Source/*.Target.cs`: `BuildSettingsVersion.V7`, `EngineIncludeOrderVersion.Unreal5_8`
 - `build_ue5.ps1`: Default-EngineDir `D:\Epic Games\UE_5.8\UE_5.8`
 - `Binaries/Win64`: Editor-DLLs + `WormsMayhem.exe` (Game-Target Win64 Development)
-- `Config/DefaultEngine.ini`: GlobalDefaultGameMode `/Script/WormsCore.AWormGameMode`, Startup/DefaultMap `/Game/Maps/TestIsland`
+- `Config/DefaultEngine.ini`: GlobalDefaultGameMode `/Script/WormsCore.WormGameMode`, Startup/DefaultMap `/Game/Maps/MainMenu.MainMenu`
 
 ### Module & Assets
 - **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, Material-Registry), `UWormVoxelChunkComponent` (16³ SDF, Material-IDs), `FWormChunkMesherTask` (async, Vertex-Colors), `WormsIsland::EvalIslandDensity` + `EvalIslandMaterialId`

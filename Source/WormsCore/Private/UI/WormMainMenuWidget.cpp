@@ -5,6 +5,12 @@
 #include "Blueprint/WidgetTree.h"
 #include "Kismet/GameplayStatics.h"
 
+UWormMainMenuWidget::UWormMainMenuWidget(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	SetIsFocusable(true);
+}
+
 void UWormMainMenuWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
@@ -22,24 +28,37 @@ void UWormMainMenuWidget::NativeOnInitialized()
 		VBox->AddChildToVerticalBox(Title);
 
 		// Buttons
-		auto MakeButton = [&](const FString& Label, TFunction<void()> OnClicked) -> UButton*
+		auto MakeButton = [&](const FString& Label) -> UButton*
 		{
 			UButton* Btn = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass());
 			UTextBlock* BtnText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 			BtnText->SetText(FText::FromString(Label));
+			BtnText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
 			Btn->AddChild(BtnText);
-			Btn->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleButtonClicked);
 			VBox->AddChildToVerticalBox(Btn);
 			return Btn;
 		};
 
-		CppBtnSkirmish = MakeButton(TEXT("Schnelles Gefecht"), [this]() { OpenSkirmishMenu(); });
-		CppBtnOpenWorld = MakeButton(TEXT("OpenWorld-Kampagne"), [this]() { OpenOpenWorldCampaign(); });
-		CppBtnArmory = MakeButton(TEXT("Armory & Progression"), [this]() { OpenArmoryAndProgression(); });
-		CppBtnMapCreator = MakeButton(TEXT("Map-Creator"), [this]() { OpenMapCreator(); });
-		CppBtnModManager = MakeButton(TEXT("Mod-Manager"), [this]() { OpenModManager(); });
-		CppBtnSettings = MakeButton(TEXT("Einstellungen"), [this]() { OpenSettingsAndBugReport(); });
-		CppBtnQuit = MakeButton(TEXT("Beenden"), [this]() { QuitGame(); });
+		CppBtnSkirmish = MakeButton(TEXT("Schnelles Gefecht (Skirmish) -> Start"));
+		CppBtnSkirmish->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleSkirmishClicked);
+
+		CppBtnOpenWorld = MakeButton(TEXT("OpenWorld-Kampagne"));
+		CppBtnOpenWorld->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleOpenWorldClicked);
+
+		CppBtnArmory = MakeButton(TEXT("Armory & Progression"));
+		CppBtnArmory->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleArmoryClicked);
+
+		CppBtnMapCreator = MakeButton(TEXT("Map-Creator"));
+		CppBtnMapCreator->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleMapCreatorClicked);
+
+		CppBtnModManager = MakeButton(TEXT("Mod-Manager"));
+		CppBtnModManager->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleModManagerClicked);
+
+		CppBtnSettings = MakeButton(TEXT("Einstellungen"));
+		CppBtnSettings->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleSettingsClicked);
+
+		CppBtnQuit = MakeButton(TEXT("Beenden"));
+		CppBtnQuit->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleQuitClicked);
 
 		UE_LOG(LogTemp, Log, TEXT("MainMenu: C++-Layout gebaut"));
 	}
@@ -47,14 +66,26 @@ void UWormMainMenuWidget::NativeOnInitialized()
 
 void UWormMainMenuWidget::HandleButtonClicked()
 {
-	// Placeholder: Button-Click-Event (spätere Navigation).
 	UE_LOG(LogTemp, Log, TEXT("MainMenu: Button geklickt"));
 }
 
+void UWormMainMenuWidget::HandleSkirmishClicked() { OpenSkirmishMenu(); }
+void UWormMainMenuWidget::HandleOpenWorldClicked() { OpenOpenWorldCampaign(); }
+void UWormMainMenuWidget::HandleArmoryClicked() { OpenArmoryAndProgression(); }
+void UWormMainMenuWidget::HandleMapCreatorClicked() { OpenMapCreator(); }
+void UWormMainMenuWidget::HandleModManagerClicked() { OpenModManager(); }
+void UWormMainMenuWidget::HandleSettingsClicked() { OpenSettingsAndBugReport(); }
+void UWormMainMenuWidget::HandleQuitClicked() { QuitGame(); }
+
 void UWormMainMenuWidget::OpenSkirmishMenu_Implementation()
 {
-	UE_LOG(LogTemp, Log, TEXT("MainMenu: OpenSkirmishMenu aufgerufen"));
-	// TODO: BP-Überschreibung oder Widget-Navigation
+	UE_LOG(LogTemp, Log, TEXT("MainMenu: OpenSkirmishMenu -> /Game/Maps/TestIsland"));
+	if (APlayerController* PC = GetOwningPlayer())
+	{
+		PC->bShowMouseCursor = false;
+		PC->SetInputMode(FInputModeGameOnly());
+	}
+	UGameplayStatics::OpenLevel(this, TEXT("/Game/Maps/TestIsland"));
 }
 
 void UWormMainMenuWidget::OpenOpenWorldCampaign_Implementation()

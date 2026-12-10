@@ -34,6 +34,9 @@ public:
 	/** Prüft, ob noch Meshing-Tasks ausstehen. */
 	bool HasPendingChunkRebuilds() const;
 
+	/** True, wenn alle Chunks fertig gemesht sind. */
+	bool IsSimulationSettled() const { return !HasPendingChunkRebuilds(); }
+
 	/** Liefert den Chunk an der angegebenen Weltposition (oder nullptr). */
 	UWormVoxelChunkComponent* GetChunkAtWorldPos(const FVector& WorldPos) const;
 

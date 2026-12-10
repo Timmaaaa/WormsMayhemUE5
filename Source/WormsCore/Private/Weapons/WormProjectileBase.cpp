@@ -47,6 +47,16 @@ void AWormProjectileBase::BeginPlay()
 	}
 }
 
+void AWormProjectileBase::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (GetActorLocation().Z < -500.0f)
+	{
+		Destroy();
+	}
+}
+
 void AWormProjectileBase::LaunchProjectile(const FVector& InitialVelocity)
 {
 	if (BallisticsComponent)
@@ -90,6 +100,7 @@ void AWormProjectileBase::Detonate(const FVector& ImpactPoint)
 
 	OnProjectileLanded.Broadcast(ImpactPoint);
 	OnProjectileDetonated(ImpactPoint);
+	Destroy();
 }
 
 void AWormProjectileBase::OnProjectileDetonated_Implementation(const FVector& ImpactPoint)

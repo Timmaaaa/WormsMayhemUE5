@@ -53,6 +53,9 @@ public:
 	/** Setzt den Gravitationsskalierungsfaktor (Scheme GravityScale); 1.0 = Projekt-Default. */
 	void SetGravityScale(float InGravityScale) { GravityScale = FMath::Max(0.0f, InGravityScale); }
 
+	/** Aktiviert/deaktiviert die 2D-Ebenen-Sperre (Y=0) fuer den klassischen 2D-Modus. */
+	void Set2DPlaneLock(bool bLock) { bLockTo2DPlane = bLock; }
+
 	/**
 	 * Predicted-Flight (Paket C): exakt dieselbe 1/120s-Substep-Physik wie Launch/Tick
 	 * (WindVelocity, WindInfluence, GravityScale). Kein Tick noetig — die Methode ist
@@ -100,6 +103,7 @@ private:
 	FVector WindVelocity = FVector::ZeroVector;
 	float WindInfluenceScale = 0.1f;
 	float GravityScale = 1.0f;
+	bool bLockTo2DPlane = false;
 
 	/** Optionaler World-Ueberschreiber fuer PredictTrajectory (Headless-Tests ohne Owner). */
 	UPROPERTY(Transient)

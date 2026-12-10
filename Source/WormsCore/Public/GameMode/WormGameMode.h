@@ -217,14 +217,19 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UWormPayloadRegistry> PayloadRegistry;
 
+public:
+	/** Startet den naechsten Zug (PossessNextWorm + StartTurnCycle). */
+	void StartNextTurn();
+
+	/** Beendet den aktuellen Zug (TurnEnd-Transition). */
+	void AdvanceToTurnEnd();
+
 private:
 	void SetupTeamQueues();
-	void StartNextTurn();
 	void EndCurrentTurn();
 	void AdvanceToPlayerControl();
 	void AdvanceToRetreat();
 	void AdvanceToResolve();
-	void AdvanceToTurnEnd();
 	UWormTurnStateBase* FindStateByTagName(const TCHAR* TagName) const;
 	void SpawnVoxelIsland();
 	void SpawnWormsAtPlayerStarts();

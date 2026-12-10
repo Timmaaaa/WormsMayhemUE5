@@ -26,6 +26,7 @@
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
 #include "Engine/SkyLight.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "EngineUtils.h"
@@ -57,6 +58,12 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 
 	if (TurnStateMachine)
 	{
+		if (!TurnStateMachine->IsRegistered())
+		{
+			TurnStateMachine->RegisterComponent();
+		}
+		TurnStateMachine->Activate(true);
+
 		for (const TObjectPtr<UWormTurnStateBase>& State : TurnStates)
 		{
 			TurnStateMachine->RegisterState(State);
@@ -162,6 +169,16 @@ void AWormGameMode::StartPlay()
 {
 	Super::StartPlay();
 
+	// MainMenu-Map: nur Hintergrund-Insel, Lighting und MainMenuWidget (UIOnly + Cursor), kein Match-Loop.
+	const FString CurrentMapName = GetWorld() ? GetWorld()->GetMapName() : FString();
+	if (CurrentMapName.Contains(TEXT("MainMenu")))
+	{
+		SpawnVoxelIsland();
+		SpawnLightingFallback();
+		SpawnMainMenuWidget();
+		return;
+	}
+
 	// P5.3: 2D-Modus — Wind nur in X-Richtung.
 	if (bIs2DModeActive)
 	{
@@ -173,7 +190,6 @@ void AWormGameMode::StartPlay()
 	SpawnWormsAtPlayerStarts();
 	SetupTeamQueues();
 	SpawnLightingFallback();
-	SpawnMainMenuWidget();
 
 	// P5.2: Sudden Death Wasser-Plane initialisieren (bei KillZ).
 	CurrentWaterZ = -500.0f; // KillZ default
@@ -183,6 +199,18 @@ void AWormGameMode::StartPlay()
 
 	// HUD erst NACH PossessNextWorm + TurnStateMachine->Aim spawnen (initiale Werte gefüllt).
 	SpawnHUDForLocalPlayer();
+
+	// Explizit GameOnly-Input setzen (MainMenu-UIOnly darf nicht auf TestIsland bestehen bleiben).
+	if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
+	{
+		PC->SetShowMouseCursor(false);
+		PC->SetInputMode(FInputModeGameOnly());
+		if (ActiveWorm)
+		{
+			PC->Possess(ActiveWorm);
+			PC->SetViewTargetWithBlend(ActiveWorm, 0.25f, EViewTargetBlendFunction::VTBlend_Cubic);
+		}
+	}
 }
 
 void AWormGameMode::SpawnHUDForLocalPlayer()
@@ -218,7 +246,7 @@ void AWormGameMode::SpawnHUDForLocalPlayer()
 void AWormGameMode::SpawnMainMenuWidget()
 {
 	// P1.2: MainMenuWidget nur im echten Spiel (kein Commandlet) und nur bei lokalem Controller.
-	if (!DefaultMainMenuWidgetClass || IsRunningCommandlet() || !GetWorld())
+	if (IsRunningCommandlet() || !GetWorld())
 	{
 		return;
 	}
@@ -229,40 +257,62 @@ void AWormGameMode::SpawnMainMenuWidget()
 		return;
 	}
 
-	UWormMainMenuWidget* MainMenu = CreateWidget<UWormMainMenuWidget>(LocalPC, DefaultMainMenuWidgetClass);
+	UClass* MenuClass = DefaultMainMenuWidgetClass ? *DefaultMainMenuWidgetClass : UWormMainMenuWidget::StaticClass();
+	UWormMainMenuWidget* MainMenu = CreateWidget<UWormMainMenuWidget>(LocalPC, MenuClass);
 	if (!MainMenu)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("WormGameMode: MainMenuWidget konnte nicht erzeugt werden"));
 		return;
 	}
 
-	MainMenu->AddToViewport();
+	MainMenu->AddToViewport(20);
 	MainMenuWidgetInstance = MainMenu;
 
-	UE_LOG(LogTemp, Log, TEXT("WormGameMode: MainMenuWidget gespawned"));
+	FInputModeUIOnly InputMode;
+	InputMode.SetWidgetToFocus(MainMenu->TakeWidget());
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	LocalPC->SetInputMode(InputMode);
+	LocalPC->bShowMouseCursor = true;
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: MainMenuWidget gespawned (UIOnly + Cursor aktiv)"));
 }
 
 void AWormGameMode::SpawnVoxelIsland()
 {
-	// Guard: skip if an AWormVoxelWorld already exists in the level.
+	AWormVoxelWorld* VoxelWorld = nullptr;
+
+	// Prüfen, ob ein AWormVoxelWorld bereits im Level platziert ist.
 	for (TActorIterator<AWormVoxelWorld> It(GetWorld()); It; ++It)
 	{
-		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Voxel-Welt existiert bereits — Spawn uebersprungen"));
-		return;
+		VoxelWorld = *It;
+		break;
 	}
 
-	FActorSpawnParameters SpawnParams;
-	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-
-	AWormVoxelWorld* VoxelWorld = GetWorld()->SpawnActor<AWormVoxelWorld>(
-		FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
-	if (!VoxelWorld)
+	if (VoxelWorld)
 	{
-		UE_LOG(LogTemp, Error, TEXT("WormGameMode: Voxel-Welt konnte nicht gespawnt werden"));
-		return;
+		VoxelWorldActor = VoxelWorld;
+		if (!VoxelWorld->GetChunkSpatialHash().IsEmpty())
+		{
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Voxel-Welt existiert bereits mit %d Chunks — Init uebersprungen"),
+				VoxelWorld->GetChunkSpatialHash().Num());
+			return;
+		}
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Vorplatzierte Voxel-Welt hat 0 Chunks — initialisiere jetzt"));
 	}
+	else
+	{
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	VoxelWorldActor = VoxelWorld;
+		VoxelWorld = GetWorld()->SpawnActor<AWormVoxelWorld>(
+			FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+		if (!VoxelWorld)
+		{
+			UE_LOG(LogTemp, Error, TEXT("WormGameMode: Voxel-Welt konnte nicht gespawnt werden"));
+			return;
+		}
+		VoxelWorldActor = VoxelWorld;
+	}
 
 	VoxelWorld->InitializeWorld([this](const FIntVector& /*ChunkIndex*/, UWormVoxelChunkComponent& Chunk)
 	{
@@ -521,10 +571,32 @@ void AWormGameMode::SpawnLightingFallback()
 	bool bHasSkyLight = false;
 	bool bHasAtmosphere = false;
 
+	int32 DirLightCount = 0;
 	for (TActorIterator<ADirectionalLight> It(World); It; ++It)
 	{
-		bHasDirectionalLight = true;
-		break;
+		ADirectionalLight* ExistingLight = *It;
+		if (!ExistingLight)
+		{
+			continue;
+		}
+		++DirLightCount;
+		if (DirLightCount == 1)
+		{
+			bHasDirectionalLight = true;
+			if (UDirectionalLightComponent* DLC = Cast<UDirectionalLightComponent>(ExistingLight->GetLightComponent()))
+			{
+				DLC->ForwardShadingPriority = 1;
+				if (DLC->Intensity < 5.0f)
+				{
+					DLC->SetIntensity(10.0f);
+				}
+			}
+		}
+		else
+		{
+			// Doppelte DirectionalLights entfernen, um "Multiple directional lights are competing" zu vermeiden.
+			ExistingLight->Destroy();
+		}
 	}
 
 	for (TActorIterator<ASkyLight> It(World); It; ++It)
@@ -548,10 +620,15 @@ void AWormGameMode::SpawnLightingFallback()
 		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
 		ADirectionalLight* Light = World->SpawnActor<ADirectionalLight>(
-			FVector(0.0f, 0.0f, 1000.0f), FRotator(-45.0f, 0.0f, 0.0f), SpawnParams);
+			FVector(0.0f, 0.0f, 1000.0f), FRotator(-50.0f, 0.0f, 0.0f), SpawnParams);
 		if (Light)
 		{
-			UE_LOG(LogTemp, Log, TEXT("WormGameMode: DirectionalLight Fallback gespawnt"));
+			if (UDirectionalLightComponent* DLC = Cast<UDirectionalLightComponent>(Light->GetLightComponent()))
+			{
+				DLC->ForwardShadingPriority = 1;
+				DLC->SetIntensity(10.0f);
+			}
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: DirectionalLight Fallback gespawnt (Intensity=10, Pitch=-50)"));
 		}
 	}
 
@@ -589,6 +666,7 @@ void AWormGameMode::SpawnLightingFallback()
 void AWormGameMode::SpawnWormsAtPlayerStarts()
 {
 	int32 NextTeamIndex = 0;
+	TArray<FVector> UsedSpawnLocations;
 
 	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
 	{
@@ -600,12 +678,32 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 
 		// Oberkante analytisch bestimmen: async Meshing ist zu StartPlay-Zeit noch nicht fertig
 		// (5.8: ActorLocation/ActorRotation sind gekapselt, nur Getter offen)
-		const FVector StartLocation = Start->GetActorLocation();
+		FVector StartLocation = Start->GetActorLocation();
+
+		// Team 0 und Team 1 niemals ueberlappend spawnen (z.B. wenn PlayerStarts beide bei (0,0) liegen).
+		bool bOverlapsExisting = false;
+		for (const FVector& Used : UsedSpawnLocations)
+		{
+			if (FVector::Dist2D(StartLocation, Used) < 250.0f)
+			{
+				bOverlapsExisting = true;
+				break;
+			}
+		}
+		if (bOverlapsExisting || (StartLocation.X == 0.0f && StartLocation.Y == 0.0f))
+		{
+			const float TeamSign = (NextTeamIndex == 0) ? -1.0f : 1.0f;
+			const int32 TeamSlot = UsedSpawnLocations.Num() / 2;
+			StartLocation.X = TeamSign * (600.0f + TeamSlot * 250.0f);
+			StartLocation.Y = (TeamSlot % 2 == 0) ? 0.0f : 150.0f;
+		}
+
 		const WormsIsland::FWormIslandParams IslandParams;
 		const float SurfaceZ = WormsIsland::EvalIslandSurfaceHeight(StartLocation.X, StartLocation.Y, IslandParams);
 		// P5.5 Fix: CapsuleHalfHeight (96) + 15 Offset = 111 cm sicher über Terrain.
 		const float SafeSpawnZ = SurfaceZ + 111.0f;
 		const FVector SpawnLocation(StartLocation.X, StartLocation.Y, FMath::Max(SafeSpawnZ, 111.0f));
+		UsedSpawnLocations.Add(SpawnLocation);
 
 		FActorSpawnParameters SpawnParams;
 		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
@@ -805,6 +903,15 @@ void AWormGameMode::StartTurnCycle()
 
 	// TurnStart ist ein kurzer Uebergang: direkt in PlayerControl (Aim)
 	AdvanceToPlayerControl();
+
+	if (ActiveWorm)
+	{
+		ActiveWorm->RefreshTurnInputGating();
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: StartTurnCycle -> PhaseTag=%s | ActiveWorm=%s"),
+		*GetCurrentPhaseTag().ToString(),
+		ActiveWorm ? *ActiveWorm->GetName() : TEXT("None"));
 }
 
 void AWormGameMode::StartNextTurn()
@@ -978,11 +1085,18 @@ void AWormGameMode::PossessNextWorm()
 			APlayerController* PC = GetWorld()->GetFirstPlayerController();
 			if (PC && PC->IsLocalController())
 			{
-				PC->SetViewTargetWithBlend(NextWorm, 0.5f, EViewTargetBlendFunction::VTBlend_Cubic);
+				PC->SetViewTargetWithBlend(NextWorm, 0.25f, EViewTargetBlendFunction::VTBlend_Cubic);
 				PC->Possess(NextWorm);
+				PC->SetShowMouseCursor(false);
+				PC->SetInputMode(FInputModeGameOnly());
 			}
 
 			ActiveWorm = NextWorm;
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: PossessNextWorm -> Team %d Worm '%s' possessed by '%s' | PhaseTag=%s"),
+				NextWorm->TeamIndex,
+				*NextWorm->GetName(),
+				PC ? *PC->GetName() : TEXT("None"),
+				*GetCurrentPhaseTag().ToString());
 			OnWormPossessed.Broadcast(NextWorm);
 		}
 	}

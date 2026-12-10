@@ -1,5 +1,8 @@
 #include "Turn/WormTurnStateRetreat.h"
 #include "Turn/WormTurnStateMachine.h"
+#include "Turn/WormTurnStateBase.h"
+#include "Turn/WormSchemeAsset.h"
+#include "GameMode/WormGameMode.h"
 #include "WormsCoreTags.h"
 
 UWormTurnStateRetreat::UWormTurnStateRetreat()
@@ -12,8 +15,6 @@ void UWormTurnStateRetreat::OnEnterState(UWormTurnStateMachine* Machine)
 	Super::OnEnterState(Machine);
 	PhaseTag = Worms_Turn_Retreat;
 	TimeInState = 0.0f;
-
-	// TODO: Bewegung zum naechsten Wurm erlauben
 }
 
 void UWormTurnStateRetreat::TickState(UWormTurnStateMachine* Machine, float DeltaTime)
@@ -21,7 +22,25 @@ void UWormTurnStateRetreat::TickState(UWormTurnStateMachine* Machine, float Delt
 	Super::TickState(Machine, DeltaTime);
 	TimeInState += DeltaTime;
 
-	// TODO: Nach Timeout oder manueller Bestaetigung zum naechsten Wurm
+	float RetreatDuration = 5.0f;
+	if (Machine)
+	{
+		if (const AWormGameMode* GM = Cast<AWormGameMode>(Machine->GetOwner()))
+		{
+			if (GM->ActiveScheme && GM->ActiveScheme->RetreatTimeSeconds > 0.0f)
+			{
+				RetreatDuration = GM->ActiveScheme->RetreatTimeSeconds;
+			}
+		}
+	}
+
+	if (TimeInState >= RetreatDuration && Machine)
+	{
+		if (UWormTurnStateBase* ResolveState = Machine->FindStateByTag(Worms_Turn_PostActionResolve))
+		{
+			Machine->TransitionState(ResolveState);
+		}
+	}
 }
 
 void UWormTurnStateRetreat::OnExitState(UWormTurnStateMachine* Machine)

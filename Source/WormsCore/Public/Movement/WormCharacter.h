@@ -233,6 +233,7 @@ protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void PostInitializeComponents() override;
+	virtual void PawnClientRestart() override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
 
@@ -300,9 +301,6 @@ private:
 	// --- Paket C: Input-Gating / Cycling / Charge / Gadgets ---
 
 	/** Input-Handler (an UEnhancedInputComponent gebunden; Axis-Signatur: FInputActionValue). */
-	void HandleMove(const FInputActionValue& Value);
-	void HandleLook(const FInputActionValue& Value);
-	void HandleJump();
 	void HandleAimToggle();
 	void HandleWeaponCycle();
 	void HandleChargeFireStarted();
@@ -318,8 +316,17 @@ private:
 	/** Wendet die Input-Gates auf Action-Ebene an; true wenn die Action erlaubt ist. */
 	bool IsActionAllowed(bool bRequiresFullInput) const;
 
-	/** Liest die aktuelle Turn-Phase und setzt die Input-Freigabe (pro Tick). */
+public:
+	/** Liest die aktuelle Turn-Phase und setzt die Input-Freigabe (pro Tick / nach Phase-Wechsel). */
 	void RefreshTurnInputGating();
+
+	/** Input-Handler (public fuer Automation-Tests und EnhancedInput-Binding). */
+	void HandleMove(const FInputActionValue& Value);
+	void HandleLook(const FInputActionValue& Value);
+	void HandleJump();
+	void UpdateAimTrajectoryPreview();
+
+private:
 
 	/** MappingContexts des possessenden Controllers (Hot-Seat: Add/Remove symmetrisch). */
 	void ApplyInputMappingContexts(bool bAttach);
