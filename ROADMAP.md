@@ -88,7 +88,8 @@
 *Ziel: Langzeitmotivation durch XP, Squad-Builds, Perks und freischaltbare Cosmetics. Mit Abschluss von Phase 3 ist das Spiel **Feature-Complete (Alpha Release)**.*
 
 ### 3.1 Meta-Progression (`UWormProgressionSubsystem`)
-- [ ] **XP, Rang & Währung (*Scrap / Gold-Nuts*):** Verdient durch gewonnene Matches, eroberte OpenWorld-Forts, Stil-Kills (Ninja-Seil-Treffer, Umwelt-/Wasser-Kills, Multi-Kills) und tägliche/globale Herausforderungen
+- [~] **XP, Rang & Währung (*Scrap / Gold-Nuts*):** Verdient durch gewonnene Matches, eroberte OpenWorld-Forts, Stil-Kills (Ninja-Seil-Treffer, Umwelt-/Wasser-Kills, Multi-Kills) und tägliche/globale Herausforderungen
+  - **P3.1 Fortschritt:** `UWormProgressionSubsystem` (GameInstance-Subsystem) mit XP, Rang (11 Ränge: Recruit → Worm Lord), Währung, `UWormPerkAsset` (Featherweight, Pyromaniac, Rope Virtuoso, Heavyweight, Wind Whisperer), `UWormCosmeticAsset` (Hat, Gravestone, Voicebank, Weapon Skin, Team Banner, Victory Animation), Freischalt-Logik + Ausrüstung, Tests (3/3)
 - [ ] **Freischaltbare Waffen & Waffen-Perks:**
   - Basis-Arsenal sofort verfügbar; Spezialwaffen (z. B. *Homing Pigeon*, *Bananenbombe*, *Beton-Esel*, *Orbital-Laser*) über Level-Ups / Forts freischaltbar
   - Optionale Waffen-Modifikatoren im Progression-Modus (z. B. +1 Cluster-Splitter, größerer Krater-Radius, schnellere Seilwinde)

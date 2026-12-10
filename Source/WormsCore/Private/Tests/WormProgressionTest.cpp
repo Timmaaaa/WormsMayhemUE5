@@ -1,0 +1,141 @@
+#include "Progression/WormProgressionSubsystem.h"
+#include "Progression/WormPerkAsset.h"
+#include "Progression/WormCosmeticAsset.h"
+#include "Misc/AutomationTest.h"
+#include "Engine/GameInstance.h"
+
+#if !UE_BUILD_SHIPPING
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormProgressionXPTest,
+	"Worms.Progression.XPAndRank",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormProgressionXPTest::RunTest(const FString& Parameters)
+{
+	UGameInstance* TestGI = NewObject<UGameInstance>();
+	if (!TestTrue(TEXT("GameInstance erzeugt"), TestGI != nullptr))
+	{
+		return false;
+	}
+
+	UWormProgressionSubsystem* Progression = TestGI->GetSubsystem<UWormProgressionSubsystem>();
+	if (!TestTrue(TEXT("Progression-Subsystem verfügbar"), Progression != nullptr))
+	{
+		TestGI->ConditionalBeginDestroy();
+		return false;
+	}
+
+	// Initial: Rang 0, 0 XP, 0 Währung.
+	TestEqual(TEXT("Initial: XP = 0"), Progression->GetXP(), 0);
+	TestEqual(TEXT("Initial: Rang = 0"), Progression->GetRank(), 0);
+	TestEqual(TEXT("Initial: Währung = 0"), Progression->GetCurrency(), 0);
+
+	// XP hinzufügen.
+	Progression->AddXP(100);
+	TestEqual(TEXT("Nach +100 XP: XP = 100"), Progression->GetXP(), 100);
+	TestEqual(TEXT("Nach +100 XP: Rang = 1"), Progression->GetRank(), 1);
+
+	// Mehr XP für höheren Rang.
+	Progression->AddXP(200); // Gesamt: 300 XP.
+	TestEqual(TEXT("Nach +200 XP: XP = 300"), Progression->GetXP(), 300);
+	TestEqual(TEXT("Nach +200 XP: Rang = 2"), Progression->GetRank(), 2);
+
+	// Rang-Name prüfen.
+	TestEqual(TEXT("Rang 2: Name = 'Corporal'"), Progression->GetRankName(), FString(TEXT("Corporal")));
+
+	// XP für nächsten Rang.
+	TestTrue(TEXT("XP für nächsten Rang > 0"), Progression->GetXPForNextRank() > 0);
+
+	// Währung hinzufügen.
+	Progression->AddCurrency(500);
+	TestEqual(TEXT("Nach +500 Währung: Währung = 500"), Progression->GetCurrency(), 500);
+
+	TestGI->ConditionalBeginDestroy();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormProgressionPerkTest,
+	"Worms.Progression.PerkUnlock",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormProgressionPerkTest::RunTest(const FString& Parameters)
+{
+	UGameInstance* TestGI = NewObject<UGameInstance>();
+	UWormProgressionSubsystem* Progression = TestGI->GetSubsystem<UWormProgressionSubsystem>();
+
+	// Perk-Asset erstellen.
+	UWormPerkAsset* TestPerk = NewObject<UWormPerkAsset>();
+	TestPerk->PerkId = TEXT("Featherweight");
+	TestPerk->DisplayName = TEXT("Featherweight");
+	TestPerk->Description = TEXT("50% weniger Fallschaden");
+	TestPerk->UnlockCost = 100;
+	TestPerk->RequiredRank = 1;
+	TestPerk->FallDamageReduction = 0.5f;
+
+	// Initial: Perk nicht freigeschaltet.
+	TestFalse(TEXT("Perk initial nicht freigeschaltet"), Progression->IsPerkUnlocked(TEXT("Featherweight")));
+
+	// Nicht genug Währung.
+	TestFalse(TEXT("Perk nicht freischaltbar ohne Währung"), Progression->UnlockPerk(TestPerk));
+
+	// Währung hinzufügen.
+	Progression->AddCurrency(150);
+
+	// Rang zu niedrig.
+	TestFalse(TEXT("Perk nicht freischaltbar ohne Rang"), Progression->UnlockPerk(TestPerk));
+
+	// Rang erhöhen.
+	Progression->AddXP(100); // Rang 1.
+
+	// Jetzt freischaltbar.
+	TestTrue(TEXT("Perk freigeschaltet"), Progression->UnlockPerk(TestPerk));
+	TestTrue(TEXT("Perk jetzt freigeschaltet"), Progression->IsPerkUnlocked(TEXT("Featherweight")));
+	TestEqual(TEXT("Währung nach Freischaltung: 50"), Progression->GetCurrency(), 50);
+
+	// Perk ausrüsten.
+	TestTrue(TEXT("Perk ausgerüstet"), Progression->EquipPerk(TestPerk));
+	TestEqual(TEXT("Ausgerüsteter Perk = Featherweight"), Progression->GetEquippedPerk()->PerkId, FString(TEXT("Featherweight")));
+
+	TestGI->ConditionalBeginDestroy();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormProgressionCosmeticTest,
+	"Worms.Progression.CosmeticUnlock",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormProgressionCosmeticTest::RunTest(const FString& Parameters)
+{
+	UGameInstance* TestGI = NewObject<UGameInstance>();
+	UWormProgressionSubsystem* Progression = TestGI->GetSubsystem<UWormProgressionSubsystem>();
+
+	// Cosmetic-Asset erstellen.
+	UWormCosmeticAsset* TestCosmetic = NewObject<UWormCosmeticAsset>();
+	TestCosmetic->CosmeticId = TEXT("VikingHelmet");
+	TestCosmetic->DisplayName = TEXT("Wikingerhelm");
+	TestCosmetic->Description = TEXT("Ein klassischer Wikingerhelm");
+	TestCosmetic->UnlockCost = 50;
+	TestCosmetic->RequiredRank = 1;
+	TestCosmetic->CosmeticType = EWormCosmeticType::Hat;
+
+	// Initial: Cosmetic nicht freigeschaltet.
+	TestFalse(TEXT("Cosmetic initial nicht freigeschaltet"), Progression->IsCosmeticUnlocked(TEXT("VikingHelmet")));
+
+	// Währung hinzufügen.
+	Progression->AddCurrency(100);
+	Progression->AddXP(100); // Rang 1.
+
+	// Jetzt freischaltbar.
+	TestTrue(TEXT("Cosmetic freigeschaltet"), Progression->UnlockCosmetic(TestCosmetic));
+	TestTrue(TEXT("Cosmetic jetzt freigeschaltet"), Progression->IsCosmeticUnlocked(TEXT("VikingHelmet")));
+	TestEqual(TEXT("Währung nach Freischaltung: 50"), Progression->GetCurrency(), 50);
+
+	// Cosmetic ausrüsten.
+	TestTrue(TEXT("Cosmetic ausgerüstet"), Progression->EquipCosmetic(TestCosmetic));
+	TestEqual(TEXT("Ausgerüstetes Cosmetic = VikingHelmet"), Progression->GetEquippedCosmetic()->CosmeticId, FString(TEXT("VikingHelmet")));
+
+	TestGI->ConditionalBeginDestroy();
+	return true;
+}
+
+#endif // !UE_BUILD_SHIPPING

@@ -1,0 +1,219 @@
+#include "Progression/WormProgressionSubsystem.h"
+#include "Progression/WormPerkAsset.h"
+#include "Progression/WormCosmeticAsset.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+
+void UWormProgressionSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	LoadProgression();
+}
+
+void UWormProgressionSubsystem::Deinitialize()
+{
+	SaveProgression();
+	Super::Deinitialize();
+}
+
+void UWormProgressionSubsystem::AddXP(int32 Amount)
+{
+	XP += Amount;
+	UE_LOG(LogTemp, Log, TEXT("Progression: +%d XP (Gesamt: %d)"), Amount, XP);
+}
+
+void UWormProgressionSubsystem::AddCurrency(int32 Amount)
+{
+	Currency += Amount;
+	UE_LOG(LogTemp, Log, TEXT("Progression: +%d Währung (Gesamt: %d)"), Amount, Currency);
+}
+
+int32 UWormProgressionSubsystem::GetRank() const
+{
+	// Finde höchsten Rang, dessen Schwelle <= XP ist.
+	int32 Rank = 0;
+	for (int32 i = 0; i < NumRanks; ++i)
+	{
+		if (XP >= RankThresholds[i])
+		{
+			Rank = i;
+		}
+	}
+	return Rank;
+}
+
+FString UWormProgressionSubsystem::GetRankName() const
+{
+	const int32 Rank = GetRank();
+	switch (Rank)
+	{
+	case 0: return TEXT("Recruit");
+	case 1: return TEXT("Private");
+	case 2: return TEXT("Corporal");
+	case 3: return TEXT("Sergeant");
+	case 4: return TEXT("Lieutenant");
+	case 5: return TEXT("Captain");
+	case 6: return TEXT("Major");
+	case 7: return TEXT("Colonel");
+	case 8: return TEXT("Brigadier");
+	case 9: return TEXT("General");
+	case 10: return TEXT("Worm Lord");
+	default: return TEXT("Unknown");
+	}
+}
+
+int32 UWormProgressionSubsystem::GetXPForNextRank() const
+{
+	const int32 Rank = GetRank();
+	if (Rank >= NumRanks - 1)
+	{
+		return 0; // Max-Rang erreicht.
+	}
+	return RankThresholds[Rank + 1] - XP;
+}
+
+int32 UWormProgressionSubsystem::GetCurrency() const
+{
+	return Currency;
+}
+
+int32 UWormProgressionSubsystem::GetXP() const
+{
+	return XP;
+}
+
+bool UWormProgressionSubsystem::UnlockPerk(UWormPerkAsset* Perk)
+{
+	if (!Perk || IsPerkUnlocked(Perk->PerkId))
+	{
+		return false;
+	}
+
+	if (Currency < Perk->UnlockCost)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Progression: Nicht genug Währung für Perk '%s' (%d/%d)"),
+			*Perk->DisplayName, Currency, Perk->UnlockCost);
+		return false;
+	}
+
+	if (GetRank() < Perk->RequiredRank)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Progression: Rang zu niedrig für Perk '%s' (Rang %d/%d)"),
+			*Perk->DisplayName, GetRank(), Perk->RequiredRank);
+		return false;
+	}
+
+	Currency -= Perk->UnlockCost;
+	UnlockedPerkIds.Add(Perk->PerkId);
+	SaveProgression();
+
+	UE_LOG(LogTemp, Log, TEXT("Progression: Perk '%s' freigeschaltet (Kosten: %d)"),
+		*Perk->DisplayName, Perk->UnlockCost);
+	return true;
+}
+
+bool UWormProgressionSubsystem::IsPerkUnlocked(const FString& PerkId) const
+{
+	return UnlockedPerkIds.Contains(PerkId);
+}
+
+TArray<UWormPerkAsset*> UWormProgressionSubsystem::GetUnlockedPerks() const
+{
+	TArray<UWormPerkAsset*> Result;
+	// In einer echten Implementierung würden hier die Perks aus dem Asset-Registry geladen.
+	// Für jetzt: leeres Array (Perks werden über Editor-DAs verwaltet).
+	return Result;
+}
+
+bool UWormProgressionSubsystem::UnlockCosmetic(UWormCosmeticAsset* Cosmetic)
+{
+	if (!Cosmetic || IsCosmeticUnlocked(Cosmetic->CosmeticId))
+	{
+		return false;
+	}
+
+	if (Currency < Cosmetic->UnlockCost)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Progression: Nicht genug Währung für Cosmetic '%s' (%d/%d)"),
+			*Cosmetic->DisplayName, Currency, Cosmetic->UnlockCost);
+		return false;
+	}
+
+	if (GetRank() < Cosmetic->RequiredRank)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Progression: Rang zu niedrig für Cosmetic '%s' (Rang %d/%d)"),
+			*Cosmetic->DisplayName, GetRank(), Cosmetic->RequiredRank);
+		return false;
+	}
+
+	Currency -= Cosmetic->UnlockCost;
+	UnlockedCosmeticIds.Add(Cosmetic->CosmeticId);
+	SaveProgression();
+
+	UE_LOG(LogTemp, Log, TEXT("Progression: Cosmetic '%s' freigeschaltet (Kosten: %d)"),
+		*Cosmetic->DisplayName, Cosmetic->UnlockCost);
+	return true;
+}
+
+bool UWormProgressionSubsystem::IsCosmeticUnlocked(const FString& CosmeticId) const
+{
+	return UnlockedCosmeticIds.Contains(CosmeticId);
+}
+
+TArray<UWormCosmeticAsset*> UWormProgressionSubsystem::GetUnlockedCosmetics() const
+{
+	TArray<UWormCosmeticAsset*> Result;
+	// In einer echten Implementierung würden hier die Cosmetics aus dem Asset-Registry geladen.
+	// Für jetzt: leeres Array (Cosmetics werden über Editor-DAs verwaltet).
+	return Result;
+}
+
+bool UWormProgressionSubsystem::EquipPerk(UWormPerkAsset* Perk)
+{
+	if (!Perk || !IsPerkUnlocked(Perk->PerkId))
+	{
+		return false;
+	}
+
+	EquippedPerk = Perk;
+	UE_LOG(LogTemp, Log, TEXT("Progression: Perk '%s' ausgerüstet"), *Perk->DisplayName);
+	return true;
+}
+
+bool UWormProgressionSubsystem::EquipCosmetic(UWormCosmeticAsset* Cosmetic)
+{
+	if (!Cosmetic || !IsCosmeticUnlocked(Cosmetic->CosmeticId))
+	{
+		return false;
+	}
+
+	EquippedCosmetic = Cosmetic;
+	UE_LOG(LogTemp, Log, TEXT("Progression: Cosmetic '%s' ausgerüstet"), *Cosmetic->DisplayName);
+	return true;
+}
+
+UWormPerkAsset* UWormProgressionSubsystem::GetEquippedPerk() const
+{
+	return EquippedPerk;
+}
+
+UWormCosmeticAsset* UWormProgressionSubsystem::GetEquippedCosmetic() const
+{
+	return EquippedCosmetic;
+}
+
+void UWormProgressionSubsystem::SaveProgression()
+{
+	// Speichere in UWormSaveGame (persistent).
+	// Für jetzt: nur Log (Implementierung folgt mit SaveGame-Integration).
+	UE_LOG(LogTemp, Log, TEXT("Progression: Fortschritt gespeichert (XP: %d, Währung: %d, Perks: %d, Cosmetics: %d)"),
+		XP, Currency, UnlockedPerkIds.Num(), UnlockedCosmeticIds.Num());
+}
+
+void UWormProgressionSubsystem::LoadProgression()
+{
+	// Lade aus UWormSaveGame (persistent).
+	// Für jetzt: nur Log (Implementierung folgt mit SaveGame-Integration).
+	UE_LOG(LogTemp, Log, TEXT("Progression: Fortschritt geladen (XP: %d, Währung: %d, Perks: %d, Cosmetics: %d)"),
+		XP, Currency, UnlockedPerkIds.Num(), UnlockedCosmeticIds.Num());
+}
