@@ -2,8 +2,10 @@
 #include "Progression/WormPerkAsset.h"
 #include "Progression/WormCosmeticAsset.h"
 #include "Weapons/WormWeaponDefinition.h"
+#include "Movement/WormCharacter.h"
 #include "Misc/AutomationTest.h"
 #include "Engine/GameInstance.h"
+#include "Engine/World.h"
 
 #if !UE_BUILD_SHIPPING
 
@@ -189,6 +191,62 @@ bool FWormProgressionWeaponUnlockTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Waffe jetzt freigeschaltet"), Progression->IsWeaponUnlocked(TestWeapon));
 	TestEqual(TEXT("Währung nach Freischaltung: 100"), Progression->GetCurrency(), 100);
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormProgressionPerkEffectsTest,
+	"Worms.Progression.PerkEffects",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormProgressionPerkEffectsTest::RunTest(const FString& Parameters)
+{
+	// Wurm-Charakter erstellen (braucht World für SpawnActor).
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false);
+	if (!TestTrue(TEXT("Test-Welt erzeugt"), TestWorld != nullptr))
+	{
+		return false;
+	}
+
+	AWormCharacter* Worm = TestWorld->SpawnActor<AWormCharacter>();
+	if (!TestTrue(TEXT("Wurm gespawnt"), Worm != nullptr))
+	{
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+
+	// Perk-Asset erstellen: Heavyweight (+25 MaxHP, -35% Knockback).
+	UWormPerkAsset* HeavyweightPerk = NewObject<UWormPerkAsset>();
+	HeavyweightPerk->PerkId = TEXT("Heavyweight");
+	HeavyweightPerk->DisplayName = TEXT("Heavyweight");
+	HeavyweightPerk->MaxHPBonus = 25;
+	HeavyweightPerk->KnockbackReduction = 0.35f;
+
+	// Initial: MaxHealth = 100.
+	TestEqual(TEXT("Initial: MaxHealth = 100"), Worm->MaxHealth, 100.0f);
+
+	// Perk anwenden.
+	Worm->ApplyPerkEffects(HeavyweightPerk);
+
+	// MaxHealth sollte jetzt 125 sein.
+	TestEqual(TEXT("Nach Heavyweight-Perk: MaxHealth = 125"), Worm->MaxHealth, 125.0f);
+
+	// Health sollte auch um 25 geheilt sein (capped bei MaxHealth).
+	TestEqual(TEXT("Health nach Perk: 125 (geheilt)"), Worm->Health, 125.0f);
+
+	// Zweites Perk: Featherweight (-50% FallDamage).
+	UWormPerkAsset* FeatherweightPerk = NewObject<UWormPerkAsset>();
+	FeatherweightPerk->PerkId = TEXT("Featherweight");
+	FeatherweightPerk->DisplayName = TEXT("Featherweight");
+	FeatherweightPerk->FallDamageReduction = 0.5f;
+
+	float FallDmgBefore = Worm->FallDamageMultiplier;
+	Worm->ApplyPerkEffects(FeatherweightPerk);
+	float FallDmgAfter = Worm->FallDamageMultiplier;
+
+	TestTrue(TEXT("FallDamage reduziert nach Featherweight"), FallDmgAfter < FallDmgBefore);
+	TestEqual(TEXT("FallDamage genau halbiert"), FallDmgAfter, FallDmgBefore * 0.5f);
+
+	TestWorld->DestroyWorld(false);
 	return true;
 }
 

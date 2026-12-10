@@ -7,6 +7,7 @@
 #include "GameMode/WormGameMode.h"
 #include "Settings/WormSettingsSubsystem.h"
 #include "BugReport/WormBugReportSubsystem.h"
+#include "Progression/WormPerkAsset.h"
 #include "Engine/GameInstance.h"
 #include "Turn/WormTurnStateMachine.h"
 #include "Turn/WormTurnStateBase.h"
@@ -1191,4 +1192,30 @@ void AWormCharacter::Die(AActor* /*DamageCauser*/)
 	OnDeath.Broadcast(this);
 	OnDeathNative.Broadcast(this);
 	SetLifeSpan(3.0f);
+}
+
+// --- P3.1: Meta-Progression Perk Effects ---
+
+void AWormCharacter::ApplyPerkEffects(UWormPerkAsset* Perk)
+{
+	if (!Perk)
+	{
+		return;
+	}
+
+	// Heavyweight: +MaxHP, -Knockback.
+	if (Perk->MaxHPBonus > 0)
+	{
+		MaxHealth += Perk->MaxHPBonus;
+		Health = FMath::Min(Health + Perk->MaxHPBonus, MaxHealth); // Heal by the bonus amount.
+	}
+
+	// Featherweight: -FallDamage.
+	if (Perk->FallDamageReduction > 0.0f)
+	{
+		FallDamageMultiplier *= (1.0f - Perk->FallDamageReduction);
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("AWormCharacter: Perk '%s' angewendet (MaxHP: %.0f, FallDmg: %.2f)"),
+		*Perk->DisplayName, MaxHealth, FallDamageMultiplier);
 }

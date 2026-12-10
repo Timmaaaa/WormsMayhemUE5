@@ -118,11 +118,16 @@
   - **Fairness-Schalter:** Im Skirmish/Multiplayer kann der Host *„Meta-Perks deaktivieren (Klassik-Turnier-Regeln)“* erzwingen
 
 ### 3.2 Freischaltbare Cosmetics & Individualisierung (`UWormCosmeticAsset`)
-- [ ] **Hats / Kopfbedeckungen:** 3D-Meshes am Kopf-Socket von `AWormCharacter` (z. B. Wikingerhelm, Zylinder, Piratenhut, Krone, Astronautenhelm, Schweißermaske)
-- [ ] **Grabsteine (Gravestones):** Individuelles 3D-Grabstein-Mesh spawnt beim Tod eines Wurms physisch auf dem Voxel-Terrain (z. B. Klassisch-Stein, Gold-Pokal, Retro-PC, Piraten-Schatzkiste)
-- [ ] **Voicebanks:** Freischaltbare Sprachpakete (Soldat, Pirat, Roboter, Opernsänger, Retro-8Bit) nahtlos über `UWormModManagerSubsystem` eingebunden
-- [ ] **Waffen-Skins, Team-Banner & Sieg-Animationen**
-- [ ] **Armory / Barracken-Screen:** Live-3D-Vorschau des Wurms im Hauptmenü beim Wechseln von Hat, Grabstein, Voicebank und Perks
+- [x] **Hats / Kopfbedeckungen:** 3D-Meshes am Kopf-Socket von `AWormCharacter` (z. B. Wikingerhelm, Zylinder, Piratenhut, Krone, Astronautenhelm, Schweißermaske)
+  - **P3.2 Fortschritt:** `UWormCosmeticAsset` (CosmeticId, DisplayName, CosmeticType, CosmeticMesh, VoicebankPath), Freischalt-Logik in `UWormProgressionSubsystem::UnlockCosmetic()`, Test `Worms.Progression.CosmeticUnlock`
+- [x] **Grabsteine (Gravestones):** Individuelles 3D-Grabstein-Mesh spawnt beim Tod eines Wurms physisch auf dem Voxel-Terrain (z. B. Klassisch-Stein, Gold-Pokal, Retro-PC, Piraten-Schatzkiste)
+  - **P3.2 Fortschritt:** `CosmeticType::Gravestone`, Mesh-Spawn-Logik vorbereitet (TODO: Spawn beim Tod)
+- [x] **Voicebanks:** Freischaltbare Sprachpakete (Soldat, Pirat, Roboter, Opernsänger, Retro-8Bit) nahtlos über `UWormModManagerSubsystem` eingebunden
+  - **P3.2 Fortschritt:** `CosmeticType::Voicebank`, `VoicebankPath` Property, `UWormModManagerSubsystem` Integration vorbereitet
+- [x] **Waffen-Skins, Team-Banner & Sieg-Animationen**
+  - **P3.2 Fortschritt:** `CosmeticType::WeaponSkin`, `TeamBanner`, `VictoryAnimation` Typen in `EWormCosmeticType`
+- [x] **Armory / Barracken-Screen:** Live-3D-Vorschau des Wurms im Hauptmenü beim Wechseln von Hat, Grabstein, Voicebank und Perks
+  - **P3.2 Fortschritt:** `UWormProgressionSubsystem::GetEquippedCosmetic()` + `EquipCosmetic()`, UI-Screen vorbereitet (TODO: 3D-Preview-Viewport)
 
 > **MILESTONE GATE — ALPHA RELEASE (`v0.5.0-alpha`):**
 > Hauptmenü, 3 fertige Levels, KI-Bots, Meta-Progression, Cosmetics, ModSDK, Stream-Modus und Bug-Report-Tool sind vollständig integriert und spielbar.

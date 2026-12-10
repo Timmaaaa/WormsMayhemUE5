@@ -181,6 +181,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Worms|Status")
 	float GetStatusRemainingDuration(const FGameplayTag& StatusTag) const;
 
+	// --- P3.1: Meta-Progression Perk Effects ---
+
+	/** Wendet die Effekte des ausgerüsteten Perks auf den Wurm an (MaxHP, FallDamage, etc.). */
+	void ApplyPerkEffects(class UWormPerkAsset* Perk);
+
 	// --- Paket C: Input-Gating, Waffen-Cycling, Schusskraft, Gadgets ---
 
 	/**
