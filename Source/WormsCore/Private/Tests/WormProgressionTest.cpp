@@ -6,22 +6,26 @@
 
 #if !UE_BUILD_SHIPPING
 
+namespace
+{
+	// UGameInstanceSubsystem verlangt gueltigen Outer (ClassWithin = GameInstance).
+	// NewObject ohne Outer loest ein Ensure + Automation-Fail aus.
+	UWormProgressionSubsystem* CreateTestProgression()
+	{
+		UGameInstance* TestGameInstance = NewObject<UGameInstance>();
+		return NewObject<UWormProgressionSubsystem>(TestGameInstance);
+	}
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormProgressionXPTest,
 	"Worms.Progression.XPAndRank",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
 bool FWormProgressionXPTest::RunTest(const FString& Parameters)
 {
-	UGameInstance* TestGI = NewObject<UGameInstance>();
-	if (!TestTrue(TEXT("GameInstance erzeugt"), TestGI != nullptr))
+	UWormProgressionSubsystem* Progression = CreateTestProgression();
+	if (!TestTrue(TEXT("Progression-Subsystem erzeugt"), Progression != nullptr))
 	{
-		return false;
-	}
-
-	UWormProgressionSubsystem* Progression = TestGI->GetSubsystem<UWormProgressionSubsystem>();
-	if (!TestTrue(TEXT("Progression-Subsystem verfügbar"), Progression != nullptr))
-	{
-		TestGI->ConditionalBeginDestroy();
 		return false;
 	}
 
@@ -50,7 +54,6 @@ bool FWormProgressionXPTest::RunTest(const FString& Parameters)
 	Progression->AddCurrency(500);
 	TestEqual(TEXT("Nach +500 Währung: Währung = 500"), Progression->GetCurrency(), 500);
 
-	TestGI->ConditionalBeginDestroy();
 	return true;
 }
 
@@ -60,8 +63,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormProgressionPerkTest,
 
 bool FWormProgressionPerkTest::RunTest(const FString& Parameters)
 {
-	UGameInstance* TestGI = NewObject<UGameInstance>();
-	UWormProgressionSubsystem* Progression = TestGI->GetSubsystem<UWormProgressionSubsystem>();
+	UWormProgressionSubsystem* Progression = CreateTestProgression();
+	if (!TestTrue(TEXT("Progression-Subsystem erzeugt"), Progression != nullptr))
+	{
+		return false;
+	}
 
 	// Perk-Asset erstellen.
 	UWormPerkAsset* TestPerk = NewObject<UWormPerkAsset>();
@@ -96,7 +102,6 @@ bool FWormProgressionPerkTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Perk ausgerüstet"), Progression->EquipPerk(TestPerk));
 	TestEqual(TEXT("Ausgerüsteter Perk = Featherweight"), Progression->GetEquippedPerk()->PerkId, FString(TEXT("Featherweight")));
 
-	TestGI->ConditionalBeginDestroy();
 	return true;
 }
 
@@ -106,8 +111,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormProgressionCosmeticTest,
 
 bool FWormProgressionCosmeticTest::RunTest(const FString& Parameters)
 {
-	UGameInstance* TestGI = NewObject<UGameInstance>();
-	UWormProgressionSubsystem* Progression = TestGI->GetSubsystem<UWormProgressionSubsystem>();
+	UWormProgressionSubsystem* Progression = CreateTestProgression();
+	if (!TestTrue(TEXT("Progression-Subsystem erzeugt"), Progression != nullptr))
+	{
+		return false;
+	}
 
 	// Cosmetic-Asset erstellen.
 	UWormCosmeticAsset* TestCosmetic = NewObject<UWormCosmeticAsset>();
@@ -134,7 +142,6 @@ bool FWormProgressionCosmeticTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Cosmetic ausgerüstet"), Progression->EquipCosmetic(TestCosmetic));
 	TestEqual(TEXT("Ausgerüstetes Cosmetic = VikingHelmet"), Progression->GetEquippedCosmetic()->CosmeticId, FString(TEXT("VikingHelmet")));
 
-	TestGI->ConditionalBeginDestroy();
 	return true;
 }
 

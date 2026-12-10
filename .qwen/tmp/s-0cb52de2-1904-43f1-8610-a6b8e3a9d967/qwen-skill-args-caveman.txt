@@ -1,1 +1,14 @@
 ultra
+
+Lies `QWEN.md`, `ROADMAP.md` und `CURRENT_STATE_AND_TODOs.md`.
+Ab sofort gilt strikt: KEINE `[~]`-Einträge mehr! Arbeite jeweils genau EINEN Punkt komplett zu Ende (C++ + Gameplay-Wiring + `.\build_ue5.cmd` Exit 0 + UE5 Automation Test 0 Failures -> `[x]` in `ROADMAP.md` & `CURRENT_STATE_AND_TODOs.md` -> `/caveman-commit` -> `git push`), bevor du den nächsten anfasst.
+
+Starte jetzt mit den 4 offenen `[~]`-Punkten der Reihe nach:
+1. **Level 1 (Sunbleached Atoll):** Verdrahte das Theme-Preset in `AWormGameMode` & Skirmish-Auswahl (Inselkette, Palmen-Props, Holzbrücken, moderater Wind), schreibe/führe den Automation-Test `Worms.Levels.SunbleachedAtoll` aus, setze `[x]` und committe.
+2. **Level 2 (Ironclad Foundry):** Verdrahte Etagen-Festung, Stahlträger (`bAllowRopeAttach = false`), enge Schächte und spawnbare `AWormDestructibleProp`-Ölfässer im Level-Generator, teste mit `Worms.Levels.IroncladFoundry`, setze `[x]` und committe.
+3. **Level 3 (Obsidian Caldera):** Verdrahte Vulkan-Krater, tödliche Lava-Ebene (`KillZ` + LavaRisePerTurn), zerbrechliches Obsidian (Material-ID 9) und Windböen, teste mit `Worms.Levels.ObsidianCaldera`, setze `[x]` und committe.
+4. **Phase 3.1 (Meta-Progression komplett):** Verdrahte XP-/Scrap-Vergabe bei Match-Ende/Stil-Kills in `AWormGameMode`, `UWormSaveGame`-Persistenz, freischaltbare Waffen/Modifikatoren, aktive/passive `UWormPerkAsset`-Effekte im Gameplay sowie den Host-Schalter „Meta-Perks deaktivieren“, verifiziere per Automation-Test, setze alle Punkte in 3.1 auf `[x]` und committe.
+
+Beginne sofort mit Schritt 1 und stoppe NICHT vor Exit-Code 0 und bestandenem Automation-Test.
+
+/goal resume

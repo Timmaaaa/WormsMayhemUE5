@@ -12,7 +12,7 @@
 | :--- | :--- | :---: | :---: | :--- |
 | **Basis** | **P0–P4 Core Architecture** | — | — | **Erledigt:** Voxel-SDF, Turn-Loop, Seil/Ballistik, Runtime-Payloads, ModSDK, HUD (26/26 Tests) |
 | **Phase 1** | **Playable Pre-Alpha & Core UX** | ★★★★★ | ★★☆☆☆ | Greybox-Visuals, EnhancedInput-Assets, **Hauptmenü**, Settings, **Bug-Report**, **Stream-Modus** |
-| **Phase 2** | **KI-Bots, Combat-Juice & 3 Levels** | ★★★★★ | ★★★☆☆ | KI-Gegner, Sudden Death/Props, VFX/SFX & **3 fertige Themen-Levels** |
+| **Phase 2** | **KI-Bots, Combat-Juice & 3 Levels** | ★★★★★ | ★★★☆☆ | KI-Gegner, Sudden Death/Props, **3 Themen-Levels** & **Echtzeit-Modus (Liero-Style)** |
 | **Phase 3** | **Meta-Progression & Unlocks (ALPHA)** | ★★★★☆ | ★★★☆☆ | **Meta-Progression** (Perks, Properties, Waffen-Upgrades) & **Cosmetics** (Hats, Grabsteine, Voicebanks) |
 | **Phase 4** | **Map-Creator & OpenWorld-Modus** | ★★★★☆ | ★★★★☆ | **In-Game Map-Creator** + **OpenWorld** mit Gegner-Forts & Proximity-Missionstriggern |
 | **Phase 5** | **Multiplayer, Hardening & BETA** | ★★★★★ | ★★★★★ | Online-Multiplayer (Lobbys, Steam/EOS, Koop/Hybrid, Replay, Anti-Cheat), Hardening & **Beta-Release** |
@@ -25,7 +25,7 @@
 ### 1.1 Greybox-Visuals & EnhancedInput-Verdrahtung *(Sofortiger Blocker-Fix)*
 - [x] **EnhancedInput-Assets (`Content/Input/`):** `UInputAction`s (`Move`, `Jump`, `Look`, `ToggleAimMode`, `FireRope`, `RopeLengthAxis`, `ToggleJetpack`, `ToggleParachute`, `CycleWeapon`, `ChargeAndFire`, `SkipTurn`), `IMC_WormDefault` und `DA_WormInputConfig` erzeugen und im `AWormCharacter` als Fallback laden
 - [x] **Sichtbare Greybox-Meshes:** Platzhalter-Meshes (`/Engine/BasicShapes/*`) an `AWormCharacter` (Kapsel + Blickrichtungs-Nase), `AWormProjectileBase` (Kugel), `UWormRopeComponent` (Zylinder-Segmente zwischen `WrapPoints`) und `UWormBallisticsComponent` (3D-Zielparabel-Kugeln im Aim-Modus)
-- [x] **Voxel-VertexColor-Material:** Standard-Material mit `VertexColor`-Knoten auf `UWormVoxelChunkComponent` zuweisen, damit `Grass`/`Dirt`/`Rock`/`Bedrock` im Standalone-Build farbig sichtbar sind
+- [x] **Voxel-VertexColor-Material:** Standard-Material mit `VertexColor`-Knoten auf `UWormVoxelChunkComponent` zuweisen, damit `Grass`/`Dirt`/`Rock` (100% zerstörbar, kein Bedrock) im Standalone-Build farbig sichtbar sind
 - [x] **Movement-Fix & Duplicate-Pawn-Prävention:** Input-Gating-Freeze (WASD), Terrain-Seam (0,0,0), `RestartPlayer`-Override gegen Duplicate-Pawn, `MaxWalkSpeed>=400`, `JumpZVelocity>=500`, `GravityScale=1.0`
 - [x] **C++-UMG-HUD:** Programmatisches Layout via `NativeOnInitialized()`, Live-Countdown via `NativeTick()`, Wind-Indikator, Widget-Updates für HP/Waffe/Ammo/Charge/Winner
 
@@ -82,6 +82,21 @@
   - Vulkan-Krater mit tödlicher Lava-Ebene, zerbrechlichen Obsidian-Bögen über dem Abgrund, starken Windböen und frühem Sudden-Death-Lavaanstieg
   - **P2.3 Fortschritt:** `FWormIslandParams` Caldera-Parameter (`IslandType=2`, `LavaHeight`, `ObsidianArchDensity`, `WindGustStrength`, `LavaRisePerTurn`), Material-ID 9 (Obsidian, zerbrechlich), Krater-Struktur in `EvalIslandSurfaceHeight()` (tiefes Zentrum, hoher Rand)
 
+### 2.4 Echtzeit-Modus (`bIsRealTimeMode` ? Simultan-Gefechte ? la *Liero*, 1 Wurm/Team)
+*Alternative zum rundenbasierten Ablauf: Alle Teams agieren gleichzeitig ohne Runden-Timer mit exakt **1 Wurm pro Team** und individuellen Waffen-Cooldowns ? frei kombinierbar mit 3D und Klassik-2D.*
+- [ ] **Scheme- & Men?-Integration (`UWormSchemeAsset` & `UWormMainMenuWidget`):**
+  - `bIsRealTimeMode` (`bool`, default `false`), `WeaponCooldownMultiplier` (`float`, default `1.0f`), `RealTimeMatchDurationSeconds` (`float`, default `300.0f`) und `RealTimeRespawnLives` (`int32`, default `3`, `0` = Sudden-Death-Eliminierung) in `UWormSchemeAsset` + JSON-Support in `WormsModSDK`
+  - **Feste 1-Wurm-Regel:** Bei aktivem `bIsRealTimeMode` wird `WormsPerTeam` automatisch auf `1` fixiert (im Skirmish- und Lobby-UI entsprechend gesperrt), sodass jeder Spieler durchgehend seinen einzigen Wurm steuert
+  - Segmented Toggle (`Rundenbasiert` | `Echtzeit`) im **Skirmish-** und **Lobby-Setup** des Hauptmen?s, der kontextabh?ngige Optionen (Rundenzeit & Wurm-Anzahl vs. Match-Zeit, Respawn-Lives & Cooldowns) umschaltet
+- [ ] **Simultan-Spielablauf (`AWormGameMode` & `UWormTurnStateMachine`):**
+  - Neuer Echtzeit-Zustand (`Turn.Phase.RealTimeBattle`): Hebt die Runden-Warteschlange auf, sodass alle menschlichen Spieler (Splitscreen/Hot-Seat/Online) und `AWormAIController`-Bots gleichzeitig ihren jeweiligen Einzelwurm steuern, per Ninja-Seil schwingen und feuern k?nnen
+- [ ] **Waffen-Cooldowns, Nachladen & Simultan-Physik:**
+  - Pro-Waffe Nachlade-Timer (`CooldownSeconds` in `UWormWeaponDefinition`) statt Zug-Ende nach dem Schuss; HUD zeigt radiale/balkenbasierte Cooldowns an
+  - `IWormSimulationBlocker` blockiert in Echtzeit nicht mehr die Eingabe anderer Spieler; Nachschub-Kisten (`AWormCratePickup`) und Sudden-Death-Wasseranstieg laufen zeitbasiert (`SuddenDeathTimeSeconds`)
+- [ ] **KI-, Kamera- & Test-Abdeckung:**
+  - `AWormAIController` agiert im Echtzeit-Modus kontinuierlich mit Reaktions-Intervallen statt Turn-Queue-Warten
+  - Automation-Tests `Worms.RealTime.SingleWormPerTeamAndCooldowns` und `Worms.RealTime.SuddenDeathTimer`
+
 ---
 
 ## Phase 3: Meta-Progression & Freischaltbare Inhalte — ALPHA MILESTONE (Mittlere–Hohe Wichtigkeit · Mittlere Schwierigkeit)
@@ -120,8 +135,11 @@
 ### 4.1 In-Game Map-Creator (`AWormMapEditorMode`)
 - [ ] **3D-Voxel-Sculpting-Werkzeuge:**
   - Kugel-, Würfel- und Zylinder-Pinsel (Hinzufügen / Abtragen / Glätten)
-  - Material-Pinsel (Gras, Erde, Fels, unzerstörbarer Bedrock) + Spiegelungs-/Symmetrie-Achse für faire Multiplayer-Karten
-  - Prozeduraler Insel-Generator mit Seed-Slider als Schnellstart-Basis
+  - Material-Pinsel (Gras, Erde, Fels — komplett zerstörbar ohne Bedrock) + Spiegelungs-/Symmetrie-Achse für faire Multiplayer-Karten
+  - **Randomly Generated Worm Map mit Live-Preview (`UWormMapGeneratorPreview`):**
+    - Zufalls-Seed-Generator (*„Randomize Map“*-Button + Seed-Eingabe) mit **sofortiger 3D/2D-Live-Vorschau** im Editor-Viewport vor dem Bearbeiten
+    - Konfigurierbare Generator-Parameter: Insel-Typ/Biom (*Classic Atoll*, *Foundry*, *Caldera*, *Archipelago*), Inselgröße, Höhlen-/Tunnel-Dichte, Brücken-Anzahl, Spiegelungs-Symmetrie und automatische Team-Spawn-/Prop-Vorschau
+    - **„Bake to Editable Terrain“-Button:** Übernimmt die generierte Vorschau-Insel direkt in die editierbaren Voxel-Chunks zum Weiter-Sculpten, Speichern als `.wmap` oder ModSDK-Export
 - [ ] **Objekt- & Regel-Platzierung:** Team-Spawnpunkte, Nachschub-Kisten-Zonen, explosive Fässer, Wasser-/Lava-Höhe und Himmelbox/Beleuchtung
 - [ ] **Speichern, Teilen & ModSDK-Export:**
   - Speichert kompakte `.wmap`-Dateien (Voxel-SDF + Metadaten) unter `Saved/CustomMaps/`
@@ -161,7 +179,7 @@
 - [ ] **Mod-Checksum-Abgleich & Auto-Sync:** Automatische Prüfung aktiver `Mods/*/mod.json` (IDs, Versionen, Hashes) in der Lobby mit Warnung bei Versionskonflikten und optionaler Paket-Synchronisation für Custom-Schemes/Maps
 
 #### C. Multiplayer-Spielmodi & Hybrid-Regeln
-- [ ] **Multi-Team & Allianzen:** Klassisches Free-for-All (bis zu 6 Teams), Team-Deathmatch (2v2 / 3v3) sowie **Online-Koop** gemeinsam gegen KI-Teams oder OpenWorld-Forts
+- [ ] **Multi-Team, Echtzeit & Allianzen:** Klassisches Free-for-All (bis zu 6 Teams), Team-Deathmatch (2v2 / 3v3), **Simultan-Echtzeit-Matches (3D & 2D)** sowie **Online-Koop** gemeinsam gegen KI-Teams oder OpenWorld-Forts
 - [ ] **Hot-Seat + Online Hybrid-Modus:** Mehrere lokale Spieler an einem PC können gemeinsam als eigene Teams in einer Online-Lobby gegen Remote-Spieler antreten
 - [ ] **Turnier- & Fairness-Optionen:** Host-Schalter für *„Pure Classic Rules (Meta-Perks deaktiviert)“*, Rundenzeit-Limits, Sudden-Death-Regeln und Zufalls-Spawn-Verteilung
 

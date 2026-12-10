@@ -44,3 +44,14 @@
 ## Web Search (`duckduckgo` MCP)
 - Never guess unfamiliar Unreal Engine 5.8 headers, API signatures, or obscure UBT/linker errors—call `ddg_search` (and `ddg_read_url` with `max_chars <= 6000` if needed) to verify first.
 - Prefer local `worms-graph` and repo files for project code; use `duckduckgo` only for external engine/API facts.
+## Strict Definition of Done (NO `[~]` Partial Completion)
+- **NEVER mark a task `[~]`** or move to the next task while the current task is incomplete.
+- A roadmap item is ONLY `[x]` when ALL 4 criteria pass:
+  1. Complete C++ implementation (header + `.cpp`, zero `TODO`/stub placeholders).
+  2. DataAssets / runtime registries / map configs wired so the feature actually works in-game (not just struct fields).
+  3. Headless build (`.\build_ue5.cmd`) exits with code `0`.
+  4. Relevant UE5 Automation Test (`UnrealEditor-Cmd.exe ... -ExecCmds="Automation RunTests ...;Quit" -NullRHI`) runs and passes with `0` failures.
+- If a task genuinely requires opening the GUI Unreal Editor (e.g., manual `FInstancedStruct` saving in `.uasset` on disk), implement the full runtime fallback (`UWormPayloadRegistry` / procedural generation), verify it via Automation Test, and mark it `[x]` with a brief `(Runtime-verified; optional Editor bake)` note.
+
+## Terrain Destructibility Rule (No Bedrock)
+- **No Bedrock / Indestructible Terrain:** Unlike modern voxel games, classic *Worms* has **no indestructible Bedrock layer**. Only destructible materials (`Grass`, `Dirt`, `Rock`, plus theme materials like `Palm`, `Steel`, `Obsidian`) exist—explosions and craters must be able to blast completely through the bottom/sides of any island into the water/lava `KillZ` plane.

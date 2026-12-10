@@ -194,19 +194,20 @@ namespace WormsIsland
 		{
 			const float Radial = FMath::Sqrt(WorldX * WorldX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
 
-			// Krater-Struktur: Tiefer im Zentrum, höher am Rand.
+			// Krater-Struktur: Tiefer im Zentrum, hoeher am Rand.
 			const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
-			float Height = 800.0f * Falloff - 600.0f * (1.0f - Falloff); // Rand 800, Zentrum 200.
-
-			// Krater-Zentrum: Sehr tief (Lava drin).
-			if (Radial < 0.4f)
-			{
-				Height = FMath::Min(Height, Params.LavaHeight + 100.0f); // Knapp über Lava.
-			}
+			float Height = 800.0f * Falloff - 600.0f * (1.0f - Falloff);
 
 			// Ausserhalb des Radius absinken lassen.
 			const float Edge = 1.0f - Falloff;
 			Height -= Edge * Edge * Params.EdgeSinkDepth;
+
+			// Krater-Zentrum: Sehr tief (Lava drin). Muss NACH dem Edge-Sink
+			// greifen, damit das Zentrum garantiert unter dem Rand bleibt.
+			if (Radial < 0.4f)
+			{
+				Height = FMath::Min(Height, Params.LavaHeight + 100.0f); // Knapp ueber Lava.
+			}
 
 			return Height;
 		}
@@ -216,22 +217,22 @@ namespace WormsIsland
 		{
 			const float Radial = FMath::Sqrt(WorldX * WorldX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
 
-			// Flache Festungs-Plattform (Z ~ 400-600).
+			// Flache Festungs-Plattform (Basis 200, Basis-Peak 800).
 			const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
-			float Height = 600.0f * Falloff + 200.0f * Falloff; // Basis 200, Peak 600.
+			float Height = 200.0f + 600.0f * Falloff;
 
-			// Etagen-Struktur: 3-4 horizontale Plattformen.
+			// Etagen-Struktur: horizontale Plattformen innerhalb der Festungshoehe.
 			const int32 NumFloors = FMath::Max(1, Params.FortressFloors);
-			const float FloorHeight = 200.0f;
+			const float FloorHeight = 150.0f;
 			for (int32 FloorIdx = 0; FloorIdx < NumFloors; ++FloorIdx)
 			{
 				const float FloorZ = 200.0f + FloorIdx * FloorHeight;
-				const float FloorDist = FMath::Abs(FMath::Abs(WorldY) - 0.0f); // Nur Y-Richtung für Etagen.
-				if (FloorDist < 100.0f && Falloff > 0.3f)
+				if (Falloff > 0.3f)
 				{
 					Height = FMath::Max(Height, FloorZ);
 				}
 			}
+			Height = FMath::Min(Height, 800.0f); // Hartes Limit: Festung bleibt flach.
 
 			// Ausserhalb des Radius absinken lassen.
 			const float Edge = 1.0f - Falloff;
