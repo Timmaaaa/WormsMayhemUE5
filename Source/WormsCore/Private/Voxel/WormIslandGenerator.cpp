@@ -68,10 +68,124 @@ namespace WormsIsland
 
 			return Hash < Params.PalmDensity;
 		}
+
+		// --- P2.3 Level 2: Ironclad Foundry (Industrie-Festung) ---
+
+		/** Stahlträger-Bereiche deterministisch generieren. */
+		bool EvalSteelBeam(const FVector& WorldPos, const FWormIslandParams& Params)
+		{
+			if (Params.IslandType != 1)
+			{
+				return false;
+			}
+
+			// Stahlträger nur unterhalb der Festungs-Oberfläche (Festung ist flach, Z ~ 200-600).
+			if (WorldPos.Z < 200.0f || WorldPos.Z > 800.0f)
+			{
+				return false;
+			}
+
+			// Deterministischer Hash für Stahlträger-Platzierung.
+			const int32 VoxelX = FMath::RoundToInt(WorldPos.X / WormsVoxel::VoxelSize);
+			const int32 VoxelY = FMath::RoundToInt(WorldPos.Y / WormsVoxel::VoxelSize);
+			const int32 VoxelZ = FMath::RoundToInt(WorldPos.Z / WormsVoxel::VoxelSize);
+			const float Hash = static_cast<float>(HashCoord(VoxelX, VoxelY, VoxelZ, Params.Seed + 500)) / 4294967295.0f;
+
+			return Hash < Params.SteelBeamDensity;
+		}
+
+		/** Schacht-Positionen deterministisch generieren (senkrechte Löcher). */
+		bool EvalShaft(const FVector& WorldPos, const FWormIslandParams& Params)
+		{
+			if (Params.IslandType != 1)
+			{
+				return false;
+			}
+
+			// Schächte nur in der Festungs-Zone.
+			if (WorldPos.Z < 100.0f || WorldPos.Z > 900.0f)
+			{
+				return false;
+			}
+
+			// Zentrale Schächte bei X=0, Y=0 und versetzt.
+			const float Radial = FMath::Sqrt(WorldPos.X * WorldPos.X + WorldPos.Y * WorldPos.Y);
+			if (Radial > Params.IslandRadius * 0.6f)
+			{
+				return false;
+			}
+
+			// 3 Schächte: zentral + 2 versetzte.
+			const float Shaft1Dist = FMath::Abs(WorldPos.X) + FMath::Abs(WorldPos.Y); // Zentraler Schacht.
+			const float Shaft2Dist = FMath::Abs(WorldPos.X - 400.0f) + FMath::Abs(WorldPos.Y); // Versetzt.
+			const float Shaft3Dist = FMath::Abs(WorldPos.X + 400.0f) + FMath::Abs(WorldPos.Y); // Versetzt.
+
+			const int32 MinDist = FMath::Min(Shaft1Dist, FMath::Min(Shaft2Dist, Shaft3Dist));
+			return MinDist < Params.ShaftWidth * WormsVoxel::VoxelSize;
+		}
+
+		/** Explosive Fässer deterministisch generieren. */
+		bool EvalBarrelSpawn(const FVector& WorldPos, const FWormIslandParams& Params)
+		{
+			if (Params.IslandType != 1)
+			{
+				return false;
+			}
+
+			// Fässer nur auf Etagen (Z in 200-800).
+			if (WorldPos.Z < 200.0f || WorldPos.Z > 800.0f)
+			{
+				return false;
+			}
+
+			// Fässer nicht in Schächten oder Stahlträgern.
+			if (EvalShaft(WorldPos, Params) || EvalSteelBeam(WorldPos, Params))
+			{
+				return false;
+			}
+
+			// Deterministischer Hash für Fass-Platzierung.
+			const int32 VoxelX = FMath::RoundToInt(WorldPos.X / WormsVoxel::VoxelSize);
+			const int32 VoxelY = FMath::RoundToInt(WorldPos.Y / WormsVoxel::VoxelSize);
+			const int32 VoxelZ = FMath::RoundToInt(WorldPos.Z / WormsVoxel::VoxelSize);
+			const float Hash = static_cast<float>(HashCoord(VoxelX, VoxelY, VoxelZ, Params.Seed + 1000)) / 4294967295.0f;
+
+			// Fässer seltener als Stahlträger (z.B. 10% Wahrscheinlichkeit).
+			return Hash < 0.1f;
+		}
 	}
 
 	float EvalIslandSurfaceHeight(float WorldX, float WorldY, const FWormIslandParams& Params)
 	{
+		// P2.3 Level 2: Industrie-Festung (flache Plattform, keine Inselkette).
+		if (Params.IslandType == 1)
+		{
+			const float Radial = FMath::Sqrt(WorldX * WorldX + WorldY * WorldY) / FMath::Max(1.0f, Params.IslandRadius);
+
+			// Flache Festungs-Plattform (Z ~ 400-600).
+			const float Falloff = 1.0f - FMath::Square(FMath::Clamp(Radial, 0.0f, 1.0f));
+			float Height = 600.0f * Falloff + 200.0f * Falloff; // Basis 200, Peak 600.
+
+			// Etagen-Struktur: 3-4 horizontale Plattformen.
+			const int32 NumFloors = FMath::Max(1, Params.FortressFloors);
+			const float FloorHeight = 200.0f;
+			for (int32 FloorIdx = 0; FloorIdx < NumFloors; ++FloorIdx)
+			{
+				const float FloorZ = 200.0f + FloorIdx * FloorHeight;
+				const float FloorDist = FMath::Abs(FMath::Abs(WorldY) - 0.0f); // Nur Y-Richtung für Etagen.
+				if (FloorDist < 100.0f && Falloff > 0.3f)
+				{
+					Height = FMath::Max(Height, FloorZ);
+				}
+			}
+
+			// Ausserhalb des Radius absinken lassen.
+			const float Edge = 1.0f - Falloff;
+			Height -= Edge * Edge * Params.EdgeSinkDepth;
+
+			return Height;
+		}
+
 		// P2.3: Inselkette — mehrere Inseln versetzt anordnen.
 		float MaxHeight = -FLT_MAX;
 		const float IslandWorldRadius = Params.IslandRadius;
@@ -115,6 +229,39 @@ namespace WormsIsland
 
 	int32 EvalIslandMaterialId(const FVector& WorldPos, const FWormIslandParams& Params)
 	{
+		// P2.3 Level 2: Industrie-Festung (Material-IDs 0=Luft, 6=Stahl, 7=Fass, 8=Schacht).
+		if (Params.IslandType == 1)
+		{
+			const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
+			const float Depth = Height - WorldPos.Z;
+
+			if (Depth < 0.0f)
+			{
+				return 0; // Luft (oberhalb der Festungs-Oberfläche)
+			}
+
+			// Schächte (Material-ID 8, Luft in Festung).
+			if (EvalShaft(WorldPos, Params))
+			{
+				return 0; // Schacht = Luft (löchrig).
+			}
+
+			// Stahlträger (Material-ID 6, bAllowRopeAttach=false).
+			if (EvalSteelBeam(WorldPos, Params))
+			{
+				return 6; // Stahl (Material-ID 6, kein Rope-Attach).
+			}
+
+			// Explosive Fässer (Material-ID 7, wird in GameMode als Prop gespawnt).
+			if (EvalBarrelSpawn(WorldPos, Params))
+			{
+				return 7; // Fass (Material-ID 7, wird als AWormDestructibleProp gespawnt).
+			}
+
+			// Restliche Festung: Rock (Material-ID 3, griffig für Rope).
+			return 3;
+		}
+
 		const float Height = EvalIslandSurfaceHeight(WorldPos.X, WorldPos.Y, Params);
 		const float Depth = Height - WorldPos.Z; // Abstand unter Oberfläche (>0 = unter der Oberfläche)
 

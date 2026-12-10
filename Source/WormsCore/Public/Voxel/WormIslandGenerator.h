@@ -36,6 +36,23 @@ namespace WormsIsland
 
 		/** Holzbrücken zwischen Inseln (anzahl). */
 		int32 BridgeCount = 0;
+
+		// --- P2.3 Level 2: Ironclad Foundry (Industrie-Festung) ---
+
+		/** Insel-Typ: 0=Natuerlich (Tropeninsel), 1=Industrie-Festung (Ironclad Foundry). */
+		int32 IslandType = 0;
+
+		/** Anzahl Etagen der Industrie-Festung (Level 2: 3-4 Stockwerke). */
+		int32 FortressFloors = 3;
+
+		/** Dichte der Stahltraeger (0..1, hoeher = mehr Traeger). */
+		float SteelBeamDensity = 0.4f;
+
+		/** Schacht-Breite in Voxeln (Level 2: enge senkrechte Schachte). */
+		int32 ShaftWidth = 2;
+
+		/** Explosive Fässer pro Etag (Level 2: viele explodierende Props). */
+		int32 ExplosiveBarrelsPerFloor = 5;
 	};
 
 	/**

@@ -55,4 +55,26 @@ public:
 	/** Windrichtung in Grad (0=+X, 90=+Y, 180=-X, 270=-Y). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
 	float WindDirectionDegrees = 0.0f;
+
+	// --- P2.3 Level 2: Ironclad Foundry (Industrie-Festung) ---
+
+	/** Insel-Typ: 0=Natuerlich (Tropeninsel), 1=Industrie-Festung (Ironclad Foundry). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	int32 IslandType = 0;
+
+	/** Anzahl Etagen der Industrie-Festung (Level 2: 3-4 Stockwerke). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	int32 FortressFloors = 3;
+
+	/** Dichte der Stahltraeger (0..1, hoeher = mehr Traeger). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	float SteelBeamDensity = 0.4f;
+
+	/** Schacht-Breite in Voxeln (Level 2: enge senkrechte Schachte). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	int32 ShaftWidth = 2;
+
+	/** Explosive Fässer pro Etag (Level 2: viele explodierende Props). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level")
+	int32 ExplosiveBarrelsPerFloor = 5;
 };

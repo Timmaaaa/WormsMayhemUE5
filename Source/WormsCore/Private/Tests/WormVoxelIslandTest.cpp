@@ -55,6 +55,27 @@ bool FWormIslandGeneratorSignsTest::RunTest(const FString& Parameters)
 	const int32 NoPalmMatId = WormsIsland::EvalIslandMaterialId(FVector(0.0f, 0.0f, 100.0f), PalmParams);
 	TestTrue(TEXT("Palm-Dichte 0.0: Material-ID != 5"), NoPalmMatId != 5);
 
+	// P2.3 Level 2: Industrie-Festung (Ironclad Foundry).
+	WormsIsland::FWormIslandParams FortressParams = Params;
+	FortressParams.IslandType = 1;
+	FortressParams.FortressFloors = 3;
+	FortressParams.SteelBeamDensity = 0.5f;
+	FortressParams.ShaftWidth = 3;
+
+	// Festung ist flach (Z ~ 400-800), nicht hohe Insel.
+	const float FortressHeight = WormsIsland::EvalIslandSurfaceHeight(0.0f, 0.0f, FortressParams);
+	TestTrue(TEXT("Festung: Höhe in erwartetem Bereich (400-800)"), FortressHeight >= 400.0f && FortressHeight <= 800.0f);
+
+	// Stahlträger (Material-ID 6) oder Rock (3) oder Barrel (7) in Festungs-Zone.
+	const int32 SteelMatId = WormsIsland::EvalIslandMaterialId(FVector(0.0f, 0.0f, 500.0f), FortressParams);
+	TestTrue(TEXT("Festung: Material-ID 6 (Stahl) oder 3 (Rock) oder 7 (Barrel)"),
+		SteelMatId == 6 || SteelMatId == 3 || SteelMatId == 7);
+
+	// Schächte (Material-ID 0 = Luft) oder Festung (3/6/7) in zentraler Zone.
+	const int32 ShaftMatId = WormsIsland::EvalIslandMaterialId(FVector(0.0f, 0.0f, 300.0f), FortressParams);
+	TestTrue(TEXT("Festung: Schacht oder Festung (Material-ID 0 oder 3 oder 6 oder 7)"),
+		ShaftMatId == 0 || ShaftMatId == 3 || ShaftMatId == 6 || ShaftMatId == 7);
+
 	return true;
 }
 

@@ -262,7 +262,17 @@ void AWormGameMode::SpawnVoxelIsland()
 
 	VoxelWorld->InitializeWorld([this](const FIntVector& /*ChunkIndex*/, UWormVoxelChunkComponent& Chunk)
 	{
-		const WormsIsland::FWormIslandParams IslandParams;
+		WormsIsland::FWormIslandParams IslandParams;
+
+		// P2.3: Level-Parameter aus Scheme übernehmen.
+		if (ActiveScheme)
+		{
+			IslandParams.IslandType = ActiveScheme->IslandType;
+			IslandParams.FortressFloors = ActiveScheme->FortressFloors;
+			IslandParams.SteelBeamDensity = ActiveScheme->SteelBeamDensity;
+			IslandParams.ShaftWidth = ActiveScheme->ShaftWidth;
+			IslandParams.ExplosiveBarrelsPerFloor = ActiveScheme->ExplosiveBarrelsPerFloor;
+		}
 
 		// P5.3: 2D-Modus — schmale Querschnittsinsel (begrenzte Y-Tiefe).
 		if (bIs2DModeActive)
