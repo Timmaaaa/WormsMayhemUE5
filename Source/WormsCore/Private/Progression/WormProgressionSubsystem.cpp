@@ -1,6 +1,7 @@
 #include "Progression/WormProgressionSubsystem.h"
 #include "Progression/WormPerkAsset.h"
 #include "Progression/WormCosmeticAsset.h"
+#include "Weapons/WormWeaponDefinition.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -200,6 +201,68 @@ UWormPerkAsset* UWormProgressionSubsystem::GetEquippedPerk() const
 UWormCosmeticAsset* UWormProgressionSubsystem::GetEquippedCosmetic() const
 {
 	return EquippedCosmetic;
+}
+
+// --- P3.1: Weapon Unlocks ---
+
+bool UWormProgressionSubsystem::UnlockWeapon(UWormWeaponDefinition* Weapon)
+{
+	if (!Weapon)
+	{
+		return false;
+	}
+
+	const FString WeaponId = Weapon->GetName();
+	if (UnlockedWeaponIds.Contains(WeaponId))
+	{
+		return false; // Bereits freigeschaltet.
+	}
+
+	if (Currency < Weapon->UnlockCost)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Progression: Nicht genug Währung für Waffe '%s' (%d/%d)"),
+			*Weapon->GetName(), Currency, Weapon->UnlockCost);
+		return false;
+	}
+
+	if (GetRank() < Weapon->RequiredRank)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Progression: Rang zu niedrig für Waffe '%s' (Rang %d/%d)"),
+			*Weapon->GetName(), GetRank(), Weapon->RequiredRank);
+		return false;
+	}
+
+	Currency -= Weapon->UnlockCost;
+	UnlockedWeaponIds.Add(WeaponId);
+	SaveProgression();
+
+	UE_LOG(LogTemp, Log, TEXT("Progression: Waffe '%s' freigeschaltet (Kosten: %d)"),
+		*Weapon->GetName(), Weapon->UnlockCost);
+	return true;
+}
+
+bool UWormProgressionSubsystem::IsWeaponUnlocked(UWormWeaponDefinition* Weapon) const
+{
+	if (!Weapon)
+	{
+		return false;
+	}
+
+	// UnlockCost == 0 → sofort verfügbar.
+	if (Weapon->UnlockCost == 0)
+	{
+		return true;
+	}
+
+	return UnlockedWeaponIds.Contains(Weapon->GetName());
+}
+
+TArray<UWormWeaponDefinition*> UWormProgressionSubsystem::GetUnlockedWeapons() const
+{
+	TArray<UWormWeaponDefinition*> Result;
+	// In einer echten Implementierung würden hier die Waffen aus dem Asset-Registry geladen.
+	// Für jetzt: leeres Array (Waffen werden über Editor-DAs verwaltet).
+	return Result;
 }
 
 void UWormProgressionSubsystem::SaveProgression()

@@ -1,6 +1,7 @@
 #include "Progression/WormProgressionSubsystem.h"
 #include "Progression/WormPerkAsset.h"
 #include "Progression/WormCosmeticAsset.h"
+#include "Weapons/WormWeaponDefinition.h"
 #include "Misc/AutomationTest.h"
 #include "Engine/GameInstance.h"
 
@@ -141,6 +142,52 @@ bool FWormProgressionCosmeticTest::RunTest(const FString& Parameters)
 	// Cosmetic ausrüsten.
 	TestTrue(TEXT("Cosmetic ausgerüstet"), Progression->EquipCosmetic(TestCosmetic));
 	TestEqual(TEXT("Ausgerüstetes Cosmetic = VikingHelmet"), Progression->GetEquippedCosmetic()->CosmeticId, FString(TEXT("VikingHelmet")));
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormProgressionWeaponUnlockTest,
+	"Worms.Progression.WeaponUnlock",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormProgressionWeaponUnlockTest::RunTest(const FString& Parameters)
+{
+	UWormProgressionSubsystem* Progression = CreateTestProgression();
+	if (!TestTrue(TEXT("Progression-Subsystem erzeugt"), Progression != nullptr))
+	{
+		return false;
+	}
+
+	// Waffe-Asset erstellen.
+	UWormWeaponDefinition* TestWeapon = NewObject<UWormWeaponDefinition>();
+	TestWeapon->UnlockCost = 200;
+	TestWeapon->RequiredRank = 2;
+	TestWeapon->ClusterSplitterBonus = 1.5f;
+	TestWeapon->CraterRadiusBonus = 1.2f;
+
+	// Initial: Waffe nicht freigeschaltet.
+	TestFalse(TEXT("Waffe initial nicht freigeschaltet"), Progression->IsWeaponUnlocked(TestWeapon));
+
+	// Waffe mit UnlockCost == 0 ist sofort verfügbar.
+	UWormWeaponDefinition* FreeWeapon = NewObject<UWormWeaponDefinition>();
+	FreeWeapon->UnlockCost = 0;
+	TestTrue(TEXT("Waffe mit UnlockCost=0 sofort verfügbar"), Progression->IsWeaponUnlocked(FreeWeapon));
+
+	// Währung hinzufügen (nicht genug für 200).
+	Progression->AddCurrency(100);
+	TestFalse(TEXT("Waffe nicht freischaltbar ohne genug Währung"), Progression->UnlockWeapon(TestWeapon));
+
+	// Rang zu niedrig (Rank 0, RequiredRank 2).
+	Progression->AddCurrency(200); // Gesamt: 300.
+	TestFalse(TEXT("Waffe nicht freischaltbar ohne Rang"), Progression->UnlockWeapon(TestWeapon));
+
+	// Rang erhöhen (300 XP = Rang 2).
+	Progression->AddXP(300);
+
+	// Jetzt freischaltbar.
+	TestTrue(TEXT("Waffe freigeschaltet"), Progression->UnlockWeapon(TestWeapon));
+	TestTrue(TEXT("Waffe jetzt freigeschaltet"), Progression->IsWeaponUnlocked(TestWeapon));
+	TestEqual(TEXT("Währung nach Freischaltung: 100"), Progression->GetCurrency(), 100);
 
 	return true;
 }

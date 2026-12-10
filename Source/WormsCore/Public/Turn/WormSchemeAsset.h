@@ -139,4 +139,10 @@ public:
 	/** Sudden-Death-Zeit in Sekunden im Echtzeit-Modus (nach dieser Zeit wird das Wasser schneller steigen). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "RealTime|Mode")
 	float SuddenDeathTimeSeconds = 120.0f;
+
+	// --- P3.1: Meta-Perks Fairness-Schalter ---
+
+	/** Deaktiviert Meta-Perks (Klassik-Turnier-Regeln; Host kann erzwingen). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+	bool bDisableMetaPerks = false;
 };

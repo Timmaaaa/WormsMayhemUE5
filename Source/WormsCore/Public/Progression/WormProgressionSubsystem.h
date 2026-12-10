@@ -2,10 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Templates/SubclassOf.h"
 #include "WormProgressionSubsystem.generated.h"
 
 class UWormPerkAsset;
 class UWormCosmeticAsset;
+class UWormWeaponDefinition;
 
 /**
  * Verwaltet Meta-Progression: XP, Rang, Währung, freigeschaltete Perks & Cosmetics.
@@ -96,6 +98,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Progression")
 	void LoadProgression();
 
+	// --- P3.1: Weapon Unlocks ---
+
+	/** Waffe freischalten (kostet Währung). */
+	UFUNCTION(BlueprintCallable, Category = "Progression|Weapons")
+	bool UnlockWeapon(UWormWeaponDefinition* Weapon);
+
+	/** Ist Waffe freigeschaltet? */
+	UFUNCTION(BlueprintPure, Category = "Progression|Weapons")
+	bool IsWeaponUnlocked(UWormWeaponDefinition* Weapon) const;
+
+	/** Alle freigeschalteten Waffen. */
+	UFUNCTION(BlueprintPure, Category = "Progression|Weapons")
+	TArray<UWormWeaponDefinition*> GetUnlockedWeapons() const;
+
 private:
 	/** Aktueller XP. */
 	int32 XP = 0;
@@ -108,6 +124,9 @@ private:
 
 	/** Freigeschaltete Cosmetics (IDs). */
 	TArray<FString> UnlockedCosmeticIds;
+
+	/** Freigeschaltete Waffen (IDs; P3.1). */
+	TArray<FString> UnlockedWeaponIds;
 
 	/** Ausgerüsteter Perk. */
 	TObjectPtr<UWormPerkAsset> EquippedPerk = nullptr;

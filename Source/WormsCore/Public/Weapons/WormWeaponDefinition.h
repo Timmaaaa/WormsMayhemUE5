@@ -37,6 +37,28 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Tactics")
 	float CooldownSeconds = 0.0f;
 
+	// --- P3.1: Meta-Progression Unlocks & Perks ---
+
+	/** Freischalt-Kosten in Währung (0 = sofort verfügbar). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Progression")
+	int32 UnlockCost = 0;
+
+	/** Mindest-Rang für Freischaltung (Progression-Modus). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Progression")
+	int32 RequiredRank = 1;
+
+	/** Erhöht Cluster-Splitter-Anzahl um diesen Wert (Waffen-Perk). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Progression")
+	float ClusterSplitterBonus = 1.0f;
+
+	/** Erhöht Krater-Radius um diesen Multiplikator (Waffen-Perk). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Progression")
+	float CraterRadiusBonus = 1.0f;
+
+	/** Erhöht Seilwinch-Geschwindigkeit um diesen Multiplikator (Waffen-Perk). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon|Progression")
+	float RopeWinchSpeedBonus = 1.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Payloads")
 	TArray<FInstancedStruct> OnDetonatePayloads;
 
