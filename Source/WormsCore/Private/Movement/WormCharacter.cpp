@@ -14,6 +14,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "InputCoreTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -34,10 +35,12 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	// P5.5 Fix: MaxWalkSpeed sicherstellen (Default 600 cm/s, wir wollen min. 400).
 	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
 	{
-		MoveComp->MaxWalkSpeed = FMath::Max(MoveComp->MaxWalkSpeed, 400.0f);
+		MoveComp->MaxWalkSpeed = 450.0f;
 		MoveComp->DefaultLandMovementMode = MOVE_Walking;
 		MoveComp->GravityScale = 1.0f;
 		MoveComp->JumpZVelocity = 500.0f;
+		MoveComp->MaxStepHeight = 45.0f;
+		MoveComp->SetWalkableFloorAngle(50.0f);
 	}
 
 	bUseControllerRotationYaw = true;
@@ -46,7 +49,7 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	CameraBoom->SetupAttachment(RootComponent);
 	CameraBoom->SetUsingAbsoluteRotation(false);
 	CameraBoom->SetRelativeRotation(FRotator(-25.0f, 0.0f, 0.0f));
-	CameraBoom->TargetArmLength = 700.0f;
+	CameraBoom->TargetArmLength = 500.0f;
 	CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 60.0f);
 	CameraBoom->bUsePawnControlRotation = true;
 	CameraBoom->bInheritPitch = false;
@@ -80,6 +83,44 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 		GreyboxNose->SetRelativeLocation(FVector(50.0f, 0.0f, 0.0f));
 		GreyboxNose->SetRelativeScale3D(FVector(0.3f, 0.3f, 1.0f));
 		GreyboxNose->SetRelativeRotation(FRotator(0.0f, 90.0f, 0.0f));
+	}
+}
+
+void AWormCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// Safety-Unstuck: Falls Kapsel im Voxel-Terrain steckt, schrittweise nach oben schieben.
+	if (UWorld* World = GetWorld())
+	{
+		if (const UCapsuleComponent* Capsule = GetCapsuleComponent())
+		{
+			const FCollisionShape Shape = FCollisionShape::MakeCapsule(
+				Capsule->GetScaledCapsuleRadius(),
+				Capsule->GetScaledCapsuleHalfHeight());
+			FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(WormUnstuck), false, this);
+			for (int32 Step = 0; Step < 8; ++Step)
+			{
+				if (!World->OverlapBlockingTestByChannel(GetActorLocation(), FQuat::Identity, ECC_Pawn, Shape, QueryParams))
+				{
+					break;
+				}
+				AddActorWorldOffset(FVector(0.0f, 0.0f, 25.0f), false, nullptr, ETeleportType::TeleportPhysics);
+			}
+		}
+
+		// Sicherstellen, dass jeder Wurm eine Standardwaffe ausgeruestet hat.
+		if (WeaponInventory.IsEmpty() || !SelectedWeapon)
+		{
+			UClass* WeaponClassToSpawn = DefaultWeaponClass ? DefaultWeaponClass.Get() : AWormWeaponToolBase::StaticClass();
+			if (AWormWeaponToolBase* SpawnedWeapon = World->SpawnActor<AWormWeaponToolBase>(WeaponClassToSpawn))
+			{
+				WeaponInventory.Add(SpawnedWeapon);
+				EquipWeapon(SpawnedWeapon);
+				SelectedWeapon = SpawnedWeapon;
+				SpawnedWeapon->SetSelected(true);
+			}
+		}
 	}
 }
 
@@ -477,10 +518,24 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 		return;
 	}
 
-	const FVector2D MoveAxis = Value.Get<FVector2D>();
+	FVector2D MoveAxis = Value.Get<FVector2D>();
 	if (MoveAxis.IsNearlyZero())
 	{
-		return;
+		const float Axis1D = Value.Get<float>();
+		if (!FMath::IsNearlyZero(Axis1D))
+		{
+			MoveAxis.Y = Axis1D;
+		}
+		else
+		{
+			static bool bWarnedZero = false;
+			if (!bWarnedZero)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("AWormCharacter: HandleMove received zero input vector"));
+				bWarnedZero = true;
+			}
+			return;
+		}
 	}
 
 	if (b2DModeEnabled)
@@ -525,6 +580,7 @@ void AWormCharacter::HandleLook(const FInputActionValue& Value)
 
 	const float YawDelta = LookAxis.X * LookSensitivityMultiplier;
 	const float PitchDelta = LookAxis.Y * LookSensitivityMultiplier * (bInvertLookY ? 1.0f : -1.0f);
+	AimPitch = FMath::Clamp(AimPitch + LookAxis.Y * 2.0f, -85.0f, 85.0f);
 	if (Controller)
 	{
 		AddControllerYawInput(YawDelta);
@@ -607,10 +663,24 @@ void AWormCharacter::ChargeFireCompleted()
 	bChargingFire = false;
 
 	// Schuss abgeben: Projektil mit geladener Kraft (inkl. 3D-Aim-Pitch) + GameMode ueber NotifyShotFired.
+	if (!SelectedWeapon && GetWorld())
+	{
+		UClass* WeaponClassToSpawn = DefaultWeaponClass ? DefaultWeaponClass.Get() : AWormWeaponToolBase::StaticClass();
+		if (AWormWeaponToolBase* SpawnedWeapon = GetWorld()->SpawnActor<AWormWeaponToolBase>(WeaponClassToSpawn))
+		{
+			WeaponInventory.Add(SpawnedWeapon);
+			EquipWeapon(SpawnedWeapon);
+			SelectedWeapon = SpawnedWeapon;
+			SpawnedWeapon->SetSelected(true);
+		}
+	}
+
 	if (SelectedWeapon)
 	{
-		const FVector FireDirection = Controller ? Controller->GetControlRotation().Vector() : GetActorForwardVector();
-		SelectedWeapon->Fire(GetActorLocation() + FireDirection * 60.0f, FireDirection, BaseFireForce * CurrentChargePower);
+		const FRotator AimRot = Controller ? Controller->GetControlRotation() : FRotator(AimPitch, GetActorRotation().Yaw, 0.0f);
+		const FVector FireDirection = AimRot.Vector();
+		const FVector MuzzleLoc = GetActorLocation() + FireDirection * 80.0f + FVector(0.0f, 0.0f, 30.0f);
+		SelectedWeapon->Fire(MuzzleLoc, FireDirection, BaseFireForce * CurrentChargePower);
 
 		// Paket E: Audio-/VFX-Hook (BP-Überschreibung für Schuss-Sound/Effekte).
 		OnWeaponFiredNative(SelectedWeapon, CurrentChargePower);

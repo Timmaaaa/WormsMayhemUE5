@@ -27,7 +27,7 @@ void UWormTurnStateRetreat::TickState(UWormTurnStateMachine* Machine, float Delt
 	{
 		if (const AWormGameMode* GM = Cast<AWormGameMode>(Machine->GetOwner()))
 		{
-			if (GM->ActiveScheme && GM->ActiveScheme->RetreatTimeSeconds > 0.0f)
+			if (GM->ActiveScheme && GM->ActiveScheme->RetreatTimeSeconds > 0.0f && GM->ActiveScheme->RetreatTimeSeconds <= 15.0f)
 			{
 				RetreatDuration = GM->ActiveScheme->RetreatTimeSeconds;
 			}

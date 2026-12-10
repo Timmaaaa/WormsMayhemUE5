@@ -17,10 +17,12 @@ bool AWormWeaponToolBase::IsSimulationSettled_Implementation() const
 
 void AWormWeaponToolBase::Fire(const FVector& StartLocation, const FVector& Direction, float ChargePower)
 {
-	if (!ProjectileClass || !GetWorld())
+	if (!GetWorld())
 	{
 		return;
 	}
+
+	UClass* ClassToSpawn = ProjectileClass ? ProjectileClass.Get() : AWormProjectileBase::StaticClass();
 
 	const FVector SafeDirection = Direction.GetSafeNormal();
 	if (SafeDirection.IsNearlyZero())
@@ -32,10 +34,15 @@ void AWormWeaponToolBase::Fire(const FVector& StartLocation, const FVector& Dire
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
 	AWormProjectileBase* Projectile = GetWorld()->SpawnActor<AWormProjectileBase>(
-		ProjectileClass, StartLocation, SafeDirection.Rotation(), SpawnParams);
+		ClassToSpawn, StartLocation, SafeDirection.Rotation(), SpawnParams);
 	if (!Projectile)
 	{
 		return;
+	}
+
+	if (WeaponDefinition && !Projectile->WeaponDefinition)
+	{
+		Projectile->WeaponDefinition = WeaponDefinition;
 	}
 
 	// Schusskraft-Skalierung: Basis-Kraft * aktuelle Charge (0.1..1.0).

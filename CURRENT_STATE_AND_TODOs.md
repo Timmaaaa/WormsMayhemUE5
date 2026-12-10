@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-10 · **WASD, Mouse Look & 3D Aim Arc Fixes**: `IMC_WormDefault` WASD `Swizzle(YXZ)`/`Negate` + `IA_Look` (`Mouse2D`) + `IA_RopeLength` (`MouseWheelAxis`), `HandleMove`/`HandleLook` 3D/2D fixes + fallback, live `UpdateAimTrajectoryPreview()` in `Tick()`/`SetAimMode()`, `UWormBallisticsComponent::Set2DPlaneLock` (`bLockTo2DPlane=false` in 3D), `Worms.Movement.Character.MoveAndAimInAimPhase` · Build & 49/49 Tests grün (Exit 0) · Branch `main`
+2026-12-10 · **Voxel Spawn Unstuck, Mouse Aim & Retreat 5s**: `AWormGameMode::SpawnWormsAtPlayerStarts` LineTrace (`+96+50`) + `AWormCharacter::BeginPlay` Overlap-Unstuck (`+25` x8), `MaxWalkSpeed=450`, `MaxStepHeight=45`, `WalkableFloorAngle=50`, `TargetArmLength=500`, `AimPitch` + `HandleMove` 1D-Fallback, `UWormTurnStateRetreat` 5s-Clamp (`<= 15s`), `Worms.Movement.Character.MovesAndRotatesOnVoxelGround` · Build & 50/50 Tests grün (Exit 0) · Branch `main`
 
 ## Current State
 

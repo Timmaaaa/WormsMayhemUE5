@@ -230,6 +230,7 @@ public:
 	virtual bool IsSimulationSettled_Implementation() const override;
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void PostInitializeComponents() override;
@@ -254,6 +255,9 @@ public:
 		LookSensitivityMultiplier = InSensitivity;
 		bInvertLookY = bInInvertY;
 	}
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Worms|Aim")
+	float AimPitch = 0.0f;
 
 	/** P2.2: Public access for AI controller. */
 	UWormBallisticsComponent* GetBallisticsComponent() const { return BallisticsComponent; }

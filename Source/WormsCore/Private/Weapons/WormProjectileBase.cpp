@@ -92,11 +92,19 @@ void AWormProjectileBase::Detonate(const FVector& ImpactPoint)
 		}
 	};
 
-	if (WeaponDefinition)
+	const bool bHasWeaponPayloads = WeaponDefinition && !WeaponDefinition->OnDetonatePayloads.IsEmpty();
+	if (bHasWeaponPayloads)
 	{
 		ExecutePayloads(WeaponDefinition->OnDetonatePayloads);
 	}
 	ExecutePayloads(ExtraPayloads);
+
+	if (!bHasWeaponPayloads && ExtraPayloads.IsEmpty())
+	{
+		FWormCraterPayload DefaultCrater;
+		DefaultCrater.CraterRadius = 250.0f;
+		DefaultCrater.Execute(ImpactPoint, this);
+	}
 
 	OnProjectileLanded.Broadcast(ImpactPoint);
 	OnProjectileDetonated(ImpactPoint);
