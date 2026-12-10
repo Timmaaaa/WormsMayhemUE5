@@ -29,6 +29,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Weapons")
 	void Detonate(const FVector& ImpactPoint);
 
+	/** Sets the shooter pawn so ballistics collision traces can ignore it. */
+	void SetShooterForTrajectory(APawn* InShooter);
+
 	UPROPERTY(EditAnywhere, Category = "Weapon")
 	TObjectPtr<UWormWeaponDefinition> WeaponDefinition;
 

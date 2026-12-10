@@ -15,7 +15,7 @@ AWormProjectileBase::AWormProjectileBase()
 
 	// P5.1: Greybox-Kugel (sichtbares Projektil, skaliert ~0.25).
 	GreyboxMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GreyboxMesh"));
-	GreyboxMesh->SetupAttachment(RootComponent);
+	SetRootComponent(GreyboxMesh);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	if (SphereMesh.Succeeded())
 	{
@@ -109,6 +109,14 @@ void AWormProjectileBase::Detonate(const FVector& ImpactPoint)
 	OnProjectileLanded.Broadcast(ImpactPoint);
 	OnProjectileDetonated(ImpactPoint);
 	Destroy();
+}
+
+void AWormProjectileBase::SetShooterForTrajectory(APawn* InShooter)
+{
+	if (BallisticsComponent)
+	{
+		BallisticsComponent->SetShooterPawn(InShooter);
+	}
 }
 
 void AWormProjectileBase::OnProjectileDetonated_Implementation(const FVector& ImpactPoint)

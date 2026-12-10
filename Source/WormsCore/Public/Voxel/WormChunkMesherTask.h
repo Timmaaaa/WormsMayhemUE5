@@ -19,6 +19,7 @@ class WORMSCORE_API FWormChunkMesherTask : public FNonAbandonableTask
 public:
 	FWormChunkMesherTask(
 		UWormVoxelChunkComponent* InChunkComponent,
+		FVector InChunkWorldOrigin,
 		FIntVector InChunkIndex,
 		TArray<float> InDensityField,
 		TArray<int32> InMaterialIdField,
@@ -49,7 +50,11 @@ public:
 		UE::Geometry::FDynamicMesh3& OutMesh);
 
 private:
+	/** Weak ref for GameThread-only apply (never accessed on worker thread). */
 	TWeakObjectPtr<UWormVoxelChunkComponent> ChunkComponent;
+
+	/** Chunk world origin captured on the GameThread (avoids UObject access on worker thread). */
+	FVector ChunkWorldOrigin;
 
 	FIntVector ChunkIndex;
 

@@ -29,7 +29,7 @@ struct FWormTrajectoryPoint
 };
 
 UCLASS(ClassGroup=(Worms), meta=(BlueprintSpawnableComponent))
-class WORMSCORE_API UWormBallisticsComponent : public UActorComponent
+class WORMSCORE_API UWormBallisticsComponent : public USceneComponent
 {
 	GENERATED_BODY()
 
@@ -52,6 +52,9 @@ public:
 
 	/** Setzt den Gravitationsskalierungsfaktor (Scheme GravityScale); 1.0 = Projekt-Default. */
 	void SetGravityScale(float InGravityScale) { GravityScale = FMath::Max(0.0f, InGravityScale); }
+
+	/** Set the shooter pawn so collision traces can ignore it. */
+	void SetShooterPawn(APawn* InShooter) { ShooterPawn = InShooter; }
 
 	/** Aktiviert/deaktiviert die 2D-Ebenen-Sperre (Y=0) fuer den klassischen 2D-Modus. */
 	void Set2DPlaneLock(bool bLock) { bLockTo2DPlane = bLock; }
@@ -104,6 +107,10 @@ private:
 	float WindInfluenceScale = 0.1f;
 	float GravityScale = 1.0f;
 	bool bLockTo2DPlane = false;
+
+	/** Cached instigator (the shooter) for collision-ignore; set via SetShooterPawn. */
+	UPROPERTY(Transient)
+	TWeakObjectPtr<APawn> ShooterPawn;
 
 	/** Optionaler World-Ueberschreiber fuer PredictTrajectory (Headless-Tests ohne Owner). */
 	UPROPERTY(Transient)

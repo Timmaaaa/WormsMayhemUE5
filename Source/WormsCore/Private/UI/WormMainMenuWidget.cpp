@@ -80,6 +80,9 @@ void UWormMainMenuWidget::HandleQuitClicked() { QuitGame(); }
 void UWormMainMenuWidget::OpenSkirmishMenu_Implementation()
 {
 	UE_LOG(LogTemp, Log, TEXT("MainMenu: OpenSkirmishMenu -> /Game/Maps/TestIsland"));
+	// Remove widget from viewport BEFORE OpenLevel so Slate focus is released.
+	RemoveFromParent();
+
 	if (APlayerController* PC = GetOwningPlayer())
 	{
 		PC->bShowMouseCursor = false;

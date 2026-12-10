@@ -5,12 +5,14 @@
 
 FWormChunkMesherTask::FWormChunkMesherTask(
 	UWormVoxelChunkComponent* InChunkComponent,
+	FVector InChunkWorldOrigin,
 	FIntVector InChunkIndex,
 	TArray<float> InDensityField,
 	TArray<int32> InMaterialIdField,
 	TMap<int32, FColor> InMaterialColors,
 	float InVoxelSize)
 	: ChunkComponent(InChunkComponent)
+	, ChunkWorldOrigin(InChunkWorldOrigin)
 	, ChunkIndex(InChunkIndex)
 	, DensityField(MoveTemp(InDensityField))
 	, MaterialIdField(MoveTemp(InMaterialIdField))
@@ -39,10 +41,20 @@ void FWormChunkMesherTask::DoWork(bool bApplyOnCallingThread)
 			}
 
 			const FVector VertexPos = ResultMesh->GetVertex(VtxID);
-			const FVector WorldPos = VertexPos + (ChunkComponent.IsValid() ? ChunkComponent->GetChunkWorldOrigin() : FVector::ZeroVector);
+			// Use captured origin (no UObject access on worker thread — MTAccessDetector safe).
+			const FVector WorldPos = VertexPos + ChunkWorldOrigin;
 			int32 LocalX, LocalY, LocalZ;
 
-			if (ChunkComponent.IsValid() && ChunkComponent->WorldToLocalVoxel(WorldPos, LocalX, LocalY, LocalZ))
+			// Inline WorldToLocalVoxel (avoids UObject call on worker thread).
+			const FVector LocalPos = WorldPos - ChunkWorldOrigin;
+			LocalX = FMath::FloorToInt(LocalPos.X / WormsVoxel::VoxelSize);
+			LocalY = FMath::FloorToInt(LocalPos.Y / WormsVoxel::VoxelSize);
+			LocalZ = FMath::FloorToInt(LocalPos.Z / WormsVoxel::VoxelSize);
+			const bool bInBounds = (LocalX >= 0 && LocalX < WormsVoxel::ChunkSize &&
+				LocalY >= 0 && LocalY < WormsVoxel::ChunkSize &&
+				LocalZ >= 0 && LocalZ < WormsVoxel::ChunkSize);
+
+			if (bInBounds)
 			{
 				// MaterialId der Zelle abrufen.
 				const int32 Idx = (LocalZ * WormsVoxel::ChunkSize * WormsVoxel::ChunkSize) + (LocalY * WormsVoxel::ChunkSize) + LocalX;

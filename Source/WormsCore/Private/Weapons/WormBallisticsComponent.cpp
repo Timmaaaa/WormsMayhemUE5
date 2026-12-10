@@ -100,6 +100,10 @@ void UWormBallisticsComponent::PredictTrajectory(const FVector& StartPosition, c
 
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(GetOwner());
+	if (ShooterPawn.IsValid())
+	{
+		QueryParams.AddIgnoredActor(ShooterPawn.Get());
+	}
 
 	while (Elapsed < MaxTime)
 	{
@@ -149,7 +153,13 @@ void UWormBallisticsComponent::PerformSubstep(float StepTime, const FVector& Gra
 	const FVector NewPosition = CurrentPosition + CurrentVelocity * StepTime;
 
 	FCollisionQueryParams QueryParams;
+	// Ignore the owner (the projectile itself) so it doesn't collide with its own mesh.
 	QueryParams.AddIgnoredActor(GetOwner());
+	// Ignore the shooter so the projectile doesn't instantly detonate against the worm's capsule.
+	if (ShooterPawn.IsValid())
+	{
+		QueryParams.AddIgnoredActor(ShooterPawn.Get());
+	}
 
 	FHitResult Hit;
 	bool bBlockingHit = GetWorld()->LineTraceSingleByChannel(

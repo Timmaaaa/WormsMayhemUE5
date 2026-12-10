@@ -185,11 +185,18 @@ void UWormVoxelChunkComponent::TriggerAsyncRebuild()
 		}
 	}
 
+	// MTAccessDetector fix: copy fields by value into the task on the GameThread
+	// so the worker thread never touches the live TArray data.
+	// Capture cached origin on the GameThread so the worker thread never
+	// touches the UObject (MTAccessDetector: ChunkComponent->GetChunkWorldOrigin()).
+	const FVector CapturedChunkOrigin = CachedChunkOrigin;
+
 	FWormChunkMesherTask* Task = new FWormChunkMesherTask(
 		this,
+		CapturedChunkOrigin,
 		ChunkIndex,
-		DensityField,
-		MaterialIdField,
+		DensityField,   // by-value copy (TArray copy ctor)
+		MaterialIdField, // by-value copy
 		MoveTemp(MaterialColorMap),
 		WormsVoxel::VoxelSize
 	);
@@ -203,18 +210,26 @@ void UWormVoxelChunkComponent::TriggerAsyncRebuild()
 
 void UWormVoxelChunkComponent::RebuildMeshSync()
 {
-	FWormChunkMesherTask Task(this, ChunkIndex, DensityField, MaterialIdField, {}, WormsVoxel::VoxelSize);
+	FWormChunkMesherTask Task(this, CachedChunkOrigin, ChunkIndex, DensityField, MaterialIdField, {}, WormsVoxel::VoxelSize);
 	Task.DoWork(true);
 	bBuildInProgress = false;
-	// SetMesh defered die Kollision; fuer Traces sofort aufbauen
+	// SetMesh deferred the collision; rebuild immediately for traces.
 	UpdateCollision(false);
+	// Ensure collision remains active after mesh rebuild so worms land on terrain.
+	SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 }
 
 void UWormVoxelChunkComponent::FinishAsyncRebuild()
 {
 	bBuildInProgress = false;
-	// SetMesh hat die Kollision nur als Pending markiert; jetzt aufbauen
+	// SetMesh hat die Kollision nur als Pending markiert; jetzt aufbauen.
 	UpdateCollision(false);
+	// Re-assert collision after mesh rebuild so terrain blocks worms/props.
+	SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	if (bDirtyDuringBuild)
 	{
 		bDirtyDuringBuild = false;

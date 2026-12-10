@@ -7,7 +7,9 @@
 AWormWeaponToolBase::AWormWeaponToolBase()
 {
 	PrimaryActorTick.bCanEverTick = false;
+
 	BallisticsComponent = CreateDefaultSubobject<UWormBallisticsComponent>(TEXT("BallisticsComponent"));
+	SetRootComponent(BallisticsComponent);
 }
 
 bool AWormWeaponToolBase::IsSimulationSettled_Implementation() const
@@ -33,11 +35,24 @@ void AWormWeaponToolBase::Fire(const FVector& StartLocation, const FVector& Dire
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
+	// Muzzle offset: spawn the projectile slightly forward of the firing position
+	// so it clears the shooter's capsule and the weapon mesh.
+	const FVector MuzzleOffset = StartLocation + SafeDirection * 50.0f;
+
 	AWormProjectileBase* Projectile = GetWorld()->SpawnActor<AWormProjectileBase>(
-		ClassToSpawn, StartLocation, SafeDirection.Rotation(), SpawnParams);
+		ClassToSpawn, MuzzleOffset, SafeDirection.Rotation(), SpawnParams);
 	if (!Projectile)
 	{
 		return;
+	}
+
+	// Set the shooter so the ballistics component can ignore it in collision traces.
+	if (APawn* ShooterPawn = Cast<APawn>(GetInstigator()))
+	{
+		// BallisticsComponent is protected; use the public LaunchProjectile path
+		// which will be called next, and set the shooter via the projectile's public interface.
+		// We access it through the component that was already created in the constructor.
+		Projectile->SetShooterForTrajectory(ShooterPawn);
 	}
 
 	if (WeaponDefinition && !Projectile->WeaponDefinition)

@@ -205,6 +205,7 @@ void AWormGameMode::StartPlay()
 	{
 		PC->SetShowMouseCursor(false);
 		PC->SetInputMode(FInputModeGameOnly());
+		FSlateApplication::Get().SetAllUserFocusToGameViewport();
 		if (ActiveWorm)
 		{
 			PC->Possess(ActiveWorm);
@@ -1100,6 +1101,7 @@ void AWormGameMode::PossessNextWorm()
 				PC->Possess(NextWorm);
 				PC->SetShowMouseCursor(false);
 				PC->SetInputMode(FInputModeGameOnly());
+				FSlateApplication::Get().SetAllUserFocusToGameViewport();
 			}
 
 			ActiveWorm = NextWorm;

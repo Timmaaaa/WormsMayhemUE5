@@ -41,6 +41,13 @@ void AWormVoxelWorld::InitializeWorld(const TFunctionRef<void(const FIntVector&,
 				Chunk->SetRelativeLocation(FVector(ChunkIdx) * ChunkWorldSize);
 				// Mesh als Kollision (Complex-as-Simple); SetMesh refresht automatisch
 				Chunk->SetComplexAsSimpleCollisionEnabled(true, false);
+				// Ensure collision is enabled so worms/props don't fall through the terrain.
+				// The constructor sets QueryAndPhysics but SetComplexAsSimpleCollisionEnabled
+				// may reset it; re-assert after setup.
+				Chunk->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+				Chunk->SetCollisionObjectType(ECC_WorldStatic);
+				Chunk->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+				Chunk->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 				Chunk->InitEmptyField();
 
 				ChunkSpatialHash.Add(ChunkIdx, Chunk);

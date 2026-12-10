@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-10 · **Voxel Spawn Unstuck, Mouse Aim & Retreat 5s**: `AWormGameMode::SpawnWormsAtPlayerStarts` LineTrace (`+96+50`) + `AWormCharacter::BeginPlay` Overlap-Unstuck (`+25` x8), `MaxWalkSpeed=450`, `MaxStepHeight=45`, `WalkableFloorAngle=50`, `TargetArmLength=500`, `AimPitch` + `HandleMove` 1D-Fallback, `UWormTurnStateRetreat` 5s-Clamp (`<= 15s`), `Worms.Movement.Character.MovesAndRotatesOnVoxelGround` · Build & 50/50 Tests grün (Exit 0) · Branch `main`
+2026-12-10 · **Default Weapon, Projectile Spawn & Crater Fallback**: `AWormCharacter::BeginPlay` / `ChargeFireCompleted` auto-equip `AWormWeaponToolBase` (fallback wenn `DefaultWeaponClass == nullptr`), `AWormWeaponToolBase::Fire` Fallback auf `AWormProjectileBase::StaticClass()` + `WeaponDefinition`-Forwarding, `AWormProjectileBase::Detonate` Default-`FWormCraterPayload(250)`, `Worms.Gameplay.MoveRotateFireAndCrater` · Build & 51/51 Tests grün (Exit 0) · Branch `main`
 
 ## Current State
 
