@@ -31,7 +31,8 @@ public class WormsCore : ModuleRules
 			"JsonUtilities",
 			"Niagara",
 			"AIModule",
-			"NavigationSystem"
+			"NavigationSystem",
+			"ScreenShotComparisonTools"
 		});
 	}
 }

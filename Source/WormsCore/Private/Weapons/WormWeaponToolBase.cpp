@@ -6,13 +6,36 @@
 #include "Turn/WormSchemeAsset.h"
 #include "Movement/WormCharacter.h"
 #include "Engine/World.h"
+#include "Components/PrimitiveComponent.h"
 
 AWormWeaponToolBase::AWormWeaponToolBase()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
 	BallisticsComponent = CreateDefaultSubobject<UWormBallisticsComponent>(TEXT("BallisticsComponent"));
+	// Root ist ein reines SceneComponent (keine Primitive) — keine Kollision.
 	SetRootComponent(BallisticsComponent);
+}
+
+void AWormWeaponToolBase::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// Blocker 1: BP-Kind-Klassen koennen weitere StaticMeshComponents anhaengen
+	// (Waffen-Meshes). Alle Kind-Primitives ohne Kollision-Sinn abschalten,
+	// damit nur die Character-Kapsel Kollision hat.
+	TArray<UPrimitiveComponent*> ChildPrims;
+	GetComponents(ChildPrims);
+	for (UPrimitiveComponent* Prim : ChildPrims)
+	{
+		if (!Prim)
+		{
+			continue;
+		}
+		Prim->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Prim->SetCollisionResponseToAllChannels(ECR_Ignore);
+		Prim->SetGenerateOverlapEvents(false);
+	}
 }
 
 bool AWormWeaponToolBase::IsSimulationSettled_Implementation() const

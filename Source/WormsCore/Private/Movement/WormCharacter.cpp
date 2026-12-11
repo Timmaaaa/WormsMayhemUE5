@@ -37,11 +37,18 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
 	{
 		MoveComp->MaxWalkSpeed = 450.0f;
+		MoveComp->MaxAcceleration = 2048.0f;
 		MoveComp->DefaultLandMovementMode = MOVE_Walking;
 		MoveComp->GravityScale = 1.0f;
 		MoveComp->JumpZVelocity = 500.0f;
 		MoveComp->MaxStepHeight = 45.0f;
-		MoveComp->SetWalkableFloorAngle(50.0f);
+		// Bugfix 2026-12-10: Steile Voxel-Boeschungen begehbar machen (65 Grad)
+		// und Luftkontrolle fuer Spruenge zwischen Inseln erhoehen.
+		MoveComp->SetWalkableFloorAngle(65.0f);
+		MoveComp->AirControl = 0.85f;
+		// Voxel-Komplexkollision: Flache Basis fuer Floor-Checks, damit FindFloor
+		// boesige Voxel-Boeschungen nicht als unpassierbar verwirft.
+		MoveComp->bUseFlatBaseForFloorChecks = true;
 	}
 
 	bUseControllerRotationYaw = true;
@@ -68,6 +75,12 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	// Engine-5.8 BasicShapes enthalten keine Capsule: Cube 100x100x200 als Kapsel-Proxy.
 	GreyboxMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GreyboxMesh"));
 	GreyboxMesh->SetupAttachment(RootComponent);
+	// Visual-Meshes duerfen nie Kollision/Overlaps erzeugen — sonst blockiert
+	// die Greybox-Geometrie die CharacterMovementComponent-Kapsel (FindFloor
+	// trifft auf eigene Meshes, SafeMoveUpdatedComponent blockt, WASD stirbt).
+	GreyboxMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GreyboxMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+	GreyboxMesh->SetGenerateOverlapEvents(false);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CapsuleMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	if (CapsuleMesh.Succeeded())
 	{
@@ -77,6 +90,10 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 
 	GreyboxNose = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GreyboxNose"));
 	GreyboxNose->SetupAttachment(RootComponent);
+	// Wie GreyboxMesh: reine Visual-Geometrie, keine Kollision (Blocker 1).
+	GreyboxNose->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GreyboxNose->SetCollisionResponseToAllChannels(ECR_Ignore);
+	GreyboxNose->SetGenerateOverlapEvents(false);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	if (CylinderMesh.Succeeded())
 	{
@@ -84,6 +101,27 @@ AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 		GreyboxNose->SetRelativeLocation(FVector(50.0f, 0.0f, 0.0f));
 		GreyboxNose->SetRelativeScale3D(FVector(0.3f, 0.3f, 1.0f));
 		GreyboxNose->SetRelativeRotation(FRotator(0.0f, 90.0f, 0.0f));
+	}
+
+	// Input-Config vorab laden: SetupPlayerInputComponent darf nie ohne
+	// DA_WormInputConfig binden (Zweiter Fallback in PostInitializeComponents).
+	// FObjectFinder loest die Asset-Referenz bereits zur CDO-Zeit auf, also
+	// VOR SetupPlayerInputComponent; StaticLoadObject bleibt Notnagel fuer
+	// Faelle, in denen der Pfad zur Konstruktionszeit nicht aufloesbar ist.
+	if (!InputConfig)
+	{
+		static ConstructorHelpers::FObjectFinder<UWormInputConfig> InputConfigAsset(
+			TEXT("/Game/Input/DA_WormInputConfig.DA_WormInputConfig"));
+		if (InputConfigAsset.Succeeded())
+		{
+			InputConfig = InputConfigAsset.Object;
+		}
+		else
+		{
+			InputConfig = Cast<UWormInputConfig>(StaticLoadObject(
+				UWormInputConfig::StaticClass(), nullptr,
+				TEXT("/Game/Input/DA_WormInputConfig.DA_WormInputConfig")));
+		}
 	}
 }
 
@@ -123,6 +161,29 @@ void AWormCharacter::BeginPlay()
 			}
 		}
 	}
+
+	// Blocker 2 (WASD-Fix): FindFloor-Check NACH dem Unstuck — der Unstuck
+	// koennte die Kapsel vom Boden geloest haben; jetzt verifizieren, dass die
+	// CMC einen behbaren Floor erkennt, sonst MOVE_Walking + Velocity nullen.
+	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+	{
+		FFindFloorResult FloorInfo;
+		MoveComp->FindFloor(GetActorLocation(), FloorInfo, true);
+		const bool bFloorFound = FloorInfo.bBlockingHit && FloorInfo.bWalkableFloor;
+		if (!bFloorFound)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] BeginPlay FindFloor FAILED (Blocking=%d Walkable=%d) — erzwinge MOVE_Walking. Loc=%s"),
+				FloorInfo.bBlockingHit ? 1 : 0, FloorInfo.bWalkableFloor ? 1 : 0,
+				*GetActorLocation().ToString());
+			MoveComp->Velocity = FVector::ZeroVector;
+			MoveComp->SetMovementMode(MOVE_Walking);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Log, TEXT("[MOVE_DIAG] BeginPlay FindFloor ok — Walkable=%d MoveMode=%d"),
+				FloorInfo.bWalkableFloor ? 1 : 0, static_cast<int32>(MoveComp->MovementMode.GetValue()));
+		}
+	}
 }
 
 void AWormCharacter::Tick(float DeltaTime)
@@ -133,6 +194,21 @@ void AWormCharacter::Tick(float DeltaTime)
 	if (!MoveComp)
 	{
 		return;
+	}
+
+	// Blocker 2 (WASD-Fix): 0.5s-getakteter Diagnose-Log — belegt, ob die CMC
+	// Velocity/Acceleration waehrend MOVE_Falling blockt oder nullt.
+	DiagTickTimer += DeltaTime;
+	if (DiagTickTimer >= 0.5f)
+	{
+		DiagTickTimer = 0.0f;
+		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Tick Loc=%s Vel=%s Mode=%d MaxWalk=%.0f Grounded=%d FloorDist=%.1f"),
+			*GetActorLocation().ToString(),
+			*MoveComp->Velocity.ToString(),
+			static_cast<int32>(MoveComp->MovementMode.GetValue()),
+			MoveComp->MaxWalkSpeed,
+			MoveComp->IsMovingOnGround() ? 1 : 0,
+			MoveComp->CurrentFloor.FloorDist);
 	}
 
 	// Paket C: Input-Gating an die aktuelle Turn-Phase koppeln.
@@ -215,6 +291,42 @@ void AWormCharacter::Tick(float DeltaTime)
 		return;
 	}
 
+	// MOVE_Falling stuck-recovery: Die CMC-FindFloor-Erkennung kann die Voxel-
+	// Komplexkollision verfehlen, worauf der Wurm mit ~0 Velocity in MOVE_Falling
+	// haengen bleibt. Eigener Grounded-Probe unter der Kapsel (LineTrace +
+	// Overlap, letzterer erkennt leichte Penetration in Voxel-Geometrie):
+	// Boden erkannt -> Velocity nullen und MOVE_Walking erzwingen.
+	if (MoveComp->MovementMode == MOVE_Falling && MoveComp->Velocity.IsNearlyZero(20.0f))
+	{
+		const UCapsuleComponent* Capsule = GetCapsuleComponent();
+		if (Capsule && GetWorld())
+		{
+			const FVector CapBottom = GetActorLocation() - FVector(0.0f, 0.0f, Capsule->GetScaledCapsuleHalfHeight());
+			FCollisionQueryParams GroundParams(SCENE_QUERY_STAT(WormGroundedCheck), false, this);
+
+			FHitResult GroundHit;
+			const bool bLineGrounded = GetWorld()->LineTraceSingleByChannel(
+				GroundHit,
+				CapBottom + FVector(0.0f, 0.0f, 5.0f),
+				CapBottom - FVector(0.0f, 0.0f, MoveComp->MaxStepHeight + 5.0f),
+				ECC_Pawn,
+				GroundParams);
+
+			const bool bOverlapGrounded = GetWorld()->OverlapBlockingTestByChannel(
+				CapBottom - FVector(0.0f, 0.0f, Capsule->GetScaledCapsuleRadius() * 0.5f),
+				FQuat::Identity,
+				ECC_Pawn,
+				FCollisionShape::MakeSphere(Capsule->GetScaledCapsuleRadius() * 0.8f),
+				GroundParams);
+
+			if (bLineGrounded || bOverlapGrounded)
+			{
+				MoveComp->Velocity = FVector::ZeroVector;
+				MoveComp->SetMovementMode(MOVE_Walking);
+			}
+		}
+	}
+
 	switch (MoveComp->MovementMode)
 	{
 	case MOVE_Falling:
@@ -251,7 +363,26 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
+	// Sicherstellen, dass die Input-Config vor dem Binden geladen ist.
+	if (!InputConfig)
+	{
+		InputConfig = Cast<UWormInputConfig>(StaticLoadObject(
+			UWormInputConfig::StaticClass(), nullptr,
+			TEXT("/Game/Input/DA_WormInputConfig.DA_WormInputConfig")));
+	}
+
 	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+
+	// Diagnose: belegt, ob Config + Actions zum Bindzeitpunkt vorhanden sind.
+	UE_LOG(LogTemp, Warning, TEXT("[INPUT_BIND] Config=%s MoveAction=%s AimAction=%s EnhancedInput=%d DefaultIMC=%s AimIMC=%s RopeIMC=%s"),
+		InputConfig ? *InputConfig->GetName() : TEXT("NULL"),
+		(InputConfig && InputConfig->MoveAction) ? *InputConfig->MoveAction->GetName() : TEXT("NULL"),
+		(InputConfig && InputConfig->AimToggleAction) ? *InputConfig->AimToggleAction->GetName() : TEXT("NULL"),
+		EnhancedInput ? 1 : 0,
+		(InputConfig && InputConfig->DefaultMappingContext) ? *InputConfig->DefaultMappingContext->GetName() : TEXT("NULL"),
+		(InputConfig && InputConfig->AimMappingContext) ? *InputConfig->AimMappingContext->GetName() : TEXT("NULL"),
+		(InputConfig && InputConfig->NinjaRopeMappingContext) ? *InputConfig->NinjaRopeMappingContext->GetName() : TEXT("NULL"));
+
 	if (EnhancedInput && InputConfig)
 	{
 		if (InputConfig->MoveAction)
@@ -309,7 +440,12 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 		return;
 	}
 
-	// Fallback ohne Enhanced Input / Konfiguration: alter Legacy-Pfad (Nur Aim-Toggle)
+	// Guard: Ohne InputConfig/EnhancedInputComponent werden nur die Legacy-Keys
+	// gebunden (kein Crash, klare Diagnose im Log).
+	UE_LOG(LogTemp, Warning, TEXT("[INPUT_BIND] GUARD: Legacy-Fallback aktiv (EnhancedInput=%d, InputConfig=%s)"),
+		EnhancedInput ? 1 : 0,
+		InputConfig ? *InputConfig->GetName() : TEXT("NULL"));
+
 	if (PlayerInputComponent)
 	{
 		PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AWormCharacter::ToggleAimMode);
@@ -487,6 +623,24 @@ bool AWormCharacter::IsActionAllowed(bool bRequiresFullInput) const
 
 void AWormCharacter::HandleMove(const FInputActionValue& Value)
 {
+	// [MOVE_DIAG]: Temporäre Diagnose — belegt, dass und mit welchen Werten
+	// HandleMove aufgerufen wird (WASD-Debug, siehe CURRENT_STATE_AND_TODOs.md).
+	const FVector2D RawAxis = Value.Get<FVector2D>();
+	const UWormTurnStateMachine* DiagMachine = CachedTurnStateMachine.Get();
+	const FGameplayTag DiagPhaseTag = DiagMachine ? DiagMachine->GetCurrentPhaseTag() : FGameplayTag();
+	const AWormGameMode* DiagGameMode = GetWorld() ? Cast<AWormGameMode>(GetWorld()->GetAuthGameMode()) : nullptr;
+	const UCharacterMovementComponent* DiagMoveComp = GetCharacterMovement();
+
+	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove aufgerufen: RawAxis=(%.2f, %.2f) Controller=%s Local=%d IsActiveWorm=%d Phase=%s MoveMode=%d MaxWalk=%.0f b2DMode=%d"),
+		RawAxis.X, RawAxis.Y,
+		Controller ? *Controller->GetName() : TEXT("None"),
+		(Controller && Controller->IsLocalController()) ? 1 : 0,
+		(DiagGameMode && DiagGameMode->GetActiveWorm() == this) ? 1 : 0,
+		*DiagPhaseTag.ToString(),
+		DiagMoveComp ? static_cast<int32>(DiagMoveComp->MovementMode.GetValue()) : -1,
+		DiagMoveComp ? DiagMoveComp->MaxWalkSpeed : 0.0f,
+		b2DModeEnabled ? 1 : 0);
+
 	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
 	{
 		if (MoveComp->MovementMode == MOVE_None)
@@ -501,25 +655,12 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 
 	if (!IsActionAllowed(false))
 	{
-		static bool bWarned = false;
-		if (!bWarned)
-		{
-			const FString PhaseStr = CachedTurnStateMachine.IsValid()
-				? CachedTurnStateMachine->GetCurrentPhaseTag().ToString()
-				: TEXT("NoStateMachine");
-			const UCharacterMovementComponent* MoveComp = GetCharacterMovement();
-			UE_LOG(LogTemp, Warning, TEXT("AWormCharacter: HandleMove blocked — Phase=%s, bMove=%d, bFull=%d, Controller=%s, InputConfig=%d, IMC=%d, MoveMode=%d, MaxWalk=%.0f"),
-				*PhaseStr, bMovementInputEnabled ? 1 : 0, bFullInputEnabled ? 1 : 0,
-				Controller ? *Controller->GetName() : TEXT("None"),
-				InputConfig ? 1 : 0, bMappingContextsAttached ? 1 : 0,
-				MoveComp ? static_cast<int32>(MoveComp->MovementMode.GetValue()) : -1,
-				MoveComp ? MoveComp->MaxWalkSpeed : 0.0f);
-			bWarned = true;
-		}
+		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove BLOCKED (Gating): Phase=%s bMove=%d bFull=%d"),
+			*DiagPhaseTag.ToString(), bMovementInputEnabled ? 1 : 0, bFullInputEnabled ? 1 : 0);
 		return;
 	}
 
-	FVector2D MoveAxis = Value.Get<FVector2D>();
+	FVector2D MoveAxis = RawAxis;
 	if (MoveAxis.IsNearlyZero())
 	{
 		const float Axis1D = Value.Get<float>();
@@ -529,18 +670,14 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 		}
 		else
 		{
-			static bool bWarnedZero = false;
-			if (!bWarnedZero)
-			{
-				UE_LOG(LogTemp, Warning, TEXT("AWormCharacter: HandleMove received zero input vector"));
-				bWarnedZero = true;
-			}
+			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove ABBRUCH: Null-Vektor (1D=%.2f)"), Axis1D);
 			return;
 		}
 	}
 
 	if (b2DModeEnabled)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] AddMovementInput 2D: Forward * %.2f"), MoveAxis.X);
 		AddMovementInput(FVector::ForwardVector, MoveAxis.X);
 		return;
 	}
@@ -561,6 +698,10 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 		RightDir.Z = 0.0f;
 		RightDir.Normalize();
 	}
+
+	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] AddMovementInput: Forward=(%.2f, %.2f, %.2f) Scale=%.2f Right=(%.2f, %.2f, %.2f) Scale=%.2f"),
+		ForwardDir.X, ForwardDir.Y, ForwardDir.Z, MoveAxis.Y,
+		RightDir.X, RightDir.Y, RightDir.Z, MoveAxis.X);
 
 	AddMovementInput(ForwardDir, MoveAxis.Y);
 	AddMovementInput(RightDir, MoveAxis.X);

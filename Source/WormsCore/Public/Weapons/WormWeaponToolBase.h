@@ -17,6 +17,8 @@ class WORMSCORE_API AWormWeaponToolBase : public AActor, public IWormSimulationB
 public:
 	AWormWeaponToolBase();
 
+	virtual void BeginPlay() override;
+
 	virtual bool IsSimulationSettled_Implementation() const;
 
 	/** Waffe als aktuell geladen markieren/löschen (Waffen-Cycling auf AWormCharacter). */

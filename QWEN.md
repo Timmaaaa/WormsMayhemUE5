@@ -55,3 +55,11 @@
 
 ## Terrain Destructibility Rule (No Bedrock)
 - **No Bedrock / Indestructible Terrain:** Unlike modern voxel games, classic *Worms* has **no indestructible Bedrock layer**. Only destructible materials (`Grass`, `Dirt`, `Rock`, plus theme materials like `Palm`, `Steel`, `Obsidian`) exist—explosions and craters must be able to blast completely through the bottom/sides of any island into the water/lava `KillZ` plane.
+
+## Unreal Editor MCP (`ue-mcp`)
+- When Unreal Editor is running (or when `EditorSafe64K` profile = active), use `ue-mcp` tools to inspect spawned actors, input mappings, component hierarchies, and viewport/PIE state instead of guessing runtime values.
+- Prefer headless `.\build_ue5.ps1`, `.\build_ue5.cmd` and `UnrealEditor-Cmd.exe` when the Editor is closed (or when `Headless140K` profile = active).
+
+## Unreal Editor MCP (`ue-editor`)
+- When Unreal Engine 5.8 Editor is open (`EditorSafe64K` profile), call `ue_editor_status` or `ue_run_python` to inspect live PIE actors, `AWormCharacter` input mappings, and component state instead of guessing runtime behavior.
+- Keep using headless `.\build_ue5.ps1` and `UnrealEditor-Cmd.exe` when the Editor is closed (`Headless140K` profile).

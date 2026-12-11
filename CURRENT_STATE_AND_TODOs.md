@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-10 · **P4.2a OpenWorld GameMode + Overworld Voxel-Streaming** · Build grün (Exit 0) · 58/58 Tests · Branch `main`
+2026-12-11 · **WASD-Physics-Blocker Fix (Collision + Movement + Diagnostics)** · Build grün (Exit 0) · 61/61 Tests · Branch `main`
 
 ## Current State
 
@@ -75,10 +75,45 @@
 - [x] `WormChunkMesherTask.cpp`: Inline `WorldToLocalVoxel` Logik (kein UObject-Call auf Worker-Thread)
 - [x] `WormVoxelChunkComponent.cpp` TriggerAsyncRebuild: `CachedChunkOrigin` auf GameThread cachen, by-value in Task übergeben
 
+## Bugfix 2026-12-10 (MOVE_FALLING stuck + IMC_WormAim WASD)
+
+### Fix 5: MOVE_FALLING stuck recovery
+- [x] `WormCharacter.cpp` Konstruktor: `WalkableFloorAngle` 50→60, `AirControl=0.65f`
+- [x] `WormCharacter.cpp` Tick(): MOVE_Falling stuck-recovery — velocity near-zero → LineTrace + OverlapBlockingTestByChannel unter Kapsel → force MOVE_Walking
+
+### Fix 6: IMC_WormAim fehlte WASD
+- [x] `create_input_assets.py` IMC_WormAim-Sektion: WASD→IA_Move Mappings (W/Swizzle, S/Swizzle+Negate, D, A/Negate)
+- [x] Assets regeneriert via RPC (15+8 mappings bestätigt)
+
+### Fix 7: InputConfig ConstructorHelpers::FObjectFinder
+- [x] `WormCharacter.cpp` Konstruktor: `FObjectFinder<UWormInputConfig>` als primärer Load, `StaticLoadObject` als Fallback
+- [x] `SetupPlayerInputComponent` Legacy-Fallback: UE_LOG Guard
+
+## WASD-Physics-Blocker Fix 2026-12-11
+
+### Blocker 1: Collision auf Kind-Meshes deaktiviert
+- [x] `WormCharacter.cpp` Konstruktor: `GreyboxMesh` → `SetCollisionEnabled(NoCollision)`, `SetCollisionResponseToAllChannels(ECR_Ignore)`, `SetGenerateOverlapEvents(false)`
+- [x] `WormCharacter.cpp` Konstruktor: `GreyboxNose` → identische Collision-Disable-Calls
+- [x] `WormWeaponToolBase.cpp` BeginPlay: iteriert alle `UPrimitiveComponent`-Kinder via `GetComponents()` und deaktiviert Collision auf jedem
+- [x] `WormWeaponToolBase.cpp` BeginPlay: `#include "Components/PrimitiveComponent.h"` hinzugefügt
+- [x] `UWormBallisticsComponent` erbt von `USceneComponent` (nicht `UPrimitiveComponent`) — keine Collision-Calls im Konstruktor möglich
+
+### Blocker 2: Movement-Settings + FindFloor-Diagnostik
+- [x] `WormCharacter.cpp` Konstruktor: `MaxAcceleration=2048`, `WalkableFloorAngle=65`, `AirControl=0.85`, `bUseFlatBaseForFloorChecks=true` (direkte Bitfeld-Zuweisung, kein Setter in UE 5.8)
+- [x] `WormCharacter.cpp` BeginPlay: `FFindFloorResult` + `FindFloor(GetActorLocation(), FloorInfo, true)` nach Unstuck-Logik — wenn `!bBlockingHit || !bWalkableFloor` → force `MOVE_Walking` + `Velocity=Zero`
+- [x] `WormCharacter.cpp` Tick: 0.5s-throttled Diagnostic-Log (`Loc`, `Vel`, `MoveMode`, `MaxWalk`, `Grounded`, `CurrentFloor.FloorDist`)
+- [x] `WormCharacter.h`: `float DiagTickTimer = 0.0f` privater Member hinzugefügt
+
+### Blocker 3: Build & Verify
+- [x] Build: `build_ue5.cmd` Exit 0 (Editor + Game-Target)
+- [x] Tests: `Automation RunTests Worms` → 61/61 Success, 0 Failures
+- [x] `CURRENT_STATE_AND_TODOs.md` aktualisiert
+
 ## Offene Tasks
 - [ ] Git commit + push (alle Fixes + vorherige Roadmap-Items)
 - [ ] Manueller Test: WASD+Mouse im Spiel, Projektil-Kollision, Voxel-Krater, Hovering-Worms
 - [ ] Manueller Test: PostActionResolve ohne 10s-Timeout
+- [ ] Manueller Test: MOVE_FALLING recovery (Wurm landet nicht mehr stuck)
 
 ## P2.4 – Echtzeit-Modus (Liero-Style, 2026-12-10)
 
