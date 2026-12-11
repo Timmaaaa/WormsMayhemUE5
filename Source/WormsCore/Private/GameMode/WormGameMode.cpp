@@ -739,8 +739,8 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 		{
 			SurfaceZ = GroundHit.ImpactPoint.Z;
 		}
-		const float SafeSpawnZ = SurfaceZ + CapsuleHalfHeight + 50.0f;
-		const FVector SpawnLocation(StartLocation.X, StartLocation.Y, FMath::Max(SafeSpawnZ, CapsuleHalfHeight + 50.0f));
+		const float SafeSpawnZ = SurfaceZ + CapsuleHalfHeight + 15.0f;
+		const FVector SpawnLocation(StartLocation.X, StartLocation.Y, FMath::Max(SafeSpawnZ, CapsuleHalfHeight + 15.0f));
 		UsedSpawnLocations.Add(SpawnLocation);
 
 		FActorSpawnParameters SpawnParams;

@@ -337,6 +337,8 @@ void AWormCharacter::Tick(float DeltaTime)
 			FallStartZ = GetActorLocation().Z;
 			LastFallZ = FallStartZ;
 			PeakFallSpeed = 0.0f;
+			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Fall START: Loc=%s Vel=%s FallStartZ=%.1f"),
+				*GetActorLocation().ToString(), *MoveComp->Velocity.ToString(), FallStartZ);
 		}
 		LastFallZ = GetActorLocation().Z;
 		PeakFallSpeed = FMath::Max(PeakFallSpeed, -MoveComp->Velocity.Z);
@@ -347,6 +349,8 @@ void AWormCharacter::Tick(float DeltaTime)
 	case MOVE_Swimming:
 		if (bFalling)
 		{
+			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Fall ENDE -> MOVE_Walking: PeakFallSpeed=%.1f Vel=%s"),
+				PeakFallSpeed, *MoveComp->Velocity.ToString());
 			ProcessFallDamage();
 			bFalling = false;
 			bIsFalling = false;

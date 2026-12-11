@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-11 · **WASD-Physics-Blocker Fix (Collision + Movement + Diagnostics)** · Build grün (Exit 0) · 61/61 Tests · Branch `main`
+2026-12-11 · **MOVE_DIAG Fall-Diagnostics + Spawn-Offset Fix** · Build grün (Exit 0) · 61/61 Tests · Branch `main`
 
 ## Current State
 
@@ -107,6 +107,28 @@
 ### Blocker 3: Build & Verify
 - [x] Build: `build_ue5.cmd` Exit 0 (Editor + Game-Target)
 - [x] Tests: `Automation RunTests Worms` → 61/61 Success, 0 Failures
+- [x] `CURRENT_STATE_AND_TODOs.md` aktualisiert
+
+## MOVE_DIAG Diagnostics + Spawn-Offset Fix 2026-12-11
+
+### Diagnose-Logging (Goal 6d7862d3)
+- [x] `WormCharacter.cpp` HandleMove: `[MOVE_DIAG]` Logging — Raw Input, Controller-State, TurnState, MoveMode, MoveDir (bereits vorhanden)
+- [x] `WormCharacter.cpp` Tick: `[MOVE_DIAG] Fall START` bei `bFalling` false→true Transition
+- [x] `WormCharacter.cpp` Tick: `[MOVE_DIAG] Fall ENDE -> MOVE_Walking` bei `bFalling` true→false mit PeakFallSpeed
+- [x] `worms-graph query_impact` für `AWormCharacter`, `AWormGameMode`, `UWormTurnStateMachine` — 2-Hop Abhängigkeiten verifiziert
+
+### Verifikation
+- [x] MainMenuWidget: `RemoveFromParent()` vor `OpenLevel()` ✅
+- [x] GameMode: `SetInputMode(FInputModeGameOnly)`, `SetShowMouseCursor(false)`, `SetAllUserFocusToGameViewport()` ✅
+- [x] VoxelChunk: Collision re-assert in `RebuildMeshSync()`/`FinishAsyncRebuild()` ✅
+- [x] PawnClientRestart: IMC-WormDefault registriert via `ApplyInputMappingContexts(true)` ✅
+
+### Spawn-Offset Fix
+- [x] `WormGameMode.cpp` SpawnWormsAtPlayerStarts: Offset von `CapsuleHalfHeight + 50.0f` → `CapsuleHalfHeight + 15.0f` (zwei Stellen: SafeSpawnZ + FMath::Max-Fallback)
+
+### Build & Tests
+- [x] `build_ue5.cmd` Exit 0
+- [x] `Automation RunTests Worms` → 61/61 Success, 0 Failures
 - [x] `CURRENT_STATE_AND_TODOs.md` aktualisiert
 
 ## Offene Tasks
