@@ -27,11 +27,12 @@ def ensure_asset(asset_path, factory, asset_class):
         return EAL.load_asset(asset_path)
     name = asset_path.rsplit("/", 1)[-1]
     folder = asset_path.rsplit("/", 1)[0]
+    unreal.log(f"[ENSURE] Creating {asset_path} (name={name}, folder={folder})")
     result = AT.create_asset(name, folder, asset_class, factory)
     if result:
-        unreal.log(f"Created: {asset_path}")
+        unreal.log(f"[ENSURE] Created successfully: {asset_path}")
     else:
-        unreal.log_error(f"FAILED to create: {asset_path}")
+        unreal.log_error(f"[ENSURE] FAILED to create: {asset_path} (result={result})")
     return result
 
 
@@ -150,9 +151,12 @@ def create_imcs(actions):
     if imc:
         imc.unmap_all()
         ia_move = actions.get("IA_Move")
-        map_with_modifiers(imc, ia_move, "W", [make_swizzle_yxz()])
-        map_with_modifiers(imc, ia_move, "S", [make_swizzle_yxz(), make_negate()])
-        map_with_modifiers(imc, ia_move, "D")
+        # W = vorwärts (Y+), S = rückwärts (Y-), A = links (X-), D = rechts (X+)
+        # Swizzle YXZ wird NICHT mehr benötigt — Enhanced Input liefert bereits
+        # korrekte Achsen für WASD (X=horizontal, Y=vertikal).
+        map_with_modifiers(imc, ia_move, "W", None)
+        map_with_modifiers(imc, ia_move, "S", [make_negate()])
+        map_with_modifiers(imc, ia_move, "D", None)
         map_with_modifiers(imc, ia_move, "A", [make_negate()])
 
         map_with_modifiers(imc, actions.get("IA_Look"), "Mouse2D")
@@ -185,9 +189,10 @@ def create_imcs(actions):
         # ohne diese Mappings ist die Bewegung tot, sobald IMC_WormAim
         # aktiv ist (IA_Move feuert dann nicht mehr).
         ia_move = actions.get("IA_Move")
-        map_with_modifiers(imc, ia_move, "W", [make_swizzle_yxz()])
-        map_with_modifiers(imc, ia_move, "S", [make_swizzle_yxz(), make_negate()])
-        map_with_modifiers(imc, ia_move, "D")
+        # W = vorwärts (Y+), S = rückwärts (Y-), A = links (X-), D = rechts (X+)
+        map_with_modifiers(imc, ia_move, "W", None)
+        map_with_modifiers(imc, ia_move, "S", [make_negate()])
+        map_with_modifiers(imc, ia_move, "D", None)
         map_with_modifiers(imc, ia_move, "A", [make_negate()])
         map_with_modifiers(imc, actions.get("IA_Look"), "Mouse2D")
         for action_name, key_name in [("IA_ToggleAim", "RightMouseButton"), ("IA_ChargeFire", "LeftMouseButton"), ("IA_CycleWeapon", "Tab")]:
@@ -298,5 +303,5 @@ def main():
     unreal.log("=== create_input_assets.py DONE ===")
 
 
-if __name__ == "__main__":
-    main()
+# UE Python-Commandlet: main() explizit aufrufen.
+main()

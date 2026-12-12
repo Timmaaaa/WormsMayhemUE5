@@ -12,26 +12,12 @@
         "baseUrl": "http://127.0.0.1:8080/v1",
         "envKey": "OPENAI_API_KEY",
         "generationConfig": {
-          "contextWindowSize": 143360,
           "extra_body": {
             "chat_template_kwargs": {
               "enable_thinking": false
             }
-          }
-        }
-      },
-      {
-        "id": "qwen4-fast-64k",
-        "name": "Qwen4 35B-A3B (Fast / EditorSafe 64K)",
-        "baseUrl": "http://127.0.0.1:8080/v1",
-        "envKey": "OPENAI_API_KEY",
-        "generationConfig": {
-          "contextWindowSize": 65536,
-          "extra_body": {
-            "chat_template_kwargs": {
-              "enable_thinking": false
-            }
-          }
+          },
+          "contextWindowSize": 73728
         }
       },
       {
@@ -40,12 +26,12 @@
         "baseUrl": "http://127.0.0.1:8080/v1",
         "envKey": "OPENAI_API_KEY",
         "generationConfig": {
-          "contextWindowSize": 143360,
           "extra_body": {
             "chat_template_kwargs": {
               "enable_thinking": true
             }
-          }
+          },
+          "contextWindowSize": 73728
         }
       }
     ]
@@ -54,7 +40,7 @@
     "name": "qwen4-fast",
     "baseUrl": "",
     "generationConfig": {
-      "contextWindowSize": 143360
+      "contextWindowSize": 73728
     },
     "chatCompression": {
       "contextPercentageThreshold": 0.65
@@ -63,7 +49,15 @@
   "$version": 4,
   "permissions": {
     "allow": [
-      "Bash(findstr *)"
+      "Bash(findstr *)",
+      "mcp__worms-graph__query_impact",
+      "mcp__worms-graph__search_symbols",
+      "mcp__worms-graph__get_architecture_map",
+      "mcp__duckduckgo__ddg_search",
+      "mcp__duckduckgo__ddg_read_url",
+      "mcp__ue-editor__ue_editor_status",
+      "mcp__ue-editor__ue_run_python",
+      "mcp__ue-editor__ue_console_cmd"
     ]
   },
   "mcpServers": {
@@ -78,6 +72,32 @@
       "command": "python",
       "args": [
         "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\DuckDuckGoMCP\\ddg_mcp.py"
+      ]
+    },
+    "ue-mcp": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/chongdashu/unreal-mcp",
+        "unreal-mcp"
+      ],
+      "env": {
+        "UE_PROJECT_PATH": "D:\\REPOSITORY\\WormsMayhemUE5\\WormsMayhem.uproject"
+      }
+    },
+    "ue-editor": {
+      "command": "python",
+      "args": [
+        "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\UnrealEditorMCP\\ue_editor_mcp.py"
+      ]
+    },
+    "unrealMCP": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "D:\\Epic Games\\UE_5.8\\UE_5.8\\Engine\\Binaries\\ThirdParty\\Python3\\Win64\\python.exe",
+        "run",
+        "unreal_mcp_server.py"
       ]
     }
   }

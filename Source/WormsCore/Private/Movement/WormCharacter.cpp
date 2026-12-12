@@ -196,6 +196,31 @@ void AWormCharacter::Tick(float DeltaTime)
 		return;
 	}
 
+	// WASD-Bypass: CMC FindFloor erkennt Voxel-Terrain nicht (FloorDist=47.4 > MaxStepHeight=45)
+	// → keine Acceleration. Wir setzen Velocity direkt, wenn Input da ist + Grounded-Probe Boden erkennt.
+	if (MoveComp->MovementMode == MOVE_Walking)
+	{
+		// Input-Timeout: CachedMoveInput nach 0.1s ohne neuen Input nullen.
+		const float CurrentTime = GetWorld()->GetTimeSeconds();
+		const bool bInputActive = (CurrentTime - LastMoveInputTime) < 0.1f;
+
+		if (bInputActive && !CachedMoveInput.IsNearlyZero())
+		{
+			const FVector DesiredVelocity = CachedMoveInput * MoveComp->MaxWalkSpeed;
+			MoveComp->Velocity = DesiredVelocity;
+
+			// Position direkt aktualisieren (CMC SafeMoveUpdatedComponent würde nichts bewegen).
+			const FVector DeltaMove = DesiredVelocity * DeltaTime;
+			AddActorWorldOffset(DeltaMove, true, nullptr, ETeleportType::TeleportPhysics);
+		}
+		else
+		{
+			// Input losgelassen oder Timeout: Velocity nullen + CachedMoveInput zurücksetzen.
+			MoveComp->Velocity = FVector::ZeroVector;
+			CachedMoveInput = FVector::ZeroVector;
+		}
+	}
+
 	// Blocker 2 (WASD-Fix): 0.5s-getakteter Diagnose-Log — belegt, ob die CMC
 	// Velocity/Acceleration waehrend MOVE_Falling blockt oder nullt.
 	DiagTickTimer += DeltaTime;
@@ -296,7 +321,12 @@ void AWormCharacter::Tick(float DeltaTime)
 	// haengen bleibt. Eigener Grounded-Probe unter der Kapsel (LineTrace +
 	// Overlap, letzterer erkennt leichte Penetration in Voxel-Geometrie):
 	// Boden erkannt -> Velocity nullen und MOVE_Walking erzwingen.
-	if (MoveComp->MovementMode == MOVE_Falling && MoveComp->Velocity.IsNearlyZero(20.0f))
+	// MOVE_Walking mit hohem FloorDist oder leerem CurrentFloor: Gleicher Grounded-Probe,
+	// damit Wurm nicht in der Luft steht (FloorDist=47.4 > MaxStepHeight=45 oder CurrentFloor leer).
+	const bool bNeedsGroundCheck = (MoveComp->MovementMode == MOVE_Falling && MoveComp->Velocity.IsNearlyZero(20.0f))
+		|| (MoveComp->MovementMode == MOVE_Walking && (!MoveComp->CurrentFloor.bBlockingHit || MoveComp->CurrentFloor.FloorDist > 10.0f));
+
+	if (bNeedsGroundCheck)
 	{
 		const UCapsuleComponent* Capsule = GetCapsuleComponent();
 		if (Capsule && GetWorld())
@@ -321,8 +351,38 @@ void AWormCharacter::Tick(float DeltaTime)
 
 			if (bLineGrounded || bOverlapGrounded)
 			{
-				MoveComp->Velocity = FVector::ZeroVector;
+				if (MoveComp->MovementMode == MOVE_Falling)
+				{
+					MoveComp->Velocity = FVector::ZeroVector;
+				}
 				MoveComp->SetMovementMode(MOVE_Walking);
+
+				// Grounded-Probe erkennt Boden, aber FindFloor() hat FloorDist=47.4 (zu hoch).
+				// Wurm manuell nach unten snapen, damit Kapsel auf Boden steht.
+				if (GroundHit.bBlockingHit || bOverlapGrounded)
+				{
+					const FVector SnapTarget = CapBottom + FVector(0.0f, 0.0f, 5.0f);
+					const FVector NewLocation(GetActorLocation().X, GetActorLocation().Y, SnapTarget.Z + Capsule->GetScaledCapsuleHalfHeight());
+					SetActorLocation(NewLocation, false, nullptr, ETeleportType::TeleportPhysics);
+
+					UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Wurm gesnappt auf Boden — CapBottom=%.1f NewLoc=%.1f"),
+						CapBottom.Z, NewLocation.Z);
+				}
+
+				// CMC-aktualisieren: FindFloor() neu triggern, damit CurrentFloor gesetzt wird.
+				FFindFloorResult NewFloorInfo;
+				MoveComp->FindFloor(GetActorLocation(), NewFloorInfo, true);
+				if (NewFloorInfo.bBlockingHit && NewFloorInfo.bWalkableFloor)
+				{
+					MoveComp->CurrentFloor = NewFloorInfo;
+				}
+
+				// Diagnose: Floor-Distance nach Snap
+				if (MoveComp->MovementMode == MOVE_Walking)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Grounded-Probe erzwang MOVE_Walking — FloorDist=%.1f Loc=%s"),
+						MoveComp->CurrentFloor.FloorDist, *GetActorLocation().ToString());
+				}
 			}
 		}
 	}
@@ -665,6 +725,10 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 	}
 
 	FVector2D MoveAxis = RawAxis;
+
+	// Debug: Roh-Achsen aus Input-System
+	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove RawAxis=(%.2f, %.2f)"), RawAxis.X, RawAxis.Y);
+
 	if (MoveAxis.IsNearlyZero())
 	{
 		const float Axis1D = Value.Get<float>();
@@ -675,6 +739,7 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 		else
 		{
 			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove ABBRUCH: Null-Vektor (1D=%.2f)"), Axis1D);
+			CachedMoveInput = FVector::ZeroVector;
 			return;
 		}
 	}
@@ -707,8 +772,14 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 		ForwardDir.X, ForwardDir.Y, ForwardDir.Z, MoveAxis.Y,
 		RightDir.X, RightDir.Y, RightDir.Z, MoveAxis.X);
 
-	AddMovementInput(ForwardDir, MoveAxis.Y);
-	AddMovementInput(RightDir, MoveAxis.X);
+	// Achsen-Korrektur: MoveAxis.X = horizontal (A=-1, D=+1), MoveAxis.Y = vertikal (W=+1, S=-1)
+	// ForwardDir = vorwärts, RightDir = rechts
+	AddMovementInput(ForwardDir, MoveAxis.Y);  // W=+1 (vorwärts), S=-1 (rückwärts)
+	AddMovementInput(RightDir, MoveAxis.X);    // D=+1 (rechts), A=-1 (links)
+
+	// WASD-Bypass: Input-Vektor speichern, damit Tick ihn direkt auf Velocity anwenden kann.
+	CachedMoveInput = (ForwardDir * MoveAxis.Y + RightDir * MoveAxis.X).GetClampedToMaxSize(1.0f);
+	LastMoveInputTime = GetWorld()->GetTimeSeconds();
 }
 
 void AWormCharacter::HandleLook(const FInputActionValue& Value)

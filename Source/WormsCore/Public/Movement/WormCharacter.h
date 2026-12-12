@@ -88,6 +88,15 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Worms|Weapons")
 	float CurrentChargePower = 1.0f;
 
+	// WASD-Bypass: Input-Vektor wird in HandleMove gespeichert und im Tick
+	// direkt auf Velocity angewendet, wenn Grounded-Probe Boden erkennt
+	// (CMC FindFloor kann Voxel-Terrain nicht erkennen → keine Acceleration).
+	FVector CachedMoveInput = FVector::ZeroVector;
+
+	// Zeitstempel des letzten Move-Inputs; wird genutzt, um CachedMoveInput
+	// nach kurzer Inaktivität (0.1s) automatisch zu nullen.
+	float LastMoveInputTime = -1.0f;
+
 	/** Schusskraft pro Sekunde Halten (0.1 -> 1.0 in 1/ChargeRate Sekunden). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Worms|Weapons")
 	float ChargeRate = 0.75f;

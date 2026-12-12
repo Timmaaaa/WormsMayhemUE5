@@ -63,3 +63,7 @@
 ## Unreal Editor MCP (`ue-editor`)
 - When Unreal Engine 5.8 Editor is open (`EditorSafe64K` profile), call `ue_editor_status` or `ue_run_python` to inspect live PIE actors, `AWormCharacter` input mappings, and component state instead of guessing runtime behavior.
 - Keep using headless `.\build_ue5.ps1` and `UnrealEditor-Cmd.exe` when the Editor is closed (`Headless140K` profile).
+
+## Documentation Lookup (`context7` MCP)
+- Before using unfamiliar **Unreal Engine 5.8** headers, macros, or API signatures, call `resolve-library-id` (e.g. `"unreal engine"`) followed by `query-docs` on `context7` instead of guessing.
+- Tool priority: `worms-graph` for own repo classes/payloads → `context7` for UE 5.8 engine docs → `duckduckgo` only for obscure UBT/MSVC linker error codes.

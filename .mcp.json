@@ -1,0 +1,35 @@
+$RepoRoot     = "D:\REPOSITORY\WormsMayhemUE5"
+$SettingsPath = Join-Path $RepoRoot ".qwen\settings.json"
+$QwenMdPath   = Join-Path $RepoRoot "QWEN.md"
+$Utf8NoBom    = [System.Text.UTF8Encoding]::new($false)
+
+# 1. Backup and update .qwen/settings.json
+Copy-Item -Path $SettingsPath -Destination "$SettingsPath.bak" -Force
+$Json = Get-Content -Path $SettingsPath -Raw | ConvertFrom-Json
+
+$UeMcpEntry = [PSCustomObject]@{
+    command = "ue-mcp"
+    args    = @()
+    env     = [PSCustomObject]@{
+        UE_PROJECT_PATH = "D:\REPOSITORY\WormsMayhemUE5\WormsMayhem.uproject"
+    }
+}
+
+$Json.mcpServers | Add-Member -NotePropertyName "ue-mcp" -NotePropertyValue $UeMcpEntry -Force
+[System.IO.File]::WriteAllText($SettingsPath, ($Json | ConvertTo-Json -Depth 10), $Utf8NoBom)
+
+# 2. Add UE-MCP rule to QWEN.md so Qwen uses it when Editor is running
+$Marker = "## Unreal Editor MCP (`ue-mcp`)"
+$ExistingMd = if (Test-Path $QwenMdPath) { Get-Content $QwenMdPath -Raw } else { "" }
+
+if ($ExistingMd -notmatch [regex]::Escape($Marker)) {
+    $Rule = @'
+
+## Unreal Editor MCP (`ue-mcp`)
+- When Unreal Editor is running (`EditorSafe64K` profile), use `ue-mcp` tools to inspect spawned actors, input mappings, component hierarchies, and viewport/PIE state instead of guessing runtime values.
+- Prefer headless `.\build_ue5.ps1` and `UnrealEditor-Cmd.exe` when the Editor is closed (`Headless140K` profile).
+'@
+    [System.IO.File]::WriteAllText($QwenMdPath, ($ExistingMd.TrimEnd() + "`n" + $Rule.Replace("`r`n", "`n") + "`n"), $Utf8NoBom)
+}
+
+Write-Host "[+] Added ue-mcp to .qwen/settings.json and QWEN.md!" -ForegroundColor Green

@@ -753,6 +753,21 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 			Worm->TeamIndex = NextTeamIndex;
 			NextTeamIndex = (NextTeamIndex + 1) % 2;
 
+			// Manueller Ground-Snap: Wurm nach unten trace, bis Kapsel auf Boden steht.
+			// CharacterMovementComponent FindFloor() erkennt Voxel-Terrain nicht (FloorDist=47.4),
+			// deshalb explizit snapen, damit Wurm nicht in der Luft steht.
+			FHitResult SnapHit;
+			FCollisionQueryParams SnapParams(SCENE_QUERY_STAT(WormSnapTrace), false, Worm);
+			const FVector TraceStart(SpawnLocation.X, SpawnLocation.Y, SpawnLocation.Z + 500.0f);
+			const FVector TraceEnd(SpawnLocation.X, SpawnLocation.Y, SpawnLocation.Z - 1000.0f);
+			if (GetWorld()->LineTraceSingleByChannel(SnapHit, TraceStart, TraceEnd, ECC_Visibility, SnapParams))
+			{
+				const float SnapZ = SnapHit.ImpactPoint.Z + CapsuleHalfHeight + 5.0f;
+				Worm->SetActorLocation(FVector(SpawnLocation.X, SpawnLocation.Y, SnapZ), false, nullptr, ETeleportType::TeleportPhysics);
+				UE_LOG(LogTemp, Log, TEXT("WormGameMode: Wurm Team %d auf Boden gesnappt — Z=%.1f (SurfaceZ=%.1f)"),
+					Worm->TeamIndex, SnapZ, SnapHit.ImpactPoint.Z);
+			}
+
 			// Scheme values onto the worm (fall damage multiplier, gravity scale)
 			if (ActiveScheme)
 			{

@@ -132,8 +132,10 @@
 - [x] `CURRENT_STATE_AND_TODOs.md` aktualisiert
 
 ## Offene Tasks
-- [ ] Git commit + push (alle Fixes + vorherige Roadmap-Items)
-- [ ] Manueller Test: WASD+Mouse im Spiel, Projektil-Kollision, Voxel-Krater, Hovering-Worms
+- [x] Git commit + push (MOVE_DIAG + Roadmap) — erledigt: `575bd98` auf `origin/main` (HEAD == origin/main)
+- [ ] **WASD-Manualtest PIE** (Root-Cause-Fix 2026-12-12, uncommitted: IMC-Assets ohne Swizzle, `HandleMove`-Workaround entfernt, Build grün) → Details + Anleitungen in `RESUME_WASD_TEST.md`; Log: `findstr "MOVE_DIAG" %LOCALAPPDATA%\UnrealEngine\5.8\Saved\Logs\Unreal.log`
+- [ ] Nach WASD-Erfolg: Commit `Content/Input/*.uasset` + `WormCharacter.cpp/.h` + `WormGameMode.cpp` + `Tools/Scripts/create_input_assets.py`
+- [ ] Manueller Test: Projektil-Kollision, Voxel-Krater, Hovering-Worms
 - [ ] Manueller Test: PostActionResolve ohne 10s-Timeout
 - [ ] Manueller Test: MOVE_FALLING recovery (Wurm landet nicht mehr stuck)
 
