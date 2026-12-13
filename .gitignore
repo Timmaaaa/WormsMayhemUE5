@@ -184,6 +184,8 @@ Content/Audio/
 *.tga
 *.exr
 *.hdr
+# Exception: Content/Input (Input-Konfiguration wird versioniert)
+!Content/Input/*.uasset
 
 # Exception for .gitkeep files
 !**/[Bb]inaries/**/.gitkeep

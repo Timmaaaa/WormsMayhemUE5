@@ -616,33 +616,51 @@ bool AWormCharacter::IsMoveIMCSanitized(const UInputMappingContext* IMC) const
 	{
 		return false;
 	}
-
-	bool bHasW = false, bHasA = false, bHasS = false, bHasD = false;
-	IMC->ForEachKeyMapping([&](const FEnhancedActionKeyMapping& Mapping)
+	int32 NumW = 0, NumA = 0, NumS = 0, NumD = 0;
+	bool bWSwizzleOnly = false, bANegateOnly = false, bSSwizzleNegate = false, bDPlain = false;
+	for (const FEnhancedActionKeyMapping& Mapping : IMC->GetMappings())
 	{
 		if (Mapping.Action != InputConfig->MoveAction)
 		{
-			return;
+			continue;
+		}
+		bool bSwizzle = false;
+		bool bNegate = false;
+		for (const TObjectPtr<UInputModifier>& Modifier : Mapping.Modifiers)
+		{
+			if (Cast<UInputModifierSwizzleAxis>(Modifier))
+			{
+				bSwizzle = true;
+			}
+			if (Cast<UInputModifierNegate>(Modifier))
+			{
+				bNegate = true;
+			}
 		}
 		const FKey Key = Mapping.Key;
 		if (Key == EKeys::W)
 		{
-			bHasW = true;
+			++NumW;
+			bWSwizzleOnly = bSwizzle && !bNegate;
 		}
 		else if (Key == EKeys::A)
 		{
-			bHasA = true;
+			++NumA;
+			bANegateOnly = bNegate && !bSwizzle;
 		}
 		else if (Key == EKeys::S)
 		{
-			bHasS = true;
+			++NumS;
+			bSSwizzleNegate = bSwizzle && bNegate;
 		}
 		else if (Key == EKeys::D)
 		{
-			bHasD = true;
+			++NumD;
+			bDPlain = !bSwizzle && !bNegate;
 		}
-	});
-	return bHasW && bHasA && bHasS && bHasD;
+	}
+	return NumW == 1 && NumA == 1 && NumS == 1 && NumD == 1
+		&& bWSwizzleOnly && bANegateOnly && bSSwizzleNegate && bDPlain;
 }
 
 UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
@@ -664,7 +682,6 @@ UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
 	}
 
 	const UInputAction* MoveAction = InputConfig->MoveAction;
-	const UInputAction* LookAction = InputConfig->LookAction;
 
 	auto MakeSwizzleYXZ = [this]()
 	{
@@ -682,7 +699,7 @@ UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
 	};
 
 	// W = Swizzle YXZ (1D X-Wert -> 2D Y-Achse), S = Swizzle + Negate,
-	// D = plain X+, A = Negate X-.
+	// D = plain X+, A = Negate X-. Kein Look-Mapping (verhindert Sensitivitaets-Doppelung).
 	{
 		FEnhancedActionKeyMapping& Mapping = RuntimeIMC->MapKey(MoveAction, EKeys::W);
 		Mapping.Modifiers.Add(MakeSwizzleYXZ());
@@ -697,17 +714,13 @@ UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
 		FEnhancedActionKeyMapping& Mapping = RuntimeIMC->MapKey(MoveAction, EKeys::A);
 		Mapping.Modifiers.Add(MakeNegate());
 	}
-	if (LookAction)
-	{
-		RuntimeIMC->MapKey(LookAction, EKeys::Mouse2D);
-	}
 
 	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC erstellt: %d Mappings (Move=%s)"),
 		RuntimeIMC->GetMappings().Num(), *MoveAction->GetName());
 	return RuntimeIMC;
 }
 
-void AWormCharacter::SanitizeMoveIMC(UInputMappingContext* IMC)
+void AWormCharacter::SanitizeMoveIMC(UInputMappingContext* IMC, bool bAddMoveKeysIfMissing)
 {
 	// Asset-IMCs vor dem Attach reparieren: fehlende WASD-Keys + Swizzle/Negate-
 	// Modifier werden nachgetragen. C++ MapKey liefert eine Referenz auf das
@@ -779,37 +792,40 @@ void AWormCharacter::SanitizeMoveIMC(UInputMappingContext* IMC)
 		}
 	}
 
-	// Fehlende WASD-Keys ergaenzen.
-	auto AddIfMissing = [&](FKey Key, bool bSwizzle, bool bNegate)
+	// Fehlende WASD-Keys nur im Default-Kontext ergaenzen (Aim/NinjaRope duerfen kein WASD haben).
+	if (bAddMoveKeysIfMissing)
 	{
-		for (const FEnhancedActionKeyMapping& Mapping : IMC->GetMappings())
+		auto AddIfMissing = [&](FKey Key, bool bSwizzle, bool bNegate)
 		{
-			if (Mapping.Action == InputConfig->MoveAction && Mapping.Key == Key)
+			for (const FEnhancedActionKeyMapping& Mapping : IMC->GetMappings())
 			{
-				return;
+				if (Mapping.Action == InputConfig->MoveAction && Mapping.Key == Key)
+				{
+					return;
+				}
 			}
-		}
-		FEnhancedActionKeyMapping& Mapping = IMC->MapKey(InputConfig->MoveAction, Key);
-		if (bSwizzle)
-		{
-			Mapping.Modifiers.Add(MakeSwizzleYXZ());
-		}
-		if (bNegate)
-		{
-			Mapping.Modifiers.Add(MakeNegate());
-		}
-		bModified = true;
-	};
-	AddIfMissing(EKeys::W, true, false);
-	AddIfMissing(EKeys::S, true, true);
-	AddIfMissing(EKeys::D, false, false);
-	AddIfMissing(EKeys::A, false, true);
+			FEnhancedActionKeyMapping& Mapping = IMC->MapKey(InputConfig->MoveAction, Key);
+			if (bSwizzle)
+			{
+				Mapping.Modifiers.Add(MakeSwizzleYXZ());
+			}
+			if (bNegate)
+			{
+				Mapping.Modifiers.Add(MakeNegate());
+			}
+			bModified = true;
+		};
+		AddIfMissing(EKeys::W, true, false);
+		AddIfMissing(EKeys::S, true, true);
+		AddIfMissing(EKeys::D, false, false);
+		AddIfMissing(EKeys::A, false, true);
+	}
 
 	if (bModified)
 	{
 		UEnhancedInputLibrary::RequestRebuildControlMappingsUsingContext(IMC, true);
-		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] IMC %s zur Laufzeit saniert (WASD+Modifier nachgetragen)"),
-			*IMC->GetName());
+		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] IMC %s zur Laufzeit saniert (Modifier nachgetragen, AddKeys=%d)"),
+			*IMC->GetName(), bAddMoveKeysIfMissing ? 1 : 0);
 	}
 }
 
@@ -836,12 +852,12 @@ void AWormCharacter::ApplyInputMappingContexts(bool bAttach)
 	TArray<UInputMappingContext*> CandidateContexts;
 	if (InputConfig->DefaultMappingContext)
 	{
-		SanitizeMoveIMC(InputConfig->DefaultMappingContext);
+		SanitizeMoveIMC(InputConfig->DefaultMappingContext, true);
 		CandidateContexts.Add(InputConfig->DefaultMappingContext);
 	}
 	if (InputConfig->AimMappingContext)
 	{
-		SanitizeMoveIMC(InputConfig->AimMappingContext);
+		SanitizeMoveIMC(InputConfig->AimMappingContext, false);
 		CandidateContexts.Add(InputConfig->AimMappingContext);
 	}
 	if (InputConfig->NinjaRopeMappingContext)
@@ -857,14 +873,17 @@ void AWormCharacter::ApplyInputMappingContexts(bool bAttach)
 			Subsystem->AddMappingContext(Context, 0);
 			ActiveMappingContexts.Add(const_cast<UInputMappingContext*>(Context));
 		}
-		// Safety-Net: Transienten Runtime-IMC mit guaranteed WASD+Moddifiern attachen,
-		// falls die Asset-IMCs nach der Sanierung immer noch kein korrektes
-		// WASD-Mapping abdecken sollte.
-		if (UInputMappingContext* RuntimeIMC = EnsureRuntimeMoveIMC())
+		// Fallback: Nur wenn Default-Kontext nicht sanitär ist, Runtime-IMC attachen.
+		// (SanitizeMoveIMC hat Default bereits in-memory repariert — RuntimeIMC nur als Notnagel.)
+		const bool bDefaultSanitized = InputConfig->DefaultMappingContext && IsMoveIMCSanitized(InputConfig->DefaultMappingContext);
+		if (!bDefaultSanitized)
 		{
-			Subsystem->AddMappingContext(RuntimeIMC, 1);
-			ActiveMappingContexts.Add(RuntimeIMC);
-			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC an Subsystem attached (Priority 1)"));
+			if (UInputMappingContext* RuntimeIMC = EnsureRuntimeMoveIMC())
+			{
+				Subsystem->AddMappingContext(RuntimeIMC, 1);
+				ActiveMappingContexts.Add(RuntimeIMC);
+				UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC an Subsystem attached (Priority 1, Default nicht sanitär)"));
+			}
 		}
 		bMappingContextsAttached = true;
 	}

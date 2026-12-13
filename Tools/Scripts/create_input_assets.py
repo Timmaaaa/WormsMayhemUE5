@@ -188,20 +188,13 @@ def create_imcs(actions):
         save(path)
     imcs["Default"] = imc
 
-    # IMC_WormAim
+    # IMC_WormAim: KEIN WASD (Default-Kontext hat WASD — simultanes Attachen wuerde Input verdoppeln).
+    # Aim-IMC steuert nur Look/Fire/Aim-Toggle/WeaponCycle (Kamera + Schuss im Aim-Modus).
     path = f"{INPUT_PATH}/IMC_WormAim"
     factory = unreal.InputMappingContext_Factory()
     imc = ensure_asset(path, factory, unreal.InputMappingContext)
     if imc:
         imc.unmap_all()
-        # Bugfix 2026-12-10: WASD muss auch im Aim-Kontext gemappt sein —
-        # ohne diese Mappings ist die Bewegung tot, sobald IMC_WormAim
-        # aktiv ist (IA_Move feuert dann nicht mehr).
-        ia_move = actions.get("IA_Move")
-        map_with_modifiers(imc, ia_move, "W", [make_swizzle_yxz()])
-        map_with_modifiers(imc, ia_move, "S", [make_swizzle_yxz(), make_negate()])
-        map_with_modifiers(imc, ia_move, "D")
-        map_with_modifiers(imc, ia_move, "A", [make_negate()])
         map_with_modifiers(imc, actions.get("IA_Look"), "Mouse2D")
         for action_name, key_name in [("IA_ToggleAim", "RightMouseButton"), ("IA_ChargeFire", "LeftMouseButton"), ("IA_CycleWeapon", "Tab")]:
             map_with_modifiers(imc, actions.get(action_name), key_name)
@@ -304,7 +297,7 @@ def main():
         "IA_RopeLength", "IA_DetachRope", "IA_Jetpack", "IA_Parachute",
         "IA_CycleWeapon", "IA_SkipTurn",
         "SpaceBar", "RightMouseButton", "Mouse2D", "Swizzle", "Negate"])
-    verify_on_disk("IMC_WormAim", ["IA_Move", "IA_Look", "IA_ToggleAim", "IA_ChargeFire", "IA_CycleWeapon", "Mouse2D", "Swizzle", "Negate"])
+    verify_on_disk("IMC_WormAim", ["IA_Look", "IA_ToggleAim", "IA_ChargeFire", "IA_CycleWeapon", "Mouse2D"])
     verify_on_disk("IMC_WormNinjaRope", ["IA_DetachRope", "IA_RopeLength", "MouseWheelAxis"])
     verify_on_disk("DA_WormInputConfig", ["IA_Move", "IMC_WormDefault", "IMC_WormAim", "IMC_WormNinjaRope", "WormInputConfig"])
 

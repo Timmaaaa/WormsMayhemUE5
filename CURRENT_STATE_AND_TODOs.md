@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-11 · **MOVE_DIAG Fall-Diagnostics + Spawn-Offset Fix** · Build grün (Exit 0) · 61/61 Tests · Branch `main`
+2026-12-13 · **WASD-Root-Cause-Fix (Swizzle/Negate + Runtime-IMC)** · Build grün (Exit 0) · 62/62 Tests · Branch `main`
 
 ## Current State
 
@@ -15,7 +15,7 @@
 ### Module & Assets
 - **WormsCore/Voxel**: `AWormVoxelWorld` (Spatial-Hash, Material-Registry), `UWormVoxelChunkComponent` (16³ SDF, Material-IDs), `FWormChunkMesherTask` (async, Vertex-Colors), `WormsIsland::EvalIslandDensity` + `EvalIslandMaterialId`
 - **WormsCore/Turn**: `UWormTurnStateMachine`, States: `TurnStart`, `Aim` (`PlayerControl`), `Retreat`, `PostActionResolve`, `TurnEnd` — PhaseTag via Native Gameplay Tags (`WormsCoreTags.h`), Init in Konstruktoren + `OnEnterState()`
-- **WormsCore/Movement**: `AWormCharacter` (Health, `PeakFallSpeed`, Knockback, Status, `IWormSimulationBlocker`, **P5.5**: `MaxWalkSpeed>=400`, `JumpZVelocity>=500`, `GravityScale=1.0`, `DefaultLandMovementMode=MOVE_Walking`), `UWormMovementComponent` (`CMOVE_NinjaRope`, `CMOVE_Jetpack`, `CMOVE_Parachute`), `UWormRopeComponent` (`WrapPoints`, `bAllowRopeAttach`), `UWormInputConfig` (C++-Klasse)
+- **WormsCore/Movement**: `AWormCharacter` (Health, `PeakFallSpeed`, Knockback, Status, `IWormSimulationBlocker`, **P5.5**: `MaxWalkSpeed>=400`, `JumpZVelocity>=500`, `GravityScale=1.0`, `DefaultLandMovementMode=MOVE_Walking`, **Neu 2026-12-13**: `EnsureRuntimeMoveIMC()` + `IsMoveIMCSanitized()` + `SanitizeMoveIMC()` für WASD-Root-Cause-Fix), `UWormMovementComponent` (`CMOVE_NinjaRope`, `CMOVE_Jetpack`, `CMOVE_Parachute`), `UWormRopeComponent` (`WrapPoints`, `bAllowRopeAttach`), `UWormInputConfig` (C++-Klasse)
 - **WormsCore/Weapons**: `UWormBallisticsComponent` (`1/120s` Substeps, `PredictTrajectory`, **Neu**: `SetShooterPawn` für Collision-Ignore), `AWormProjectileBase` (**Neu**: `SetRootComponent(GreyboxMesh)`, `SetShooterForTrajectory`), `UWormPayloadRegistry` (Crater/Knockback/Cluster/Status), `UWormWeaponDefinition` (`DefaultPayloadName` + `EnsureDefaultPayload()`, `AWormGameMode::PopulateWeaponPayloads()` in `InitGame`)
 - **WormsCore/GameMode**: `AWormGameMode` (Team-Queues, Wind, `ActiveScheme`, `TurnStates`, `SetViewTargetWithBlend`, Projektil-Kamera, `DefaultHUDWidgetClass`, `SpawnLightingFallback` für DirectionalLight + SkyLight + SkyAtmosphere-Component bei fehlendem Lighting im Map, `RestartPlayer`-Override gegen Duplicate-Pawn, **Neu**: `FSlateApplication::Get().SetAllUserFocusToGameViewport()` in StartPlay + PossessNextWorm)
 - **WormsCore/UI**: `UWormHUDWidget` (Delegate-basiert, null Tick-Polling, **P5.6**: C++-UMG-Layout via `NativeOnInitialized`, Live-Countdown via `NativeTick`, Wind-Indikator), `UWormMainMenuWidget` (**Neu**: `RemoveFromParent()` vor `OpenLevel` für Slate-Fokus-Release)
@@ -128,13 +128,14 @@
 
 ### Build & Tests
 - [x] `build_ue5.cmd` Exit 0
-- [x] `Automation RunTests Worms` → 61/61 Success, 0 Failures
+- [x] `Automation RunTests Worms` → 62/62 Success, 0 Failures (inkl. `Worms.Input.RuntimeMoveIMC`)
 - [x] `CURRENT_STATE_AND_TODOs.md` aktualisiert
 
 ## Offene Tasks
 - [x] Git commit + push (MOVE_DIAG + Roadmap) — erledigt: `575bd98` auf `origin/main` (HEAD == origin/main)
-- [ ] **WASD-Manualtest PIE** (Root-Cause-Fix 2026-12-12, uncommitted: IMC-Assets ohne Swizzle, `HandleMove`-Workaround entfernt, Build grün) → Details + Anleitungen in `RESUME_WASD_TEST.md`; Log: `findstr "MOVE_DIAG" %LOCALAPPDATA%\UnrealEngine\5.8\Saved\Logs\Unreal.log`
-- [ ] Nach WASD-Erfolg: Commit `Content/Input/*.uasset` + `WormCharacter.cpp/.h` + `WormGameMode.cpp` + `Tools/Scripts/create_input_assets.py`
+- [x] **WASD-Root-Cause-Fix (2026-12-12/13)**: Asset-IMCs verloren Swizzle/Negate-Modifier (Python `map_key()`-Kopie-Referenz) → alle WASD-Keys füllten nur X-Achse (`RawAxis=(1,0)`). **Fix**: C++-Runtime-IMC (`EnsureRuntimeMoveIMC()`) als autoritative WASD-Quelle + Runtime-Sanitize (`SanitizeMoveIMC()`) der Asset-IMCs. **NEU**: `IsMoveIMCSanitized()` strikt (W=Swizzle, S=Swizzle+Negate, A=Negate, D=plain). Runtime-IMC attach nur als Fallback wenn Default-Kontext nicht sanitär. Build Exit 0, **62/62 Tests** (inkl. `Worms.Input.RuntimeMoveIMC`).
+- [x] **Asset-Cleanup (2026-12-13)**: `IMC_WormAim_FIXED` gelöscht, `DA_WormInputConfig` neu erzeugt (referenziert jetzt `IMC_WormDefault` + `IMC_WormAim`), `.gitignore`-Ausnahme für `!Content/Input/*.uasset`, Git-Index bereinigt.
+- [x] **WASD-Manualtest PIE**: Bestätigt von User ("WASD WORKING NOW!!!").
 - [ ] Manueller Test: Projektil-Kollision, Voxel-Krater, Hovering-Worms
 - [ ] Manueller Test: PostActionResolve ohne 10s-Timeout
 - [ ] Manueller Test: MOVE_FALLING recovery (Wurm landet nicht mehr stuck)

@@ -346,9 +346,12 @@ public:
 
 	/** Stellt WASD-Mappings (Swizzle YXZ / Negate) auf einem transienten Runtime-IMC her.
 	 *  Asset-IMCs koennen Modifier ueber Python-Tools verlieren (Kopie-Referenz bei map_key);
-	 *  C++-Runtime-Mapping ist die autoritative Quelle fuer WASD. */
+	 *  C++-Runtime-Mapping ist die autoritative WASD-Quelle (Fallback, falls Assets
+	 *  weder repariert noch zur Laufzeit saniert werden koennen). */
 	UInputMappingContext* EnsureRuntimeMoveIMC();
-	/** True, wenn die WASD-Mappings (IA_Move + W/A/S/D) auf dem Runtime-IMC sitzen. */
+	/** True, wenn W/A/S/D auf dem IMC mit korrektiven Moddifiern gemappt sind:
+	 *  W=Swizzle YXZ (ohne Negate), S=Swizzle YXZ+Negate, A=Negate (ohne Swizzle),
+	 *  D=plain (kein Swizzle/Negate). Strenge Pruefung fuer Sanitize-or-Fallback. */
 	bool IsMoveIMCSanitized(const UInputMappingContext* IMC) const;
 
 private:
@@ -362,8 +365,11 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInputMappingContext> RuntimeMoveIMC;
 
-	/** Saniert ein Asset-IMC zur Laufzeit: traegt fehlende WASD-Keys + Swizzle/Negate-Modifier nach. */
-	void SanitizeMoveIMC(UInputMappingContext* IMC);
+	/** Saniert ein Asset-IMC zur Laufzeit: traegt fehlende Swizzle/Negate-Modifier nach.
+	 *  bAddMoveKeysIfMissing: fehlende WASD-Keys ergaenzen (nur Default-Kontext;
+	 *  Aim/NinjaRope duerfen kein WASD haben — Kontexte werden simultan attached,
+	 *  ueberlappende Keys wuerden Input verdoppeln). */
+	void SanitizeMoveIMC(UInputMappingContext* IMC, bool bAddMoveKeysIfMissing);
 
 	UPROPERTY(Transient)
 	TObjectPtr<AWormWeaponToolBase> SelectedWeapon;

@@ -37,7 +37,8 @@ namespace
 
 // Verifiziert, dass EnsureRuntimeMoveIMC() einen transienten IMC mit
 // WASD-Mapping + Swizzle YXZ / Negate-Moddifiern herstellt — die autoritative
-// WASD-Quelle, unabhaengig von (korrupten) Asset-IMCs.
+// WASD-Quelle (Fallback), unabhaengig von (korrupten) Asset-IMCs.
+// Runtime-IMC mappt nur WASD (kein Look) um Sensitivitaets-Doppelung zu vermeiden.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormRuntimeMoveIMCTest,
 	"Worms.Input.RuntimeMoveIMC",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -57,14 +58,11 @@ bool FWormRuntimeMoveIMCTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	// Test-InputConfig mit Axis2D-MoveAction + LookAction.
+	// Test-InputConfig mit Axis2D-MoveAction (LookAction nicht noetig — Runtime-IMC mappt nur WASD).
 	UWormInputConfig* TestConfig = NewObject<UWormInputConfig>(Worm);
 	UInputAction* MoveAction = NewObject<UInputAction>(Worm);
 	MoveAction->ValueType = EInputActionValueType::Axis2D;
-	UInputAction* LookAction = NewObject<UInputAction>(Worm);
-	LookAction->ValueType = EInputActionValueType::Axis2D;
 	TestConfig->MoveAction = MoveAction;
-	TestConfig->LookAction = LookAction;
 	Worm->InputConfig = TestConfig;
 
 	UInputMappingContext* RuntimeIMC = Worm->EnsureRuntimeMoveIMC();
