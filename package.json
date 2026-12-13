@@ -1,0 +1,27 @@
+{
+  "name": "wormsmayhemue5",
+  "version": "1.0.0",
+  "description": "**Modular 3D Artillery & Destructible Voxel Game with Full Community Modding Support**",
+  "main": "index.js",
+  "dependencies": {
+    "node-addon-api": "^7.1.1",
+    "node-pty": "^1.1.0",
+    "ue-mcp-tripo": "^0.2.7",
+    "voxel-plugin-tools": "^0.7.4"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Timmaaaa/WormsMayhemUE5.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Timmaaaa/WormsMayhemUE5/issues"
+  },
+  "homepage": "https://github.com/Timmaaaa/WormsMayhemUE5#readme"
+}

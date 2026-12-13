@@ -37,7 +37,7 @@
     ]
   },
   "model": {
-    "name": "qwen4-think",
+    "name": "qwen4-fast",
     "baseUrl": "",
     "generationConfig": {
       "contextWindowSize": 184320
@@ -82,17 +82,6 @@
       "args": [
         "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\DuckDuckGoMCP\\ddg_mcp.py"
       ]
-    },
-    "ue-mcp": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/chongdashu/unreal-mcp",
-        "unreal-mcp"
-      ],
-      "env": {
-        "UE_PROJECT_PATH": "D:\\REPOSITORY\\WormsMayhemUE5\\WormsMayhem.uproject"
-      }
     },
     "ue-editor": {
       "command": "python",

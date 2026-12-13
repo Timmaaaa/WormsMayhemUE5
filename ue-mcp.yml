@@ -1,6 +1,2 @@
-ue-mcp:
-  version: 1
-  contentRoots:
-    - /Game/
-tasks: {}
-flows: {}
+editor:
+  path: "D:/Epic Games/UE_5.8/UE_5.8/Engine/Binaries/Win64/UnrealEditor.exe"

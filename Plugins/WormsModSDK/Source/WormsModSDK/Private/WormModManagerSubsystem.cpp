@@ -10,6 +10,8 @@
 #include "JsonObjectConverter.h"
 #include "IPlatformFilePak.h"
 #include "WormModManifest.h"
+#include "Containers/Array.h"
+#include "Containers/Map.h"
 #include "Weapons/WormWeaponDefinition.h"
 #include "Weapons/WormPayloadRegistry.h"
 #include "Turn/WormSchemeAsset.h"
@@ -59,6 +61,29 @@ void UWormModManagerSubsystem::Deinitialize()
 void UWormModManagerSubsystem::LoadMods()
 {
 	ScanAndLoadMods();
+}
+
+TArray<FWormModManifest> UWormModManagerSubsystem::GetAllManifests() const
+{
+	TArray<FWormModManifest> Result;
+	ModManifests.GenerateValueArray(Result);
+	return Result;
+}
+
+const FWormModManifest* UWormModManagerSubsystem::GetManifest(const FString& ModId) const
+{
+	return ModManifests.Find(ModId);
+}
+
+void UWormModManagerSubsystem::SetModEnabled(const FString& ModId, bool bEnabled)
+{
+	ModEnabledState.Add(ModId, bEnabled);
+}
+
+bool UWormModManagerSubsystem::IsModEnabled(const FString& ModId) const
+{
+	const bool* Found = ModEnabledState.Find(ModId);
+	return Found ? *Found : true; // default: enabled
 }
 
 UWormWeaponDefinition* UWormModManagerSubsystem::GetWeaponDefinition(const FString& WeaponId) const
@@ -531,6 +556,17 @@ void UWormModManagerSubsystem::ScanAndLoadMods()
 			ManifestObj->TryGetStringField(TEXT("version"), Manifest.Version);
 			ManifestObj->TryGetStringField(TEXT("author"), Manifest.Author);
 			ManifestObj->TryGetNumberField(TEXT("loadOrder"), Manifest.LoadOrder);
+
+			// Store manifest for Mod-Manager panel (P1.2)
+			if (!Manifest.ModId.IsEmpty())
+			{
+				ModManifests.Add(Manifest.ModId, Manifest);
+				// Initialize enabled state (default: true)
+				if (!ModEnabledState.Contains(Manifest.ModId))
+				{
+					ModEnabledState.Add(Manifest.ModId, true);
+				}
+			}
 
 			UE_LOG(LogTemp, Log, TEXT("Loaded Mod: %s v%s"), *Manifest.DisplayName, *Manifest.Version);
 

@@ -37,10 +37,6 @@
       "Enabled": true
     },
     {
-      "Name": "UE_MCP_Bridge",
-      "Enabled": false
-    },
-    {
       "Name": "PCG",
       "Enabled": true
     },
@@ -58,6 +54,10 @@
     },
     {
       "Name": "ModelContextProtocol",
+      "Enabled": true
+    },
+    {
+      "Name": "Metasound",
       "Enabled": true
     }
   ]

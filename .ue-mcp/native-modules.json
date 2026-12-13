@@ -1,0 +1,19 @@
+{
+  "voxel-plugin-tools": {
+    "uePluginName": "VoxelPluginTools",
+    "pluginVersion": "0.7.4",
+    "installedAt": "2026-12-13T20:39:05.933Z",
+    "files": [
+      "Plugins/VoxelPluginTools/Source/VoxelPluginTools/Private/VoxelAssetHandlers.cpp",
+      "Plugins/VoxelPluginTools/Source/VoxelPluginTools/Private/VoxelGraphHandlers.cpp",
+      "Plugins/VoxelPluginTools/Source/VoxelPluginTools/Private/VoxelPluginToolsModule.cpp",
+      "Plugins/VoxelPluginTools/Source/VoxelPluginTools/Private/VoxelSculptHandlers.cpp",
+      "Plugins/VoxelPluginTools/Source/VoxelPluginTools/Private/VoxelStampHandlers.cpp",
+      "Plugins/VoxelPluginTools/Source/VoxelPluginTools/Private/VoxelToolsCommon.cpp",
+      "Plugins/VoxelPluginTools/Source/VoxelPluginTools/Private/VoxelToolsCommon.h",
+      "Plugins/VoxelPluginTools/Source/VoxelPluginTools/Private/VoxelWorldHandlers.cpp",
+      "Plugins/VoxelPluginTools/Source/VoxelPluginTools/VoxelPluginTools.Build.cs",
+      "Plugins/VoxelPluginTools/VoxelPluginTools.uplugin"
+    ]
+  }
+}

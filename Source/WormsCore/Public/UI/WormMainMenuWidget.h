@@ -2,9 +2,15 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "GameMode/WormGameMode.h"
 #include "WormMainMenuWidget.generated.h"
 
 class UButton;
+class UWidgetSwitcher;
+class UVerticalBox;
+class UTextBlock;
+class UEditableTextBox;
+class UCheckBox;
 
 /**
  * P1.2: Hauptmenü-Widget.
@@ -60,6 +66,65 @@ public:
 	/** Baut das HUD programmatisch auf (C++-Fallback ohne Blueprint). */
 	virtual void NativeOnInitialized() override;
 
+	// --- P1.2: Test-Zugriff (public für Automation-Tests) ---
+
+	/** Callback für Echtzeit-Toggle (public für Test). */
+	void SetRealtimeToggle(bool bChecked) { HandleRealtimeToggleChanged(bChecked); }
+
+	// --- P1.2: Skirmish-Parameter (Match starten) ---
+
+	/** Skirmish-Parameter (Team-Anzahl, Würmer pro Team, Level, Scheme). */
+	UPROPERTY(BlueprintReadWrite, Category = "MainMenu|Skirmish")
+	int32 SelectedTeamCount = 2;
+
+	UPROPERTY(BlueprintReadWrite, Category = "MainMenu|Skirmish")
+	int32 SelectedWormsPerTeam = 3;
+
+	UPROPERTY(BlueprintReadWrite, Category = "MainMenu|Skirmish")
+	FString SelectedLevelMap;
+
+	UPROPERTY(BlueprintReadWrite, Category = "MainMenu|Skirmish")
+	TObjectPtr<UWormSchemeAsset> SelectedScheme;
+
+	UPROPERTY(BlueprintReadWrite, Category = "MainMenu|Skirmish")
+	bool bRealtimeMode = false;
+
+	UPROPERTY(BlueprintReadWrite, Category = "MainMenu|Skirmish")
+	bool b2DMode = false;
+
+	// --- P1.2: Panel-State ---
+
+	UPROPERTY(BlueprintReadOnly, Category = "MainMenu|State")
+	TObjectPtr<UWidgetSwitcher> PanelSwitcher;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MainMenu|State")
+	TObjectPtr<UVerticalBox> MainMenuPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MainMenu|State")
+	TObjectPtr<UVerticalBox> SkirmishPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MainMenu|State")
+	TObjectPtr<UVerticalBox> OpenWorldPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MainMenu|State")
+	TObjectPtr<UVerticalBox> ArmoryPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MainMenu|State")
+	TObjectPtr<UVerticalBox> MapCreatorPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MainMenu|State")
+	TObjectPtr<UVerticalBox> ModManagerPanel;
+
+	UPROPERTY(BlueprintReadOnly, Category = "MainMenu|State")
+	TObjectPtr<UVerticalBox> SettingsPanel;
+
+	// --- P1.2: Skirmish-Panel Widgets (public für Test) ---
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<UButton> CppBtnStartMatch;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TArray<TObjectPtr<UButton>> BackButtons;
+
 private:
 	UFUNCTION()
 	void HandleButtonClicked();
@@ -84,6 +149,12 @@ private:
 
 	UFUNCTION()
 	void HandleQuitClicked();
+
+	UFUNCTION()
+	void HandleStartMatchClicked();
+
+	UFUNCTION()
+	void HandleRealtimeToggleChanged(bool bChecked);
 
 protected:
 	// --- BP-Widgets (optional, via BindWidget) ---
@@ -130,4 +201,17 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UButton> CppBtnQuit;
+
+	// --- P1.2: Skirmish-Panel Widgets ---
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> CppBtnSkirmishBack;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UCheckBox> CppChkRealtimeMode;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> CppTxtTeamCount;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> CppTxtWormsPerTeam;
 };

@@ -6,6 +6,7 @@ Saved/*
 !Saved/Mods/
 Saved/Mods/*
 !Saved/Mods/.gitkeep
+_DisabledPlugins/
 
 # IDE & Projektdateien
 .vs/
@@ -199,9 +200,10 @@ Content/Audio/
 *.backup
 *.TMP
 *.temp
-Backup/ 
+Backup/
 
 #
 UNREAL/Source/
 UNREAL/SOURCE/
 
+.ue-mcp/sources/

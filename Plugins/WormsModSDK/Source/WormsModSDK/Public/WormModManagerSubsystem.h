@@ -4,6 +4,7 @@
 #include "StructUtils/InstancedStruct.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "WormVoicebank.h"
+#include "WormModManifest.h"
 #include "WormModManagerSubsystem.generated.h"
 
 class UAssetManager;
@@ -23,6 +24,18 @@ public:
 
 	/** Load all mods from the Mods/ directory. */
 	void LoadMods();
+
+	/** Get all recognized mod manifests (P1.2 Mod-Manager). */
+	TArray<FWormModManifest> GetAllManifests() const;
+
+	/** Get a specific mod manifest by ModId. */
+	const FWormModManifest* GetManifest(const FString& ModId) const;
+
+	/** Set mod enabled state (P1.2 Mod-Manager checkbox). */
+	void SetModEnabled(const FString& ModId, bool bEnabled);
+
+	/** Check if a mod is enabled (default: true). */
+	bool IsModEnabled(const FString& ModId) const;
 
 	/** Get a weapon definition by its ID (from mod manifest). */
 	UWormWeaponDefinition* GetWeaponDefinition(const FString& WeaponId) const;
@@ -74,6 +87,14 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UWormPayloadRegistry> PayloadRegistry;
+
+	/** Geladene Mod-Manifests (P1.2 Mod-Manager); Keys = ModId. */
+	UPROPERTY()
+	TMap<FString, FWormModManifest> ModManifests;
+
+	/** Mod-enabled state (P1.2 Mod-Manager checkbox); Keys = ModId. */
+	UPROPERTY()
+	TMap<FString, bool> ModEnabledState;
 
 	TMap<FString, UWormWeaponDefinition*> WeaponDefinitions;
 	TMap<FString, TArray<UWormWeaponDefinition*>> ModWeapons;
