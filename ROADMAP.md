@@ -32,6 +32,7 @@
 ### 1.2 Hauptmenü (`UWormMainMenuWidget` & `MainMenu.umap`)
 - [x] **Eigene Menü-Map (`Content/Maps/MainMenu.umap`):** Animierte Kamerafahrt um eine prozedurale Voxel-Insel im Hintergrund
 - [x] **Hauptmenü-Navigation:** C++-Fallback via `NativeOnInitialized()` (7 Buttons: Skirmish, OpenWorld, Armory, Map-Creator, Mod-Manager, Settings, Quit) — BP-Layout optional
+- [x] **Sub-Panel-System:** `UWidgetSwitcher`-basiertes Panel-System (7 Panels: Main, Skirmish, OpenWorld, Armory, MapCreator, ModManager, Settings), jedes Sub-Panel mit Zurück-Button, Skirmish-Parameter (TeamCount, WormsPerTeam, RealtimeMode, 2DMode, LevelMap, Scheme), Echtzeit-Modus fixiert WormsPerTeam auf 1, Match starten -Button mit `FInputModeGameOnly` + `bShowMouseCursor=false`
 
 ### 1.3 Settings-Menü & Persistentes SaveGame (`UWormSaveGame`)
 - [x] **Grafik- & VRAM-Presets:** `Low / Medium / High / 8GB-VRAM-Safe` (steuert Lumen/Nanite/VSM, Schattenqualität und Voxel-Chunk-Sichtweite)
