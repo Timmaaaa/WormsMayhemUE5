@@ -22,7 +22,9 @@
 #include "GameFramework/GameModeBase.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "EnhancedInputLibrary.h"
 #include "InputMappingContext.h"
+#include "InputModifiers.h"
 #include "InputActionValue.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -608,6 +610,209 @@ void AWormCharacter::UnPossessed()
 	SetTurnInputEnabled(false, false);
 }
 
+bool AWormCharacter::IsMoveIMCSanitized(const UInputMappingContext* IMC) const
+{
+	if (!IMC || !InputConfig || !InputConfig->MoveAction)
+	{
+		return false;
+	}
+
+	bool bHasW = false, bHasA = false, bHasS = false, bHasD = false;
+	IMC->ForEachKeyMapping([&](const FEnhancedActionKeyMapping& Mapping)
+	{
+		if (Mapping.Action != InputConfig->MoveAction)
+		{
+			return;
+		}
+		const FKey Key = Mapping.Key;
+		if (Key == EKeys::W)
+		{
+			bHasW = true;
+		}
+		else if (Key == EKeys::A)
+		{
+			bHasA = true;
+		}
+		else if (Key == EKeys::S)
+		{
+			bHasS = true;
+		}
+		else if (Key == EKeys::D)
+		{
+			bHasD = true;
+		}
+	});
+	return bHasW && bHasA && bHasS && bHasD;
+}
+
+UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
+{
+	// Idempotent pro Character: ein transienter IMC mit korrekten WASD-Moddifiern.
+	// Asset-IMCs verlieren Swizzle/Negate-Modifier beim Speichern ueber Python-Tools
+	// (map_key() liefert eine Kopie; set_editor_property auf Rueckgabewert verpufft),
+	// weswegen alle Keys nur die X-Achse fuellen: RawAxis=(1,0) fuer WASD.
+	if (RuntimeMoveIMC && IsMoveIMCSanitized(RuntimeMoveIMC))
+	{
+		return RuntimeMoveIMC;
+	}
+
+	RuntimeMoveIMC = NewObject<UInputMappingContext>(this, TEXT("WormRuntimeMoveIMC"));
+	UInputMappingContext* RuntimeIMC = RuntimeMoveIMC;
+	if (!InputConfig || !InputConfig->MoveAction)
+	{
+		return nullptr;
+	}
+
+	const UInputAction* MoveAction = InputConfig->MoveAction;
+	const UInputAction* LookAction = InputConfig->LookAction;
+
+	auto MakeSwizzleYXZ = [this]()
+	{
+		UInputModifierSwizzleAxis* Swizzle = NewObject<UInputModifierSwizzleAxis>(this);
+		Swizzle->Order = EInputAxisSwizzle::YXZ;
+		return Swizzle;
+	};
+	auto MakeNegate = [this]()
+	{
+		UInputModifierNegate* Negate = NewObject<UInputModifierNegate>(this);
+		Negate->bX = true;
+		Negate->bY = true;
+		Negate->bZ = true;
+		return Negate;
+	};
+
+	// W = Swizzle YXZ (1D X-Wert -> 2D Y-Achse), S = Swizzle + Negate,
+	// D = plain X+, A = Negate X-.
+	{
+		FEnhancedActionKeyMapping& Mapping = RuntimeIMC->MapKey(MoveAction, EKeys::W);
+		Mapping.Modifiers.Add(MakeSwizzleYXZ());
+	}
+	{
+		FEnhancedActionKeyMapping& Mapping = RuntimeIMC->MapKey(MoveAction, EKeys::S);
+		Mapping.Modifiers.Add(MakeSwizzleYXZ());
+		Mapping.Modifiers.Add(MakeNegate());
+	}
+	RuntimeIMC->MapKey(MoveAction, EKeys::D);
+	{
+		FEnhancedActionKeyMapping& Mapping = RuntimeIMC->MapKey(MoveAction, EKeys::A);
+		Mapping.Modifiers.Add(MakeNegate());
+	}
+	if (LookAction)
+	{
+		RuntimeIMC->MapKey(LookAction, EKeys::Mouse2D);
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC erstellt: %d Mappings (Move=%s)"),
+		RuntimeIMC->GetMappings().Num(), *MoveAction->GetName());
+	return RuntimeIMC;
+}
+
+void AWormCharacter::SanitizeMoveIMC(UInputMappingContext* IMC)
+{
+	// Asset-IMCs vor dem Attach reparieren: fehlende WASD-Keys + Swizzle/Negate-
+	// Modifier werden nachgetragen. C++ MapKey liefert eine Referenz auf das
+	// interne Mapping (anders als die Python map_key-Kopie), Modifier lassen
+	// sich direkt am Array-Element anhaengen.
+	if (!IMC || !InputConfig || !InputConfig->MoveAction)
+	{
+		return;
+	}
+
+	bool bModified = false;
+	auto HasModifierOfClass = [](const FEnhancedActionKeyMapping& Mapping, UClass* Class)
+	{
+		for (const TObjectPtr<UInputModifier>& Modifier : Mapping.Modifiers)
+		{
+			if (Modifier && Modifier->GetClass() == Class)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	auto MakeSwizzleYXZ = [this]()
+	{
+		UInputModifierSwizzleAxis* Swizzle = NewObject<UInputModifierSwizzleAxis>(this);
+		Swizzle->Order = EInputAxisSwizzle::YXZ;
+		return Swizzle;
+	};
+	auto MakeNegate = [this]()
+	{
+		UInputModifierNegate* Negate = NewObject<UInputModifierNegate>(this);
+		Negate->bX = true;
+		Negate->bY = true;
+		Negate->bZ = true;
+		return Negate;
+	};
+
+	// DefaultKeyMappings ist protected; oeffentlicher Zugriff via GetMapping(Index).
+	for (int32 MappingIndex = 0; MappingIndex < IMC->GetMappings().Num(); ++MappingIndex)
+	{
+		FEnhancedActionKeyMapping& Mapping = IMC->GetMapping(MappingIndex);
+		if (Mapping.Action != InputConfig->MoveAction)
+		{
+			continue;
+		}
+		const FKey Key = Mapping.Key;
+		if (Key == EKeys::W && !HasModifierOfClass(Mapping, UInputModifierSwizzleAxis::StaticClass()))
+		{
+			Mapping.Modifiers.Add(MakeSwizzleYXZ());
+			bModified = true;
+		}
+		else if (Key == EKeys::S)
+		{
+			if (!HasModifierOfClass(Mapping, UInputModifierSwizzleAxis::StaticClass()))
+			{
+				Mapping.Modifiers.Add(MakeSwizzleYXZ());
+				bModified = true;
+			}
+			if (!HasModifierOfClass(Mapping, UInputModifierNegate::StaticClass()))
+			{
+				Mapping.Modifiers.Add(MakeNegate());
+				bModified = true;
+			}
+		}
+		else if (Key == EKeys::A && !HasModifierOfClass(Mapping, UInputModifierNegate::StaticClass()))
+		{
+			Mapping.Modifiers.Add(MakeNegate());
+			bModified = true;
+		}
+	}
+
+	// Fehlende WASD-Keys ergaenzen.
+	auto AddIfMissing = [&](FKey Key, bool bSwizzle, bool bNegate)
+	{
+		for (const FEnhancedActionKeyMapping& Mapping : IMC->GetMappings())
+		{
+			if (Mapping.Action == InputConfig->MoveAction && Mapping.Key == Key)
+			{
+				return;
+			}
+		}
+		FEnhancedActionKeyMapping& Mapping = IMC->MapKey(InputConfig->MoveAction, Key);
+		if (bSwizzle)
+		{
+			Mapping.Modifiers.Add(MakeSwizzleYXZ());
+		}
+		if (bNegate)
+		{
+			Mapping.Modifiers.Add(MakeNegate());
+		}
+		bModified = true;
+	};
+	AddIfMissing(EKeys::W, true, false);
+	AddIfMissing(EKeys::S, true, true);
+	AddIfMissing(EKeys::D, false, false);
+	AddIfMissing(EKeys::A, false, true);
+
+	if (bModified)
+	{
+		UEnhancedInputLibrary::RequestRebuildControlMappingsUsingContext(IMC, true);
+		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] IMC %s zur Laufzeit saniert (WASD+Modifier nachgetragen)"),
+			*IMC->GetName());
+	}
+}
+
 void AWormCharacter::ApplyInputMappingContexts(bool bAttach)
 {
 	if (!InputConfig)
@@ -631,10 +836,12 @@ void AWormCharacter::ApplyInputMappingContexts(bool bAttach)
 	TArray<UInputMappingContext*> CandidateContexts;
 	if (InputConfig->DefaultMappingContext)
 	{
+		SanitizeMoveIMC(InputConfig->DefaultMappingContext);
 		CandidateContexts.Add(InputConfig->DefaultMappingContext);
 	}
 	if (InputConfig->AimMappingContext)
 	{
+		SanitizeMoveIMC(InputConfig->AimMappingContext);
 		CandidateContexts.Add(InputConfig->AimMappingContext);
 	}
 	if (InputConfig->NinjaRopeMappingContext)
@@ -649,6 +856,15 @@ void AWormCharacter::ApplyInputMappingContexts(bool bAttach)
 		{
 			Subsystem->AddMappingContext(Context, 0);
 			ActiveMappingContexts.Add(const_cast<UInputMappingContext*>(Context));
+		}
+		// Safety-Net: Transienten Runtime-IMC mit guaranteed WASD+Moddifiern attachen,
+		// falls die Asset-IMCs nach der Sanierung immer noch kein korrektes
+		// WASD-Mapping abdecken sollte.
+		if (UInputMappingContext* RuntimeIMC = EnsureRuntimeMoveIMC())
+		{
+			Subsystem->AddMappingContext(RuntimeIMC, 1);
+			ActiveMappingContexts.Add(RuntimeIMC);
+			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC an Subsystem attached (Priority 1)"));
 		}
 		bMappingContextsAttached = true;
 	}
@@ -726,7 +942,10 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 
 	FVector2D MoveAxis = RawAxis;
 
-	// Debug: Roh-Achsen aus Input-System
+	// WASD-Debounce: Bei fehlerhaftem IMC (alle Keys fuellen nur X-Achse, z.B.
+	// nach Python-Asset-Korruption ohne Swizzle-Modifier) wuerde W wie D wirken.
+	// Keys mit |X|~1 und Y~0 koennen A/D oder korrektes W sein — erst wenn eine
+	// zweite Quelle (Y-Achse) gegensteuert, entscheidet sich die Achse.
 	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove RawAxis=(%.2f, %.2f)"), RawAxis.X, RawAxis.Y);
 
 	if (MoveAxis.IsNearlyZero())

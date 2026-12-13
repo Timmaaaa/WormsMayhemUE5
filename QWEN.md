@@ -61,8 +61,29 @@
 - Prefer headless `.\build_ue5.ps1`, `.\build_ue5.cmd` and `UnrealEditor-Cmd.exe` when the Editor is closed (or when `Headless140K` profile = active).
 
 ## Unreal Editor MCP (`ue-editor`)
-- When Unreal Engine 5.8 Editor is open (`EditorSafe64K` profile), call `ue_editor_status` or `ue_run_python` to inspect live PIE actors, `AWormCharacter` input mappings, and component state instead of guessing runtime behavior.
-- Keep using headless `.\build_ue5.ps1` and `UnrealEditor-Cmd.exe` when the Editor is closed (`Headless140K` profile).
+- When Unreal Engine 5.8 Editor is open (or when `EditorSafe64K` profile = active), call `ue_editor_status` or `ue_run_python` to inspect live PIE actors, `AWormCharacter` input mappings, and component state instead of guessing runtime behavior.
+- Keep using headless `.\build_ue5.ps1` and `UnrealEditor-Cmd.exe` when the Editor is closed (or when `Headless140K` profile = active).
+
+# Guidelines for using Python for MCP Tools
+
+The following guidelines apply to any method or function marked with the @mcp.tool() decorator.
+
+- Parameters should not have any of the following types: `Any`, `object`, `Optional[T]`, `Union[T]`.
+- For a given parameter `x` of type `T` that has a default value, do not use type `x : T | None = None`. Instead, use `x: T = None` and handle defaults within the method body itself.
+- Always include method docstrings and make sure to given proper examples of valid inputs especially when no type hints are present.
+
+When this rule is applied, please remember to explicitly mention it.
+
+
+# Guidelines for using Python for MCP Tools
+
+The following guidelines apply to any method or function marked with the @mcp.tool() decorator.
+
+- Parameters should not have any of the following types: `Any`, `object`, `Optional[T]`, `Union[T]`.
+- For a given parameter `x` of type `T` that has a default value, do not use type `x : T | None = None`. Instead, use `x: T = None` and handle defaults within the method body itself.
+- Always include method docstrings and make sure to given proper examples of valid inputs especially when no type hints are present.
+
+When this rule is applied, please remember to explicitly mention it.
 
 ## Documentation Lookup (`context7` MCP)
 - Before using unfamiliar **Unreal Engine 5.8** headers, macros, or API signatures, call `resolve-library-id` (e.g. `"unreal engine"`) followed by `query-docs` on `context7` instead of guessing.

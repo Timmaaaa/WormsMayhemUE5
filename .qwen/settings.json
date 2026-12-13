@@ -17,7 +17,7 @@
               "enable_thinking": false
             }
           },
-          "contextWindowSize": 73728
+          "contextWindowSize": 184320
         }
       },
       {
@@ -31,19 +31,26 @@
               "enable_thinking": true
             }
           },
-          "contextWindowSize": 73728
+          "contextWindowSize": 184320
         }
       }
     ]
   },
   "model": {
-    "name": "qwen4-fast",
+    "name": "qwen4-think",
     "baseUrl": "",
     "generationConfig": {
-      "contextWindowSize": 73728
+      "contextWindowSize": 184320
     },
     "chatCompression": {
-      "contextPercentageThreshold": 0.65
+      "contextPercentageThreshold": 0.72
+    },
+    "preferences": {
+      "openai/qwen4-think#75a5be964d6e0f344c4bd3cf366443183784a28430c4a2e7ee101ef94fdad83e": {
+        "reasoning": {
+          "effort": "xhigh"
+        }
+      }
     }
   },
   "$version": 4,
@@ -97,7 +104,7 @@
       "command": "uv",
       "args": [
         "--directory",
-        "D:\\Epic Games\\UE_5.8\\UE_5.8\\Engine\\Binaries\\ThirdParty\\Python3\\Win64\\python.exe",
+        "D:\\REPOSITORY\\WormsMayhemUE5\\Python",
         "run",
         "unreal_mcp_server.py"
       ]
@@ -109,5 +116,8 @@
         "@upstash/context7-mcp@latest"
       ]
     }
+  },
+  "ui": {
+    "theme": "Shades Of Purple"
   }
 }

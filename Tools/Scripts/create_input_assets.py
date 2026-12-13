@@ -28,11 +28,20 @@ def ensure_asset(asset_path, factory, asset_class):
     name = asset_path.rsplit("/", 1)[-1]
     folder = asset_path.rsplit("/", 1)[0]
     unreal.log(f"[ENSURE] Creating {asset_path} (name={name}, folder={folder})")
+
+    # UE 5.8 commandlet: Source-Control-CheckOut (Git) blockiert create_asset.
+    # SystemLibrary.disable_source_control() umgeht das im Headless-Kontext.
+    try:
+        unreal.SystemLibrary.disable_source_control()
+    except Exception:
+        pass
+
     result = AT.create_asset(name, folder, asset_class, factory)
     if result:
         unreal.log(f"[ENSURE] Created successfully: {asset_path}")
-    else:
-        unreal.log_error(f"[ENSURE] FAILED to create: {asset_path} (result={result})")
+        return result
+
+    unreal.log_error(f"[ENSURE] FAILED to create: {asset_path} (result={result})")
     return result
 
 
@@ -151,12 +160,12 @@ def create_imcs(actions):
     if imc:
         imc.unmap_all()
         ia_move = actions.get("IA_Move")
-        # W = vorwärts (Y+), S = rückwärts (Y-), A = links (X-), D = rechts (X+)
-        # Swizzle YXZ wird NICHT mehr benötigt — Enhanced Input liefert bereits
-        # korrekte Achsen für WASD (X=horizontal, Y=vertikal).
-        map_with_modifiers(imc, ia_move, "W", None)
-        map_with_modifiers(imc, ia_move, "S", [make_negate()])
-        map_with_modifiers(imc, ia_move, "D", None)
+        # Swizzle YXZ ist load-bearing: es teilt Enhanced Input mit, welche
+        # Achsenkomponente (X vs Y) jede Taste fuellt. Ohne Swizzle fuellen
+        # alle Keys dieselbe Komponente → RawAxis=(1,0) fuer WASD.
+        map_with_modifiers(imc, ia_move, "W", [make_swizzle_yxz()])
+        map_with_modifiers(imc, ia_move, "S", [make_swizzle_yxz(), make_negate()])
+        map_with_modifiers(imc, ia_move, "D")
         map_with_modifiers(imc, ia_move, "A", [make_negate()])
 
         map_with_modifiers(imc, actions.get("IA_Look"), "Mouse2D")
@@ -189,10 +198,9 @@ def create_imcs(actions):
         # ohne diese Mappings ist die Bewegung tot, sobald IMC_WormAim
         # aktiv ist (IA_Move feuert dann nicht mehr).
         ia_move = actions.get("IA_Move")
-        # W = vorwärts (Y+), S = rückwärts (Y-), A = links (X-), D = rechts (X+)
-        map_with_modifiers(imc, ia_move, "W", None)
-        map_with_modifiers(imc, ia_move, "S", [make_negate()])
-        map_with_modifiers(imc, ia_move, "D", None)
+        map_with_modifiers(imc, ia_move, "W", [make_swizzle_yxz()])
+        map_with_modifiers(imc, ia_move, "S", [make_swizzle_yxz(), make_negate()])
+        map_with_modifiers(imc, ia_move, "D")
         map_with_modifiers(imc, ia_move, "A", [make_negate()])
         map_with_modifiers(imc, actions.get("IA_Look"), "Mouse2D")
         for action_name, key_name in [("IA_ToggleAim", "RightMouseButton"), ("IA_ChargeFire", "LeftMouseButton"), ("IA_CycleWeapon", "Tab")]:

@@ -344,12 +344,26 @@ public:
 	void HandleJump();
 	void UpdateAimTrajectoryPreview();
 
+	/** Stellt WASD-Mappings (Swizzle YXZ / Negate) auf einem transienten Runtime-IMC her.
+	 *  Asset-IMCs koennen Modifier ueber Python-Tools verlieren (Kopie-Referenz bei map_key);
+	 *  C++-Runtime-Mapping ist die autoritative Quelle fuer WASD. */
+	UInputMappingContext* EnsureRuntimeMoveIMC();
+	/** True, wenn die WASD-Mappings (IA_Move + W/A/S/D) auf dem Runtime-IMC sitzen. */
+	bool IsMoveIMCSanitized(const UInputMappingContext* IMC) const;
+
 private:
 
 	/** MappingContexts des possessenden Controllers (Hot-Seat: Add/Remove symmetrisch). */
 	void ApplyInputMappingContexts(bool bAttach);
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UInputMappingContext>> ActiveMappingContexts;
+
+	/** Transienter Runtime-IMC (pro Character); wird in ApplyInputMappingContexts attached. */
+	UPROPERTY(Transient)
+	TObjectPtr<UInputMappingContext> RuntimeMoveIMC;
+
+	/** Saniert ein Asset-IMC zur Laufzeit: traegt fehlende WASD-Keys + Swizzle/Negate-Modifier nach. */
+	void SanitizeMoveIMC(UInputMappingContext* IMC);
 
 	UPROPERTY(Transient)
 	TObjectPtr<AWormWeaponToolBase> SelectedWeapon;
