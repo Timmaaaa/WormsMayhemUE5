@@ -88,6 +88,14 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 		MaxTeamCount = FMath::Clamp(ActiveScheme->MaxTeamCount, 2, 6);
 		WormsPerTeam = ActiveScheme->bIsRealTimeMode ? 1 : ActiveScheme->WormsPerTeam;
 
+		// P5.1D: Hot-Seat-Modus aus Scheme übernehmen.
+		bIsHotSeatActive = ActiveScheme->bEnableHotSeat;
+		if (bIsHotSeatActive)
+		{
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Hot-Seat-Modus aktiv (SharedTeam=%d)"),
+				ActiveScheme->bAllowSharedTeam ? 1 : 0);
+		}
+
 		// P2.3: Level-Wind aus Scheme setzen.
 		if (ActiveScheme->WindStrength > 0.0f)
 		{
@@ -137,6 +145,110 @@ void AWormGameMode::RestartPlayer(AController* NewPlayer)
 	{
 		NewPlayer->Possess(ActiveWorm);
 	}
+}
+
+// --- P5.1D: Hot-Seat + Online Hybrid-Modus ---
+
+void AWormGameMode::PostLogin(APlayerController* NewPlayer)
+{
+	Super::PostLogin(NewPlayer);
+
+	if (!NewPlayer)
+	{
+		return;
+	}
+
+	// Track local controllers for hot-seat mode.
+	if (NewPlayer->IsLocalPlayerController())
+	{
+		const int32 LocalIdx = LocalControllerCount;
+		LocalControllerCount++;
+
+		// Assign team based on hot-seat index (round-robin if shared team allowed).
+		int32 AssignedTeam = 0;
+		if (bIsHotSeatActive && ActiveScheme && ActiveScheme->bAllowSharedTeam)
+		{
+			// Shared team: all local controllers go to team 0.
+			AssignedTeam = 0;
+		}
+		else if (bIsHotSeatActive)
+		{
+			// Separate teams: round-robin assignment.
+			AssignedTeam = LocalIdx % MaxTeamCount;
+		}
+
+		AssignLocalControllerTeam(NewPlayer, AssignedTeam);
+		LocalControllerTeamAssignments.Add(AssignedTeam);
+
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Hot-Seat Controller assigned to Team %d (LocalIdx=%d, HotSeat=%d)"),
+			AssignedTeam, LocalIdx, bIsHotSeatActive ? 1 : 0);
+	}
+}
+
+void AWormGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)
+{
+	// Call parent implementation.
+	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
+
+	// In hot-seat mode, ensure the player gets a proper pawn.
+	if (bIsHotSeatActive && NewPlayer && NewPlayer->IsLocalPlayerController())
+	{
+		const int32 HotSeatIdx = GetHotSeatIndex(NewPlayer);
+		if (HotSeatIdx >= 0 && HotSeatIdx < LocalControllerTeamAssignments.Num())
+		{
+			const int32 TeamIdx = LocalControllerTeamAssignments[HotSeatIdx];
+			// Possess a worm from the assigned team queue.
+			const TArray<TObjectPtr<AWormCharacter>>& Queue = GetTeamQueueByIndex(TeamIdx);
+			if (Queue.Num() > 0 && Queue[0])
+			{
+				NewPlayer->Possess(Queue[0].Get());
+				UE_LOG(LogTemp, Log, TEXT("WormGameMode: Hot-Seat Player possessed Worm from Team %d"),
+					TeamIdx);
+			}
+		}
+	}
+}
+
+void AWormGameMode::AssignLocalControllerTeam(APlayerController* PC, int32 TeamIndex)
+{
+	if (!PC)
+	{
+		return;
+	}
+
+	// Update PlayerState with the assigned team.
+	AWormPlayerState* PS = GetWormPlayerState(PC);
+	if (PS)
+	{
+		PS->TeamIndex = FMath::Clamp(TeamIndex, 0, MaxTeamCount - 1);
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: AssignLocalControllerTeam — %s -> Team %d"),
+			*PC->GetName(), TeamIndex);
+	}
+}
+
+int32 AWormGameMode::GetHotSeatIndex(APlayerController* PC) const
+{
+	if (!PC || !PC->IsLocalPlayerController())
+	{
+		return -1;
+	}
+
+	// Count how many local controllers were registered before this one.
+	// We use the order of PlayerControllers in the world.
+	int32 Index = 0;
+	for (TActorIterator<AController> It(GetWorld()); It; ++It)
+	{
+		APlayerController* PCIter = Cast<APlayerController>(*It);
+		if (PCIter && PCIter->IsLocalPlayerController())
+		{
+			if (PCIter == PC)
+			{
+				return Index;
+			}
+			++Index;
+		}
+	}
+	return -1;
 }
 
 void AWormGameMode::PopulateWeaponPayloads()

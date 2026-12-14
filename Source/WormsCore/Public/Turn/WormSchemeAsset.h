@@ -161,4 +161,14 @@ public:
 	/** Insel-Seed für deterministische Terrain-Rekonstruktion auf Clients (Multiplayer). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level|Network")
 	int32 IslandSeed = 1337;
+
+	// --- P5.1D: Hot-Seat + Online Hybrid-Modus ---
+
+	/** Aktiviert Hot-Seat-Modus: mehrere lokale Controller an einem PC koennen gemeinsam spielen. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Match|Hybrid")
+	bool bEnableHotSeat = false;
+
+	/** Erlaubt lokalen Spielern, sich ein Team zu teilen (Shared-Team statt eigenem Team). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Match|Hybrid")
+	bool bAllowSharedTeam = false;
 };

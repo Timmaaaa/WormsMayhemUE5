@@ -94,6 +94,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Lobby")
 	void AddLocalPlayer(const FString& PlayerName);
 
+	/** Fügt lokalen Spieler mit explizitem Team hinzu (P5.1D Hot-Seat). */
+	UFUNCTION(BlueprintCallable, Category = "Lobby")
+	void AddLocalPlayerWithTeam(const FString& PlayerName, int32 TeamIndex);
+
 	/** Fügt Remote-Spieler hinzu (für Tests). */
 	UFUNCTION(BlueprintCallable, Category = "Lobby")
 	void AddRemotePlayer(const FString& PlayerName, int32 TeamIndex);

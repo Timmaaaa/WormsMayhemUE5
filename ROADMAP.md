@@ -196,7 +196,8 @@
 #### C. Multiplayer-Spielmodi & Hybrid-Regeln
 - [x] **Multi-Team, Echtzeit & Allianzen:** Klassisches Free-for-All (bis zu 6 Teams), Team-Deathmatch (2v2 / 3v3), **Simultan-Echtzeit-Matches (3D & 2D)** sowie **Online-Koop** gemeinsam gegen KI-Teams oder OpenWorld-Forts
   - **P5.1C Fortschritt:** `UWormSchemeAsset` MaxTeamCount (2-6) + WormsPerTeam, `AWormGameMode` Team0Queue..Team5Queue als separate UPROPERTY + `GetTeamQueueByIndex()` switch-accessor, `AWormGameState::TeamWormCounts` (TArray<int32>) + `UpdateTeamCounts()`, InitGame clamped MaxTeamCount + Echtzeit erzwingt WormsPerTeam=1, 3 Tests `Worms.P5_1C.*` (MultiTeamScheme, TeamQueueAccess, GameStateTeamCounts) · Build Exit 0, 85/85 Tests grün
-- [ ] **Hot-Seat + Online Hybrid-Modus:** Mehrere lokale Spieler an einem PC können gemeinsam als eigene Teams in einer Online-Lobby gegen Remote-Spieler antreten
+- [x] **Hot-Seat + Online Hybrid-Modus:** Mehrere lokale Spieler an einem PC können gemeinsam als eigene Teams in einer Online-Lobby gegen Remote-Spieler antreten
+  - **P5.1D Fortschritt:** `UWormSchemeAsset` bEnableHotSeat + bAllowSharedTeam, `AWormGameMode` PostLogin/HandleStartingNewPlayer/AssignLocalControllerTeam/GetHotSeatIndex overrides, LocalControllerTeamAssignments TArray, `UWormPreMatchLobby::AddLocalPlayerWithTeam()`, 3 Tests `Worms.P5_1D.*` (HotSeatScheme, HotSeatLobby, GameModeHotSeat) · Build Exit 0, 88/88 Tests grün
 - [ ] **Turnier- & Fairness-Optionen:** Host-Schalter für *„Pure Classic Rules (Meta-Perks deaktiviert)“*, Rundenzeit-Limits, Sudden-Death-Regeln und Zufalls-Spawn-Verteilung
 
 #### D. Kommunikation, Taunts, Zuschauer-Modus & Killcam

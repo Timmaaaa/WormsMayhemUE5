@@ -69,6 +69,16 @@ void UWormPreMatchLobby::AddLocalPlayer(const FString& PlayerName)
 	OnPlayerReadyChanged.Broadcast(PlayerSlots.Num() - 1);
 }
 
+void UWormPreMatchLobby::AddLocalPlayerWithTeam(const FString& PlayerName, int32 TeamIndex)
+{
+	FWormLobbyPlayerSlot Slot;
+	Slot.PlayerName = PlayerName;
+	Slot.bIsLocalPlayer = true;
+	Slot.TeamIndex = TeamIndex;
+	PlayerSlots.Add(Slot);
+	OnPlayerReadyChanged.Broadcast(PlayerSlots.Num() - 1);
+}
+
 void UWormPreMatchLobby::AddRemotePlayer(const FString& PlayerName, int32 TeamIndex)
 {
 	FWormLobbyPlayerSlot Slot;

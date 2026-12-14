@@ -248,6 +248,32 @@ public:
 	/** Beendet den aktuellen Zug (TurnEnd-Transition). */
 	void AdvanceToTurnEnd();
 
+	// --- P5.1D: Hot-Seat + Online Hybrid-Modus ---
+
+	/** True, wenn Hot-Seat-Modus aktiv ist (mehrere lokale Controller an einem PC). */
+	UPROPERTY(BlueprintReadOnly, Category = "Hybrid")
+	bool bIsHotSeatActive = false;
+
+	/** Anzahl lokaler Controller (Hot-Seat-Spieler; 1 = Standard). */
+	UPROPERTY(BlueprintReadOnly, Category = "Hybrid")
+	int32 LocalControllerCount = 0;
+
+	/** Team-Zuweisung pro lokalem Controller-Index (0-basiert). */
+	UPROPERTY(BlueprintReadOnly, Category = "Hybrid")
+	TArray<int32> LocalControllerTeamAssignments;
+
+	/** Override: PostLogin — weist jedem lokalen Controller ein Team zu. */
+	virtual void PostLogin(APlayerController* NewPlayer) override;
+
+	/** Override: HandleStartingNewPlayer — Hot-Seat-Team-Zuweisung. */
+	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
+
+	/** Weist einem lokalen Controller ein Team zu (basierend auf Hot-Seat-Index). */
+	void AssignLocalControllerTeam(APlayerController* PC, int32 TeamIndex);
+
+	/** Gibt den Hot-Seat-Index eines PlayerControllers zurueck (-1 wenn nicht lokal). */
+	int32 GetHotSeatIndex(APlayerController* PC) const;
+
 private:
 	void SetupTeamQueues();
 	void EndCurrentTurn();
