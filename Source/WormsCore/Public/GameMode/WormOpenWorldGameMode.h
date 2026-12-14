@@ -7,6 +7,7 @@
 class AWormCharacter;
 class AWormVoxelWorld;
 class UWormProgressionSubsystem;
+class AWormFort;
 
 /**
  * P4.2a: OpenWorld-GameMode für die große Overworld-Oberwelt.
@@ -65,6 +66,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Wind")
 	FVector WindVelocity = FVector::ZeroVector;
 
+	/** Liste aller gespawnten Forts (P4.2b). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Forts")
+	TArray<TObjectPtr<AWormFort>> SpawnedForts;
+
 	/** Wechselt zum nächsten Wurm im Squad. */
 	UFUNCTION(BlueprintCallable, Category = "OpenWorld|Squad")
 	void CycleToNextWorm();
@@ -85,4 +90,7 @@ protected:
 private:
 	/** Spawned die Overworld-Voxel-Welt. */
 	void SpawnVoxelWorld();
+
+	/** Spawned gegnerische Forts (P4.2b). */
+	void SpawnForts();
 };

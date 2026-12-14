@@ -4,6 +4,7 @@
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Voxel/WormIslandGenerator.h"
 #include "Progression/WormProgressionSubsystem.h"
+#include "World/WormFort.h"
 #include "Engine/DirectionalLight.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Engine/SkyLight.h"
@@ -36,6 +37,9 @@ void AWormOpenWorldGameMode::InitGame(const FString& MapName, const FString& Opt
 
 	// Lighting-Fallbacks.
 	SpawnLightingFallback();
+
+	// Gegnerische Forts spawnen (P4.2b).
+	SpawnForts();
 }
 
 void AWormOpenWorldGameMode::StartPlay()
@@ -204,4 +208,40 @@ void AWormOpenWorldGameMode::SpawnLightingFallback()
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Lighting-Fallbacks gespawned"));
+}
+
+void AWormOpenWorldGameMode::SpawnForts()
+{
+	// 3 Forts spawnen (Rost-Brigade, Tiefsee-Korsaren, Obsidian-Garde).
+	const int32 NumForts = 3;
+
+	for (int32 i = 0; i < NumForts; ++i)
+	{
+		FVector SpawnLocation(1000.0f * i, 2000.0f, 500.0f);
+
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		AWormFort* Fort = GetWorld()->SpawnActor<AWormFort>(
+			FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+
+		if (Fort)
+		{
+			Fort->SetActorLocation(SpawnLocation);
+
+			// Weise Fraktion zu.
+			switch (i)
+			{
+			case 0: Fort->Faction = EWormFortFaction::RostBrigade; Fort->FortName = TEXT("Rost-Brigade Festung"); break;
+			case 1: Fort->Faction = EWormFortFaction::TiefseeKorsaren; Fort->FortName = TEXT("Tiefsee-Korsaren Basis"); break;
+			case 2: Fort->Faction = EWormFortFaction::ObsidianGarde; Fort->FortName = TEXT("Obsidian-Garde Zitadelle"); break;
+			}
+
+			SpawnedForts.Add(Fort);
+			UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Fort '%s' gespawned bei (%.0f, %.0f, %.0f)"),
+				*Fort->FortName, SpawnLocation.X, SpawnLocation.Y, SpawnLocation.Z);
+		}
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: %d Forts gespawned"), SpawnedForts.Num());
 }

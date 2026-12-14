@@ -83,19 +83,6 @@
         "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\DuckDuckGoMCP\\ddg_mcp.py"
       ]
     },
-    "ue-mcp": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/chongdashu/unreal-mcp",
-        "unreal-mcp"
-      ],
-      "env": {
-        "UE_PROJECT_PATH": "D:\\REPOSITORY\\WormsMayhemUE5\\WormsMayhem.uproject",
-        "UE_ENGINE_DIR": "D:\\Epic Games\\UE_5.8\\UE_5.8",
-        "UNREAL_ENGINE_PATH": "D:\\Epic Games\\UE_5.8\\UE_5.8"
-      }
-    },
     "ue-editor": {
       "command": "python",
       "args": [

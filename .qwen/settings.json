@@ -1,112 +1,112 @@
 {
-  "security": {
-    "auth": {
-      "selectedType": "openai"
-    }
-  },
-  "modelProviders": {
-    "openai": [
-      {
-        "id": "qwen4-fast",
-        "name": "Qwen4 35B-A3B (Fast / No-Think)",
-        "baseUrl": "http://127.0.0.1:8080/v1",
-        "envKey": "OPENAI_API_KEY",
-        "generationConfig": {
-          "extra_body": {
-            "chat_template_kwargs": {
-              "enable_thinking": false
-            }
-          },
-          "contextWindowSize": 184320
-        }
-      },
-      {
-        "id": "qwen4-think",
-        "name": "Qwen4 35B-A3B (Thinking Mode)",
-        "baseUrl": "http://127.0.0.1:8080/v1",
-        "envKey": "OPENAI_API_KEY",
-        "generationConfig": {
-          "extra_body": {
-            "chat_template_kwargs": {
-              "enable_thinking": true
-            }
-          },
-          "contextWindowSize": 184320
-        }
-      }
-    ]
-  },
-  "model": {
-    "name": "qwen4-fast",
-    "baseUrl": "",
-    "generationConfig": {
-      "contextWindowSize": 184320
-    },
-    "chatCompression": {
-      "contextPercentageThreshold": 0.72
-    },
-    "preferences": {
-      "openai/qwen4-think#75a5be964d6e0f344c4bd3cf366443183784a28430c4a2e7ee101ef94fdad83e": {
-        "reasoning": {
-          "effort": "xhigh"
-        }
-      }
-    }
-  },
-  "$version": 4,
-  "permissions": {
-    "allow": [
-      "Bash(findstr *)",
-      "mcp__worms-graph__query_impact",
-      "mcp__worms-graph__search_symbols",
-      "mcp__worms-graph__get_architecture_map",
-      "mcp__duckduckgo__ddg_search",
-      "mcp__duckduckgo__ddg_read_url",
-      "mcp__ue-editor__ue_editor_status",
-      "mcp__ue-editor__ue_run_python",
-      "mcp__ue-editor__ue_console_cmd",
-      "mcp__context7__resolve-library-id",
-      "mcp__context7__query-docs"
-    ]
-  },
-  "mcpServers": {
-    "worms-graph": {
-      "command": "python",
-      "args": [
-        "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\CodeGraphMCP\\worms_graph_mcp.py",
-        "D:\\REPOSITORY\\WormsMayhemUE5"
-      ]
-    },
-    "duckduckgo": {
-      "command": "python",
-      "args": [
-        "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\DuckDuckGoMCP\\ddg_mcp.py"
-      ]
-    },
-    "ue-editor": {
-      "command": "python",
-      "args": [
-        "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\UnrealEditorMCP\\ue_editor_mcp.py"
-      ]
-    },
-    "unrealMCP": {
-      "command": "uv",
-      "args": [
-        "--directory",
-        "D:\\REPOSITORY\\WormsMayhemUE5\\Python",
-        "run",
-        "unreal_mcp_server.py"
-      ]
-    },
-    "context7": {
-      "command": "npx.cmd",
-      "args": [
-        "-y",
-        "@upstash/context7-mcp@latest"
-      ]
-    }
-  },
-  "ui": {
-    "theme": "Shades Of Purple"
-  }
+    "security":  {
+                     "auth":  {
+                                  "selectedType":  "openai"
+                              }
+                 },
+    "modelProviders":  {
+                           "openai":  [
+                                          {
+                                              "id":  "qwen4-fast",
+                                              "name":  "Qwen4 35B-A3B (Fast / No-Think)",
+                                              "baseUrl":  "http://127.0.0.1:8080/v1",
+                                              "envKey":  "OPENAI_API_KEY",
+                                              "generationConfig":  {
+                                                                       "extra_body":  {
+                                                                                          "chat_template_kwargs":  {
+                                                                                                                       "enable_thinking":  false
+                                                                                                                   }
+                                                                                      },
+                                                                       "contextWindowSize":  114688
+                                                                   }
+                                          },
+                                          {
+                                              "id":  "qwen4-think",
+                                              "name":  "Qwen4 35B-A3B (Thinking Mode)",
+                                              "baseUrl":  "http://127.0.0.1:8080/v1",
+                                              "envKey":  "OPENAI_API_KEY",
+                                              "generationConfig":  {
+                                                                       "extra_body":  {
+                                                                                          "chat_template_kwargs":  {
+                                                                                                                       "enable_thinking":  true
+                                                                                                                   }
+                                                                                      },
+                                                                       "contextWindowSize":  114688
+                                                                   }
+                                          }
+                                      ]
+                       },
+    "model":  {
+                  "name":  "qwen4-fast",
+                  "baseUrl":  "",
+                  "generationConfig":  {
+                                           "contextWindowSize":  114688
+                                       },
+                  "chatCompression":  {
+                                          "contextPercentageThreshold":  0.72
+                                      },
+                  "preferences":  {
+                                      "openai/qwen4-think#75a5be964d6e0f344c4bd3cf366443183784a28430c4a2e7ee101ef94fdad83e":  {
+                                                                                                                                  "reasoning":  {
+                                                                                                                                                    "effort":  "xhigh"
+                                                                                                                                                }
+                                                                                                                              }
+                                  }
+              },
+    "$version":  4,
+    "permissions":  {
+                        "allow":  [
+                                      "Bash(findstr *)",
+                                      "mcp__worms-graph__query_impact",
+                                      "mcp__worms-graph__search_symbols",
+                                      "mcp__worms-graph__get_architecture_map",
+                                      "mcp__duckduckgo__ddg_search",
+                                      "mcp__duckduckgo__ddg_read_url",
+                                      "mcp__ue-editor__ue_editor_status",
+                                      "mcp__ue-editor__ue_run_python",
+                                      "mcp__ue-editor__ue_console_cmd",
+                                      "mcp__context7__resolve-library-id",
+                                      "mcp__context7__query-docs"
+                                  ]
+                    },
+    "mcpServers":  {
+                       "worms-graph":  {
+                                           "command":  "python",
+                                           "args":  [
+                                                        "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\CodeGraphMCP\\worms_graph_mcp.py",
+                                                        "D:\\REPOSITORY\\WormsMayhemUE5"
+                                                    ]
+                                       },
+                       "duckduckgo":  {
+                                          "command":  "python",
+                                          "args":  [
+                                                       "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\DuckDuckGoMCP\\ddg_mcp.py"
+                                                   ]
+                                      },
+                       "ue-editor":  {
+                                         "command":  "python",
+                                         "args":  [
+                                                      "D:\\REPOSITORY\\WormsMayhemUE5\\Tools\\UnrealEditorMCP\\ue_editor_mcp.py"
+                                                  ]
+                                     },
+                       "unrealMCP":  {
+                                         "command":  "uv",
+                                         "args":  [
+                                                      "--directory",
+                                                      "D:\\REPOSITORY\\WormsMayhemUE5\\Python",
+                                                      "run",
+                                                      "unreal_mcp_server.py"
+                                                  ]
+                                     },
+                       "context7":  {
+                                        "command":  "npx.cmd",
+                                        "args":  [
+                                                     "-y",
+                                                     "@upstash/context7-mcp@latest"
+                                                 ]
+                                    }
+                   },
+    "ui":  {
+               "theme":  "Shades Of Purple"
+           }
 }

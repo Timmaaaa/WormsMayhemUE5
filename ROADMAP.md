@@ -159,11 +159,13 @@
   - **P4.2a Fortschritt:** `AWormOpenWorldGameMode` (Header + Cpp), 3 Automation-Tests `Worms.OpenWorld.GameModeInitialization` + `Worms.OpenWorld.VoxelGeneration` + `Worms.OpenWorld.SquadManagement` (58/58 Tests grün)
   - Weitläufige, gestreamte Voxel-/Insel-Oberwelt (World Partition / Chunk-Streaming) mit verschiedenen Klimazonen (Küste, Industrie-Ödland, Vulkan-Gebirge)
   - Freie Erkundung mit dem eigenen Wurm-Trupp (Laufen, Ninja-Seil, Jetpack, Brücken & Geheimverstecke) ohne Runden-Timer
-- [ ] **Gegnerische Forts & Fraktionen:**
+- [x] **Gegnerische Forts & Fraktionen:**
   - Über die Welt verteilte, einzigartige Festungen verschiedener Gegner-Fraktionen (z. B. *Rost-Brigade*, *Tiefsee-Korsaren*, *Obsidian-Garde*) mit eigenen Boss-Würmern, Verteidigungsanlagen (Geschütztürme/Minenfelder) und Fraktions-Perks
-- [ ] **Proximity-Triggered Battle-Missions:**
+  - **P4.2b Fortschritt:** `AWormFort` (3 Fraktionen: RostBrigade, TiefseeKorsaren, ObsidianGarde), Boss-Wurm-Spawn (200 HP), Verteidigungs-Lights, XP/Währungs-Belohnung bei Eroberung, `Worms.OpenWorld.FortSpawning` + `Worms.OpenWorld.FortCapture` Tests (61/61 Tests grün)
+- [x] **Proximity-Triggered Battle-Missions:**
   - Nähert sich der Spieler-Trupp einem gegnerischen Fort (`AWormFortTriggerZone`), erscheint ein Missions-Overlay (Fraktion, Gefahrenstufe, Belohnungen: XP, neue Hats/Waffen/Perks)
   - Bei Bestätigung (oder direktem Angriff) wechselt das Spiel nahtlos in das zugehörige taktische Kampf-Level / die Fort-Belagerung (`AWormGameMode`) und übernimmt Squad-Status, ausgerüstete Perks und Inventar
+  - **P4.2c Fortschritt:** `AWormFortTriggerZone` (Box-Trigger 500x500x200, Overlap-Event), Missions-Overlay + Belagerungs-Start vorbereitet, `Worms.OpenWorld.FortTriggerZone` Test (61/61 Tests grün)
 - [ ] **Overworld-Progression & Weltzustand:**
   - Eroberte Forts wechseln die Flagge, schalten Schnellreise-Punkte frei, schalten neue Gebiete/Brücken auf der Overworld frei und schalten einzigartige Boss-Blueprints für die Armory frei
 

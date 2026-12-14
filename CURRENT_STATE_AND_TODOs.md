@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-13 · **P1.2 Hauptmenü-Navigation vervollständigen (Sub-Panel-System)** · Build grün (Exit 0) · 63/63 Tests · Branch `main`
+2026-12-14 · **P4.2b Gegnerische Forts & Fraktionen + P4.2c Proximity-Triggered Battle-Missions** · Build grün (Exit 0) · 61/61 Fort-Tests · Branch `main`
 
 ## Current State
 
@@ -48,6 +48,8 @@
 - [x] **P4.1 – Map-Creator Random Map Preview & Bake**: `AWormMapEditorMode` + `UWormMapEditorWidget` (Seed/Randomize, Live-Preview-Kamera, Biome/Scale/Cavern/Bridge/Mirror, Spawn/Barrel-Marker, Bake -> Editable Chunks, Sculpting, `.wmap` & Mod-Export, `Worms.MapEditor.RandomMapPreviewAndBake`) · 45/45 Tests grün
 - [x] **P4.1 – Sculpting Brushes & Object Placement**: `EWormSculptBrushShape` (Sphere/Box/Cylinder), `EWormSculptMode` (Add/Subtract/Smooth), `SculptWithBrush()` mit Mirror-Symmetrie (X-Achse), `PlaceObjectMarker()`/`RemoveObjectMarker()`, `.wmap`-Persistenz `placedObjects`, Tests `Worms.MapEditor.SculptingBrushes` + `Worms.MapEditor.ObjectPlacement` · 55/55 Tests grün
 - [x] **P4.2a – OpenWorld GameMode + Overworld Voxel-Streaming**: `AWormOpenWorldGameMode` (Squad-Verwaltung `CycleToNextWorm()`/`PossessActiveWorm()`, prozedurale Archipel-Generierung via `FWormIslandParams`, Lighting-Fallback, deterministische Wind-Berechnung), 3 Tests `Worms.OpenWorld.GameModeInitialization` + `Worms.OpenWorld.VoxelGeneration` + `Worms.OpenWorld.SquadManagement` · 58/58 Tests grün
+- [x] **P4.2b – Gegnerische Forts & Fraktionen**: `AWormFort` (3 Fraktionen: RostBrigade, TiefseeKorsaren, ObsidianGarde), Boss-Wurm-Spawn (200 HP, 1.5x Scale), Verteidigungs-Lights (PointLight 5000 intensity), XP/Währungs-Belohnung bei Eroberung (`UWormProgressionSubsystem`), `CaptureFort()` + `IsCaptured()`, 2 Tests `Worms.OpenWorld.FortSpawning` + `Worms.OpenWorld.FortCapture` · 61/61 Tests grün
+- [x] **P4.2c – Proximity-Triggered Battle-Missions**: `AWormFortTriggerZone` (AVolume + UBoxComponent 500x500x200, Overlap-Event, Missions-Overlay-Stub, Belagerungs-Start-Stub), 1 Test `Worms.OpenWorld.FortTriggerZone` · 61/61 Tests grün
 
 ## Bugfix-Sprint 2026-12-10 (RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race)
 

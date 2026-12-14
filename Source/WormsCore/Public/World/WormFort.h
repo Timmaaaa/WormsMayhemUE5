@@ -8,6 +8,7 @@ class AWormCharacter;
 class ABoxComponent;
 class USphereComponent;
 class UStaticMeshComponent;
+class UPointLightComponent;
 
 /**
  * Fraktions-Typen für Gegnerische Forts.
@@ -63,6 +64,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fort|Reward", meta = (ClampMin = "0", ClampMax = "10000"))
 	int32 CaptureXPReward = 500;
 
+	/** Währungs-Belohnung bei Eroberung. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fort|Reward", meta = (ClampMin = "0", ClampMax = "10000"))
+	int32 CaptureCurrencyReward = 100;
+
 	/** Prüft ob Spieler-Trupp im Trigger-Radius ist. */
 	UFUNCTION(BlueprintPure, Category = "Fort|Trigger")
 	bool IsPlayerSquadInTriggerRange() const;
@@ -70,6 +75,10 @@ public:
 	/** Markiert Fort als erobert (Flaggen-Wechsel, Progression-Update). */
 	UFUNCTION(BlueprintCallable, Category = "Fort")
 	void CaptureFort();
+
+	/** Prüft ob Fort erobert wurde. */
+	UFUNCTION(BlueprintPure, Category = "Fort")
+	bool IsCaptured() const { return bIsCaptured; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -91,4 +100,8 @@ private:
 
 	/** Wind-Tick (für Ballistik). */
 	float WindTickAccumulator = 0.0f;
+
+	/** Flaggen-Mesh (für Eroberungs-Visualisierung). */
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> CaptureFlag;
 };

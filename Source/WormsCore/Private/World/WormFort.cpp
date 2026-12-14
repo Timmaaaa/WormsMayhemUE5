@@ -1,8 +1,12 @@
 #include "World/WormFort.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SphereComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Movement/WormCharacter.h"
 #include "Engine/World.h"
+#include "Engine/StaticMesh.h"
+#include "Progression/WormProgressionSubsystem.h"
+#include "Engine/GameInstance.h"
 
 AWormFort::AWormFort()
 {
@@ -59,6 +63,17 @@ void AWormFort::CaptureFort()
 {
 	bIsCaptured = true;
 
+	// XP & Währung vergeben.
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UWormProgressionSubsystem* Progression = GI->GetSubsystem<UWormProgressionSubsystem>())
+		{
+			Progression->AddXP(CaptureXPReward);
+			Progression->AddCurrency(CaptureCurrencyReward);
+			UE_LOG(LogTemp, Log, TEXT("AWormFort: Belohnung vergeben — %d XP, %d Währung"), CaptureXPReward, CaptureCurrencyReward);
+		}
+	}
+
 	UE_LOG(LogTemp, Log, TEXT("AWormFort: '%s' erobert (Fraktion %d)"), *FortName, static_cast<int32>(Faction));
 }
 
@@ -74,12 +89,33 @@ void AWormFort::SpawnBossWorm()
 	if (BossWorm)
 	{
 		BossWorm->SetActorScale3D(FVector(1.5f, 1.5f, 1.5f)); // Größerer Boss.
+		BossWorm->MaxHealth = 200.0f; // Boss hat mehr HP.
+		BossWorm->Health = 200.0f; // Boss startet voll.
 		UE_LOG(LogTemp, Log, TEXT("AWormFort: Boss-Wurm gespawned für '%s'"), *FortName);
 	}
 }
 
 void AWormFort::SpawnDefenses()
 {
-	// TODO P4.2b: Geschütztürme, Minenfelder spawnen.
+	// Spawn 2 Geschütztürme (PointLights als einfache Visualisierung).
+	FActorSpawnParameters LightParams;
+	LightParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	for (int32 i = 0; i < 2; ++i)
+	{
+		FVector LightOffset(200.0f * (i == 0 ? 1 : -1), 0.0f, 150.0f);
+		FVector LightLocation = GetActorLocation() + LightOffset;
+
+		AActor* LightActor = GetWorld()->SpawnActor<AActor>(LightLocation, FRotator::ZeroRotator, LightParams);
+		if (LightActor)
+		{
+			UPointLightComponent* Light = NewObject<UPointLightComponent>(LightActor);
+			Light->SetIntensity(5000.0f);
+			Light->SetLightColor(FLinearColor(1.0f, 0.2f, 0.2f)); // Rote Warnlights.
+			Light->RegisterComponent();
+			Light->AttachToComponent(LightActor->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+		}
+	}
+
 	UE_LOG(LogTemp, Log, TEXT("AWormFort: Verteidigungsanlagen gespawned für '%s'"), *FortName);
 }

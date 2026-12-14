@@ -44,5 +44,5 @@ $env:OPENAI_BASE_URL    = $BaseUrl
 $env:OPENAI_API_KEY     = $ApiKey
 $env:ENABLE_TOOL_SEARCH = "false"
 
-Write-Host "Connecting Qwen Code CLI (Auto Ctrl+Y watcher active) to $BaseUrl ..." -ForegroundColor Cyan
-node "D:\REPOSITORY\WormsMayhemUE5\qwen_auto_ctrly.mjs" @args
+Write-Host "Connecting Qwen Code CLI (Auto-Pilot active) to $BaseUrl ..." -ForegroundColor Cyan
+node "D:\REPOSITORY\WormsMayhemUE5\qwen_auto_pilot.mjs" @args
