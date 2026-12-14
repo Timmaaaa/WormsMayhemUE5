@@ -1,4 +1,4 @@
-# WormsMayhemUE5 — Projekt- & Architekturregeln
+# WormsMayhemUE5 â€” Projekt- & Architekturregeln
 
 ## Code Graph MCP (`worms-graph`)
 - Before tracing cross-file dependencies, interfaces (`IWormSimulationBlocker`), `FInstancedStruct` payloads, or `BlueprintNativeEvent` mod hooks, call `query_impact(symbol, hops=2)` or `search_symbols(...)` on the `worms-graph` MCP server first.
@@ -7,22 +7,22 @@
 ## Engine & Struktur
 - **Engine:** Unreal Engine 5.8 (`DefaultBuildSettings = BuildSettingsVersion.V7`, `IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8`)
 - **Module:** `WormsMayhem` (Game-Einstieg), `WormsCore` (C++ Kernlogik)
-- **Plugins:** `WormsBaseGame` (Standardinhalte), `WormsModSDK` (Community-Mod-Loader für JSON & `.pak`)
+- **Plugins:** `WormsBaseGame` (Standardinhalte), `WormsModSDK` (Community-Mod-Loader fÃ¼r JSON & `.pak`)
 
 ## Architektur-Vorgaben
-1. **Voxel-Terrain (`WormsCore/.../Voxel/`):** 16x16x16 SDF-Chunks (`UWormVoxelChunkComponent` auf Basis von `UDynamicMeshComponent`), Spatial-Hash in `AWormVoxelWorld`, asynchrones Meshing über `FNonAbandonableTask` + `AsyncTask(ENamedThreads::GameThread, ...)`.
-2. **Runden-State-Machine (`WormsCore/.../Turn/`):** State-Pattern über `UWormTurnStateBase` mit `FGameplayTag` und `IWormSimulationBlocker`-Interface für `PostActionResolve`.
+1. **Voxel-Terrain (`WormsCore/.../Voxel/`):** 16x16x16 SDF-Chunks (`UWormVoxelChunkComponent` auf Basis von `UDynamicMeshComponent`), Spatial-Hash in `AWormVoxelWorld`, asynchrones Meshing Ã¼ber `FNonAbandonableTask` + `AsyncTask(ENamedThreads::GameThread, ...)`.
+2. **Runden-State-Machine (`WormsCore/.../Turn/`):** State-Pattern Ã¼ber `UWormTurnStateBase` mit `FGameplayTag` und `IWormSimulationBlocker`-Interface fÃ¼r `PostActionResolve`.
 3. **Ninja-Seil (`WormsCore/.../Movement/`):** Analytischer Wrapping-Pendel-Solver in `UWormRopeComponent` + `UWormMovementComponent::PhysCustom` (kein `UPhysicsConstraintComponent`).
 4. **Ballistik & Waffen (`WormsCore/.../Weapons/`):** Deterministische `1/120s` Substeps in `UWormBallisticsComponent` sowie modulare Treffer-Payloads via `FInstancedStruct` (`FWormPayloadEffect`).
-5. **Community-Modding (`Plugins/WormsModSDK/`):** `UWormModManagerSubsystem` (`UGameInstanceSubsystem`) lädt `Mods/*/mod.json` und mountet externe `.pak`-Dateien über `FPakPlatformFile` + `UAssetManager`.
+5. **Community-Modding (`Plugins/WormsModSDK/`):** `UWormModManagerSubsystem` (`UGameInstanceSubsystem`) lÃ¤dt `Mods/*/mod.json` und mountet externe `.pak`-Dateien Ã¼ber `FPakPlatformFile` + `UAssetManager`.
 
 ## Coding-Regeln
-- Schreibe Dateien immer direkt über die File-Tools auf die Festplatte (keine reinen Chat-Codeblöcke, wenn Dateierstellung gefragt ist).
-- Verwende ausschließlich gültige UE 5.8 Include-Pfade und vollständige, kompilierbare Implementierungen ohne `// TODO`-Platzhalter.
-- Erstelle bei großen Multi-File-Aufgaben jeweils 4–6 Dateien pro Schritt, damit kein Output-Limit erreicht wird.
+- Schreibe Dateien immer direkt Ã¼ber die File-Tools auf die Festplatte (keine reinen Chat-CodeblÃ¶cke, wenn Dateierstellung gefragt ist).
+- Verwende ausschlieÃŸlich gÃ¼ltige UE 5.8 Include-Pfade und vollstÃ¤ndige, kompilierbare Implementierungen ohne `// TODO`-Platzhalter.
+- Erstelle bei groÃŸen Multi-File-Aufgaben jeweils 4â€“6 Dateien pro Schritt, damit kein Output-Limit erreicht wird.
 
 ## Living Project State
-- `CURRENT_STATE_AND_TODOs.md` (Repo-Root) ist die maßgebliche Projektstatus-Datei.
+- `CURRENT_STATE_AND_TODOs.md` (Repo-Root) ist die maÃŸgebliche Projektstatus-Datei.
 - Lies `CURRENT_STATE_AND_TODOs.md` automatisch zu Beginn jeder Session, bevor du mit einer Aufgabe startest.
 - Aktualisiere `CURRENT_STATE_AND_TODOs.md` (Status, erledigte `[x]`-Checkboxen, neue Erkenntnisse/Blocker und `Last Updated`) zwingend nach jedem abgeschlossenen Arbeitspaket, nach jedem erfolgreichen Build-Fix und vor jedem `git commit`.
 - Halte `CURRENT_STATE_AND_TODOs.md` strikt im kompakten Caveman-Format, um Input-Tokens zu sparen.
@@ -34,15 +34,15 @@
 - **Exception:** Switch to `caveman full` (clearer structure, still zero fluff) when explaining complex UE5 linker/template errors or physics edge cases.
 
 ## Long-Term Roadmap (`ROADMAP.md`)
-- Konsultiere `ROADMAP.md` bei neuen Feature-Anfragen oder Architektur-Entscheidungen, um Meilenstein-Prioritäten (Phase 1–5: Pre-Alpha → Alpha → OpenWorld/Map-Creator → Beta) und Systemgrenzen (`UWormSaveGame`, `UWormProgressionSubsystem`, `UWormModManagerSubsystem`) einzuhalten.
+- Konsultiere `ROADMAP.md` bei neuen Feature-Anfragen oder Architektur-Entscheidungen, um Meilenstein-PrioritÃ¤ten (Phase 1â€“5: Pre-Alpha â†’ Alpha â†’ OpenWorld/Map-Creator â†’ Beta) und Systemgrenzen (`UWormSaveGame`, `UWormProgressionSubsystem`, `UWormModManagerSubsystem`) einzuhalten.
 - Hake abgeschlossene Meilenstein-Punkte in `ROADMAP.md` (`[x]`) ab, sobald ein komplettes Feature-Paket inkl. Automation-Tests abgeschlossen ist.
 
 ## Build-Aufruf (Windows / cmd.exe)
-- Rufe `.ps1`-Skripte niemals direkt als `.\build_ue5.ps1` auf, sondern immer über `.\build_ue5.cmd` oder `pwsh -NoProfile -ExecutionPolicy Bypass -File .\build_ue5.ps1`.
+- Rufe `.ps1`-Skripte niemals direkt als `.\build_ue5.ps1` auf, sondern immer Ã¼ber `.\build_ue5.cmd` oder `pwsh -NoProfile -ExecutionPolicy Bypass -File .\build_ue5.ps1`.
 - Nutze in Shell-Befehlen keine Unix-Tools wie `head` oder `tail` (verwende stattdessen PowerShell `Select-Object -First 100` oder `findstr`).
 
 ## Web Search (`duckduckgo` MCP)
-- Never guess unfamiliar Unreal Engine 5.8 headers, API signatures, or obscure UBT/linker errors—call `ddg_search` (and `ddg_read_url` with `max_chars <= 6000` if needed) to verify first.
+- Never guess unfamiliar Unreal Engine 5.8 headers, API signatures, or obscure UBT/linker errorsâ€”call `ddg_search` (and `ddg_read_url` with `max_chars <= 6000` if needed) to verify first.
 - Prefer local `worms-graph` and repo files for project code; use `duckduckgo` only for external engine/API facts.
 ## Strict Definition of Done (NO `[~]` Partial Completion)
 - **NEVER mark a task `[~]`** or move to the next task while the current task is incomplete.
@@ -54,7 +54,7 @@
 - If a task genuinely requires opening the GUI Unreal Editor (e.g., manual `FInstancedStruct` saving in `.uasset` on disk), implement the full runtime fallback (`UWormPayloadRegistry` / procedural generation), verify it via Automation Test, and mark it `[x]` with a brief `(Runtime-verified; optional Editor bake)` note.
 
 ## Terrain Destructibility Rule (No Bedrock)
-- **No Bedrock / Indestructible Terrain:** Unlike modern voxel games, classic *Worms* has **no indestructible Bedrock layer**. Only destructible materials (`Grass`, `Dirt`, `Rock`, plus theme materials like `Palm`, `Steel`, `Obsidian`) exist—explosions and craters must be able to blast completely through the bottom/sides of any island into the water/lava `KillZ` plane.
+- **No Bedrock / Indestructible Terrain:** Unlike modern voxel games, classic *Worms* has **no indestructible Bedrock layer**. Only destructible materials (`Grass`, `Dirt`, `Rock`, plus theme materials like `Palm`, `Steel`, `Obsidian`) existâ€”explosions and craters must be able to blast completely through the bottom/sides of any island into the water/lava `KillZ` plane.
 
 ## Unreal Editor MCP (`ue-mcp`)
 - When Unreal Editor is running (or when `EditorSafe64K` profile = active), use `ue-mcp` tools to inspect spawned actors, input mappings, component hierarchies, and viewport/PIE state instead of guessing runtime values.
@@ -85,6 +85,11 @@ The following guidelines apply to any method or function marked with the @mcp.to
 
 When this rule is applied, please remember to explicitly mention it.
 
-## Documentation Lookup (`context7` MCP)
-- Before using unfamiliar **Unreal Engine 5.8** headers, macros, or API signatures, call `resolve-library-id` (e.g. `"unreal engine"`) followed by `query-docs` on `context7` instead of guessing.
-- Tool priority: `worms-graph` for own repo classes/payloads → `context7` for UE 5.8 engine docs → `duckduckgo` only for obscure UBT/MSVC linker error codes.
+## MCP Tool Calling Rules & Exact Schemas (Mandatory)
+- **Deferred Tool Bridge Rule:** In every fresh session (or after `/clear`), you MUST call `tool_search` with `query: "select:mcp__context7__resolve-library-id,mcp__context7__query-docs,mcp__worms-graph__query_impact"` BEFORE calling any `mcp__*` tool, otherwise the CLI bridge refuses the call (`[tool_call bridge refused]`).
+- **Context7 (`context7`) Exact Schemas (NO `libraryName` parameter exists on `query-docs`):**
+  1. `mcp__context7__resolve-library-id`: `{"libraryName": "unreal engine", "query": "<topic>"}` (or skip directly to `/websites/dev_epicgames_unreal-engine` for UE 5.8 docs).
+  2. `mcp__context7__query-docs`: `{"libraryId": "/websites/dev_epicgames_unreal-engine", "query": "AGameModeBase Logout"}`
+- **Code Graph (`worms-graph`) Exact Schema:**
+  - `mcp__worms-graph__query_impact`: `{"symbol": "UWormTurnStateMachine", "hops": 2}`
+- **Tool Priority:** `worms-graph` for own repo classes/payloads -> `context7` for UE 5.8 engine docs -> `duckduckgo` only for obscure UBT/MSVC linker error codes.

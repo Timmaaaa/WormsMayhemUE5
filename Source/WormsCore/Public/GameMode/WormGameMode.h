@@ -317,6 +317,21 @@ public:
 	/** Wechselt den Spectator-Modus eines Spielers. */
 	void ChangeSpectatorMode(APlayerController* PC, int32 ModeInt);
 
+	// --- Section E: Disconnect- & Crash-Recovery ---
+
+	/** Override: Logout — erkannt wenn Spieler disconnectet. */
+	virtual void Logout(AController* Exiting) override;
+
+	/** Handlet einen Disconnect: AI-Übernahme oder saubere Queue-Entfernung. */
+	void HandlePlayerDisconnect(AController* LeavingPlayer);
+
+	/** Übernimmt den aktiven Wurm eines disconnecteten Spielers mit AI-Controller. */
+	bool AssignAIControllerToWorm(AWormCharacter* Worm, int32 TeamIndex);
+
+	/** True wenn AI-Übernahme bei Disconnect aktiv ist. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Disconnect")
+	bool bAIOntakeOnDisconnect = true;
+
 private:
 	void SetupTeamQueues();
 	void EndCurrentTurn();

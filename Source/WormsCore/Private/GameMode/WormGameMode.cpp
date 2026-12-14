@@ -3,6 +3,7 @@
 #include "GameMode/WormPlayerState.h"
 #include "GameMode/WormSpectatorState.h"
 #include "Replay/WormKillcamTypes.h"
+#include "AI/WormAIController.h"
 #include "Turn/WormSchemeAsset.h"
 #include "Turn/WormTurnStateMachine.h"
 #include "Turn/WormTurnStateAim.h"
@@ -1914,4 +1915,97 @@ void AWormGameMode::CheckKillcamTrigger(AWormCharacter* Killer, AWormCharacter* 
 			static_cast<int32>(Event.TriggerType), Event.KillerPlayerStateId, Event.VictimPlayerStateId);
 		WormGameState->TriggerKillcam(Event);
 	}
+}
+
+// --- Section E: Disconnect- & Crash-Recovery ---
+
+void AWormGameMode::Logout(AController* Exiting)
+{
+	Super::Logout(Exiting);
+
+	if (!Exiting || !HasAuthority())
+	{
+		return;
+	}
+
+	HandlePlayerDisconnect(Exiting);
+}
+
+void AWormGameMode::HandlePlayerDisconnect(AController* LeavingPlayer)
+{
+	if (!LeavingPlayer)
+	{
+		return;
+	}
+
+	// Determine which worm the disconnecting player was possessing.
+	AWormCharacter* PossessedWorm = LeavingPlayer->GetPawn<AWormCharacter>();
+	const bool bWasActiveWorm = (PossessedWorm && ActiveWorm.Get() == PossessedWorm);
+
+	// Determine the team index of the disconnecting player.
+	int32 TeamIndex = -1;
+	AWormPlayerState* PS = GetWormPlayerState(LeavingPlayer);
+	if (PS)
+	{
+		TeamIndex = PS->TeamIndex;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Player disconnected (Team=%d, ActiveWorm=%s)"),
+		TeamIndex, bWasActiveWorm ? TEXT("yes") : TEXT("no"));
+
+	// If the disconnecting player's worm was the active worm, handle it.
+	if (bWasActiveWorm && PossessedWorm)
+	{
+		if (bAIOntakeOnDisconnect && TeamIndex >= 0)
+		{
+			// Try to assign an AI controller to take over the worm.
+			if (AssignAIControllerToWorm(PossessedWorm, TeamIndex))
+			{
+				UE_LOG(LogTemp, Log, TEXT("WormGameMode: AI controller assigned to disconnected player's worm"));
+				return;
+			}
+		}
+
+		// Fallback: remove the worm from the queue and advance to next.
+		RemoveWormFromQueue(PossessedWorm);
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Disconnecting player's worm removed from queue"));
+	}
+
+	// If it was the active worm's turn, we need to advance or abort.
+	if (bTurnActive && bWasActiveWorm)
+	{
+		// If AI took over, let the AI continue its turn (no abort).
+		// If worm was removed, abort the turn.
+		if (!bAIOntakeOnDisconnect || TeamIndex < 0)
+		{
+			AbortActiveTurn();
+		}
+	}
+}
+
+bool AWormGameMode::AssignAIControllerToWorm(AWormCharacter* Worm, int32 TeamIndex)
+{
+	if (!Worm || TeamIndex < 0)
+	{
+		return false;
+	}
+
+	// Spawn an AI controller and possess the worm.
+	UClass* AIClass = AWormAIController::StaticClass();
+	if (!AIClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("WormGameMode: AWormAIController class not available for AI takeover"));
+		return false;
+	}
+
+	AController* AIController = GetWorld()->SpawnActor<AController>(AIClass);
+	if (!AIController)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("WormGameMode: Failed to spawn AI controller for disconnect takeover"));
+		return false;
+	}
+
+	AIController->Possess(Worm);
+	UE_LOG(LogTemp, Log, TEXT("WormGameMode: AI controller possessing worm for Team %d after disconnect"), TeamIndex);
+	return true;
 }

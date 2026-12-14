@@ -211,7 +211,8 @@
   - **P5.1H Fortschritt:** `EWormKillcamTriggerType` (MultiKill/Environmental/FinalBlow), `FWormKillcamTriggerEvent` mit IsValid()-Validierung, `AWormCharacter::LastDamager` für Kill-Attribution, `AWormGameMode` RecordKill/CheckKillcamTrigger/GetRecentKillCount + MultiKill-Window (3s, Threshold 2), `AWormGameState::Multicast_KillcamTrigger` + TriggerKillcam, 2 Tests `Worms.P5_1H.*` (KillcamTypes, GameStateKillcam) · Build Exit 0, 97/97 Tests grün
 
 #### E. Verbindungs-Resilienz, Anti-Cheat & Session-Sicherheit
-- [ ] **Disconnect- & Crash-Recovery:** Verlässt ein Spieler das Match, übernimmt auf Wunsch nahtlos ein `AWormAIController` dessen Team (oder das Team wird sauber aus der Turn-Queue entfernt), ohne `PostActionResolve` oder den Turn-Timer einzufrieren
+- [x] **Disconnect- & Crash-Recovery:** Verlässt ein Spieler das Match, übernimmt auf Wunsch nahtlos ein `AWormAIController` dessen Team (oder das Team wird sauber aus der Turn-Queue entfernt), ohne `PostActionResolve` oder den Turn-Timer einzufrieren
+  - **P5.1I Fortschritt:** `AWormGameMode::Logout()` Override + `HandlePlayerDisconnect`, `AssignAIControllerToWorm` (SpawnActor + Possess), `bAIOntakeOnDisconnect` (default true), Fallback: `RemoveWormFromQueue` + `AbortActiveTurn`, 1 Test `Worms.P5_1I.DisconnectRecovery` · Build Exit 0, 98/98 Tests grün
 - [ ] **Server-seitige Validierung (Anti-Cheat):** Autoritative Prüfung von Zug-Berechtigung (`ActiveWorm->GetOwner()`), Munitionsverbrauch (`AmmoCount`), Feuerkraft-Grenzen (`0.1 .. 1.0`), `Retreat`-Waffensperre und Cooldowns auf dem Server
 
 ### 5.2 Beta-QA, Performance- & Balancing-Pass
