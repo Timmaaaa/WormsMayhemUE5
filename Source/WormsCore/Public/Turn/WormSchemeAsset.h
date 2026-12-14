@@ -171,4 +171,18 @@ public:
 	/** Erlaubt lokalen Spielern, sich ein Team zu teilen (Shared-Team statt eigenem Team). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Match|Hybrid")
 	bool bAllowSharedTeam = false;
+
+	// --- Tournament: Fairness-Optionen ---
+
+	/** Zufällige Spawn-Verteilung: Würmer werden zufällig auf der Insel platziert statt in Team-Clustern. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Match|Tournament")
+	bool bRandomizeSpawnDistribution = false;
+
+	/** Sudden-Death-Verzögerung in Zügen (nach Threshold bevor Wasser steigt; 0 = sofort). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Match|Tournament")
+	int32 SuddenDeathGraceTurns = 0;
+
+	/** Maximale Rundenzeit-Limits (0 = deaktiviert; nach dieser Zugzahl erzwingt Match-Ende). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Match|Tournament")
+	int32 MaxTurnLimit = 0;
 };

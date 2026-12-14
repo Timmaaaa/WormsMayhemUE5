@@ -274,6 +274,37 @@ public:
 	/** Gibt den Hot-Seat-Index eines PlayerControllers zurueck (-1 wenn nicht lokal). */
 	int32 GetHotSeatIndex(APlayerController* PC) const;
 
+	// --- Tournament: Fairness-Optionen ---
+
+	/** True, wenn Meta-Perks deaktiviert sind (Pure Classic Rules; Host-Schalter). */
+	UPROPERTY(BlueprintReadOnly, Category = "Tournament")
+	bool bTournamentMetaPerksDisabled = false;
+
+	/** True, wenn Spawn-Verteilung randomisiert ist. */
+	UPROPERTY(BlueprintReadOnly, Category = "Tournament")
+	bool bTournamentRandomSpawn = false;
+
+	/** True, wenn Sudden-Death-Grace-Zug aktiv ist. */
+	UPROPERTY(BlueprintReadOnly, Category = "Tournament")
+	bool bTournamentSuddenDeathGrace = false;
+
+	/** Maximale Runden (0 = kein Limit; Match-Ende bei Erreichen). */
+	UPROPERTY(BlueprintReadOnly, Category = "Tournament")
+	int32 TournamentMaxTurnLimit = 0;
+
+	/** True, wenn das Turnier-Match-Ende durch Turn-Limit erreicht wurde. */
+	UPROPERTY(BlueprintReadOnly, Category = "Tournament")
+	bool bTournamentTurnLimitReached = false;
+
+	/** Prueft ob Meta-Perks fuer einen Wurm angewendet werden duerfen. */
+	bool ShouldApplyMetaPerks() const;
+
+	/** Prueft ob ein Wurm nach Sudden-Death-Grace noch eliminiert werden darf. */
+	bool ShouldEliminateForWater() const;
+
+	/** Prueft ob das Turn-Limit erreicht wurde (Match-Ende). */
+	bool IsTurnLimitReached() const;
+
 private:
 	void SetupTeamQueues();
 	void EndCurrentTurn();

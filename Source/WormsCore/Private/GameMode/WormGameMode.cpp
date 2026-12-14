@@ -96,6 +96,22 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 				ActiveScheme->bAllowSharedTeam ? 1 : 0);
 		}
 
+		// Tournament: Fairness-Optionen aus Scheme übernehmen.
+		bTournamentMetaPerksDisabled = ActiveScheme->bDisableMetaPerks;
+		bTournamentRandomSpawn = ActiveScheme->bRandomizeSpawnDistribution;
+		bTournamentSuddenDeathGrace = ActiveScheme->SuddenDeathGraceTurns > 0;
+		TournamentMaxTurnLimit = ActiveScheme->MaxTurnLimit;
+		bTournamentTurnLimitReached = false;
+
+		if (bTournamentMetaPerksDisabled || bTournamentRandomSpawn || TournamentMaxTurnLimit > 0 || bTournamentSuddenDeathGrace)
+		{
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Tournament-Modus — MetaPerks=%d RandomSpawn=%d GraceTurns=%d MaxTurns=%d"),
+				bTournamentMetaPerksDisabled ? 1 : 0,
+				bTournamentRandomSpawn ? 1 : 0,
+				ActiveScheme->SuddenDeathGraceTurns,
+				TournamentMaxTurnLimit);
+		}
+
 		// P2.3: Level-Wind aus Scheme setzen.
 		if (ActiveScheme->WindStrength > 0.0f)
 		{
@@ -840,12 +856,23 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 		// (5.8: ActorLocation/ActorRotation sind gekapselt, nur Getter offen)
 		FVector StartLocation = Start->GetActorLocation();
 
-		// Team-Verteilung: runde Team-Indizes zu (0, 1, ..., MaxTeamCount-1).
-		const int32 TeamSign = (NextTeamIndex < MaxTeamCount / 2) ? -1.0f : 1.0f;
-		const int32 TeamSlot = UsedSpawnLocations.Num() / MaxTeamCount;
-		StartLocation.X = TeamSign * (600.0f + TeamSlot * 250.0f);
-		StartLocation.Y = (TeamSlot % 2 == 0) ? 0.0f : 150.0f;
-		StartLocation.Z = FMath::Max(StartLocation.Z, 200.0f);
+		// Tournament: randomisierte Spawn-Verteilung oder Team-Cluster.
+		if (bTournamentRandomSpawn)
+		{
+			// Zufällige Position innerhalb des Inselbereichs (-1200..1200 X, -600..600 Y).
+			StartLocation.X = FMath::FRandRange(-1200.0f, 1200.0f);
+			StartLocation.Y = FMath::FRandRange(-600.0f, 600.0f);
+			StartLocation.Z = FMath::Max(StartLocation.Z, 200.0f);
+		}
+		else
+		{
+			// Team-Verteilung: runde Team-Indizes zu (0, 1, ..., MaxTeamCount-1).
+			const int32 TeamSign = (NextTeamIndex < MaxTeamCount / 2) ? -1.0f : 1.0f;
+			const int32 TeamSlot = UsedSpawnLocations.Num() / MaxTeamCount;
+			StartLocation.X = TeamSign * (600.0f + TeamSlot * 250.0f);
+			StartLocation.Y = (TeamSlot % 2 == 0) ? 0.0f : 150.0f;
+			StartLocation.Z = FMath::Max(StartLocation.Z, 200.0f);
+		}
 
 		const WormsIsland::FWormIslandParams IslandParams;
 		const float CapsuleHalfHeight = 96.0f;
@@ -1033,9 +1060,24 @@ void AWormGameMode::StartTurnCycle()
 	bTurnActive = true;
 	TurnTimeRemaining = ActiveScheme ? ActiveScheme->TurnTimeSeconds : 45.0f;
 
+	// Tournament: Turn-Limit prüfen → Match-Ende erzwingen.
+	if (TournamentMaxTurnLimit > 0 && CompletedTurnCount >= TournamentMaxTurnLimit)
+	{
+		bTournamentTurnLimitReached = true;
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Tournament Turn-Limit erreicht (%d/%d) — Match-Ende"),
+			CompletedTurnCount, TournamentMaxTurnLimit);
+		SyncGameStateMatchResult(-1); // -1 = Unentschieden bei Turn-Limit
+		return;
+	}
+
 	// P5.2: Zug-Zähler hochzählen und Sudden Death prüfen.
 	++CompletedTurnCount;
-	if (IsSuddenDeathActive())
+
+	// Tournament: Sudden-Death-Grace — verzögere Wasseranstieg um GraceTurns.
+	const int32 EffectiveSDBoundary = ActiveScheme
+		? ActiveScheme->SuddenDeathTurnThreshold + ActiveScheme->SuddenDeathGraceTurns
+		: 0;
+	if (ActiveScheme && CompletedTurnCount >= EffectiveSDBoundary)
 	{
 		RaiseWaterLevel();
 
@@ -1045,14 +1087,17 @@ void AWormGameMode::StartTurnCycle()
 			RaiseLavaLevel();
 		}
 
-		// Alle Würmer unter dem neuen Wasserpegel eliminieren (alle Teams).
-		for (int32 TeamIdx = 0; TeamIdx < MaxTeamCount; ++TeamIdx)
+		// Tournament: Wasser-Eliminierung nur wenn Grace abgelaufen.
+		if (ShouldEliminateForWater())
 		{
-			for (const TObjectPtr<AWormCharacter>& Worm : GetTeamQueueByIndex(TeamIdx))
+			for (int32 TeamIdx = 0; TeamIdx < MaxTeamCount; ++TeamIdx)
 			{
-				if (Worm && Worm->GetActorLocation().Z < CurrentWaterZ)
+				for (const TObjectPtr<AWormCharacter>& Worm : GetTeamQueueByIndex(TeamIdx))
 				{
-					Worm->ApplyDamage(9999.0f, this);
+					if (Worm && Worm->GetActorLocation().Z < CurrentWaterZ)
+					{
+						Worm->ApplyDamage(9999.0f, this);
+					}
 				}
 			}
 		}
@@ -1134,7 +1179,10 @@ bool AWormGameMode::IsSuddenDeathActive() const
 	{
 		return false;
 	}
-	return CompletedTurnCount >= ActiveScheme->SuddenDeathTurnThreshold;
+	// Tournament: Grace turns verschieben den Sudden-Death-Schwellwert.
+	const int32 EffectiveThreshold = ActiveScheme->SuddenDeathTurnThreshold
+		+ (bTournamentSuddenDeathGrace ? ActiveScheme->SuddenDeathGraceTurns : 0);
+	return CompletedTurnCount >= EffectiveThreshold;
 }
 
 void AWormGameMode::RaiseWaterLevel()
@@ -1153,6 +1201,29 @@ void AWormGameMode::RaiseWaterLevel()
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Sudden Death aktiv — Wasserpegel jetzt %.0f cm"), CurrentWaterZ);
+}
+
+bool AWormGameMode::ShouldApplyMetaPerks() const
+{
+	return !bTournamentMetaPerksDisabled;
+}
+
+bool AWormGameMode::ShouldEliminateForWater() const
+{
+	// If no grace turns configured, always eliminate during sudden death.
+	if (!bTournamentSuddenDeathGrace || !ActiveScheme)
+	{
+		return IsSuddenDeathActive();
+	}
+
+	// Grace period: don't eliminate until threshold + grace turns have passed.
+	const int32 EffectiveBoundary = ActiveScheme->SuddenDeathTurnThreshold + ActiveScheme->SuddenDeathGraceTurns;
+	return CompletedTurnCount >= EffectiveBoundary;
+}
+
+bool AWormGameMode::IsTurnLimitReached() const
+{
+	return TournamentMaxTurnLimit > 0 && CompletedTurnCount >= TournamentMaxTurnLimit;
 }
 
 void AWormGameMode::AdvanceToResolve()
