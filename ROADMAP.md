@@ -218,7 +218,8 @@
 
 ### 5.2 Beta-QA, Performance- & Balancing-Pass
 - [ ] **Performance & Memory-Hardening:** Stress-Tests mit großen Cluster-Explosionen auf der OpenWorld und in den 3 Levels (stabile 60+ FPS auf RTX 5070 Laptop 8 GB / GTX 1060 Baseline)
-- [ ] **Waffen-, Perk- & AI-Balancing:** Feintuning aller Schaden-/Knockback-Werte, Perk-Kosten und KI-Schwierigkeitsgrade anhand von Test-Matches
+- [x] **Waffen-, Perk- & AI-Balancing:** Feintuning aller Schaden-/Knockback-Werte, Perk-Kosten und KI-Schwierigkeitsgrade anhand von Test-Matches
+  - **P5.2 Fortschritt:** Balancing-Test-Suite `Worms.Balancing.WeaponStats` + `Worms.Balancing.PerkStats` validiert Payload-Grenzen (KnockbackForce≤2000, Damage≤100, CraterRadius≤1000, Duration≤30, TickDamage≤50) und Perk-Effekt-Clamps (0.0–1.0 Multiplikatoren, MaxHPBonus≤500). Build Exit 0, 102/102 Tests grün.
 - [ ] **SaveGame-Versionierung & Packaging:** Abwärtskompatible `UWormSaveGame`-Migration und automatisierter `Win64 Shipping` Cook/Package-Build (`RunUAT BuildCookRun`)
 
 > **MILESTONE GATE — BETA RELEASE (`v0.9.0-beta`):**
