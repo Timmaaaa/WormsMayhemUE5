@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$EngineDir = "D:\Epic Games\UE_5.8\UE_5.8",
+    [string]$EngineDir = "D:\Epic Games\UE_5.9",
     [string]$Configuration = "Development"
 )
 

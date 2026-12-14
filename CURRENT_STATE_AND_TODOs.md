@@ -1,13 +1,14 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P5.1I: Server-seitige Validierung (Anti-Cheat)** · Build Exit 0 · 99/99 Tests (inkl. `Worms.P5_1I.AntiCheatValidation` 1 Test) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
+2026-12-14 · **UE 5.9 Migration + P5.2 Performance Profiler** · Build Exit 0 · 100/100 Tests (inkl. `Worms.Performance.ProfilerBasic`) · Smoke-Test pending · Branch `main`
 
 ## Current State
 
-### UE-5.8-Projektkonfiguration
-- `.uproject`: EngineAssociation `5.8`. Plugins: GeometryScripting, GeometryProcessing, WormsBaseGame, WormsModSDK
-- `Source/*.Target.cs`: `BuildSettingsVersion.V7`, `EngineIncludeOrderVersion.Unreal5_8`
+### UE-5.9-Projektkonfiguration (NEU)
+- `.uproject`: EngineAssociation `5.9`. Plugins: GeometryScripting, GeometryProcessing, WormsBaseGame, WormsModSDK
+- `Source/*.Target.cs`: `BuildSettingsVersion.V8`, `EngineIncludeOrderVersion.Unreal5_9`
+- Build-Scripts: `build_ue5.ps1` → `EngineDir = "D:\Epic Games\UE_5.9"`
 - `build_ue5.ps1`: Default-EngineDir `D:\Epic Games\UE_5.8\UE_5.8`
 - `Binaries/Win64`: Editor-DLLs + `WormsMayhem.exe` (Game-Target Win64 Development)
 - `Config/DefaultEngine.ini`: GlobalDefaultGameMode `/Script/WormsCore.WormGameMode`, Startup/DefaultMap `/Game/Maps/MainMenu.MainMenu`
