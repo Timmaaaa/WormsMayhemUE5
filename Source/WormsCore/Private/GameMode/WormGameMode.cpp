@@ -1,4 +1,6 @@
 #include "GameMode/WormGameMode.h"
+#include "GameMode/WormGameState.h"
+#include "GameMode/WormPlayerState.h"
 #include "Turn/WormSchemeAsset.h"
 #include "Turn/WormTurnStateMachine.h"
 #include "Turn/WormTurnStateAim.h"
@@ -41,6 +43,9 @@ AWormGameMode::AWormGameMode()
 	// Set AWormCharacter as DefaultPawnClass to prevent UE5.8 TNotNull crash.
 	// Null assignment during CDO init triggers TNotNull assertion in Engine.
 	DefaultPawnClass = AWormCharacter::StaticClass();
+	// P5.1A: Server-authoritative GameState/PlayerState.
+	GameStateClass = AWormGameState::StaticClass();
+	PlayerStateClass = AWormPlayerState::StaticClass();
 	TurnStateMachine = CreateDefaultSubobject<UWormTurnStateMachine>(TEXT("TurnStateMachine"));
 }
 
@@ -110,6 +115,13 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 		{
 			Settings->LoadSettings();
 		}
+	}
+
+	// P5.1A: Cache GameState reference for server-authoritative replication.
+	WormGameState = GetGameState<AWormGameState>();
+	if (WormGameState)
+	{
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: P5.1A GameState replicator initialisiert"));
 	}
 }
 
@@ -965,6 +977,10 @@ void AWormGameMode::StartTurnCycle()
 	UE_LOG(LogTemp, Log, TEXT("WormGameMode: StartTurnCycle -> PhaseTag=%s | ActiveWorm=%s"),
 		*GetCurrentPhaseTag().ToString(),
 		ActiveWorm ? *ActiveWorm->GetName() : TEXT("None"));
+
+	// P5.1A: Sync turn state to replicated GameState.
+	SyncGameStateTurnState();
+	SyncGameStateTeamCounts();
 }
 
 void AWormGameMode::StartNextTurn()
@@ -1430,4 +1446,51 @@ bool AWormGameMode::IsWormOnCooldown(AWormCharacter* Worm) const
 	}
 	const float* EndTime = WeaponCooldownByWorm.Find(Worm);
 	return EndTime && *EndTime > GetWorld()->TimeSeconds;
+}
+
+// --- P5.1A: Server-Authoritative Replication ---
+
+void AWormGameMode::SyncGameStateTurnState()
+{
+	if (!WormGameState || !HasAuthority())
+	{
+		return;
+	}
+	WormGameState->UpdateTurnState(CurrentTeamIndex, CurrentWormIndex, TurnTimeRemaining, GetCurrentPhaseTag());
+}
+
+void AWormGameMode::SyncGameStateWind()
+{
+	if (!WormGameState || !HasAuthority())
+	{
+		return;
+	}
+	WormGameState->SetServerWind(WindVelocity);
+}
+
+void AWormGameMode::SyncGameStateTeamCounts()
+{
+	if (!WormGameState || !HasAuthority())
+	{
+		return;
+	}
+	WormGameState->UpdateTeamCounts(Team0Queue.Num(), Team1Queue.Num());
+}
+
+void AWormGameMode::SyncGameStateMatchResult(int32 WinningTeamIndex)
+{
+	if (!WormGameState || !HasAuthority())
+	{
+		return;
+	}
+	WormGameState->SetMatchResult(WinningTeamIndex);
+}
+
+AWormPlayerState* AWormGameMode::GetWormPlayerState(AController* C) const
+{
+	if (!C)
+	{
+		return nullptr;
+	}
+	return Cast<AWormPlayerState>(C->PlayerState);
 }

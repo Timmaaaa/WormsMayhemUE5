@@ -1,0 +1,4 @@
+[2026-12-14T04:15:05.258Z] WAIT_COMPRESSING | Detected "Chatverlauf wird komprimiert" - holding commands
+[2026-12-14T04:15:05.261Z] DISPATCH /goal resume | RE_COMPRESS_OK (delay=600ms)
+[2026-12-14T04:15:39.545Z] DISPATCH /compress | RE_COMPRESS_FAIL_DE (streak 1/3) (delay=500ms)
+[2026-12-14T04:15:40.082Z] DISPATCH /goal resume | GENERIC_COMPRESS_OK (delay=600ms)

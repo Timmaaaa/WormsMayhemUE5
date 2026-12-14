@@ -183,7 +183,7 @@
 ### 5.1 Vollständiger Online-Multiplayer („Alles drum und dran“ — Steam / EOS / LAN)
 
 #### A. Netzwerk-Kern & Server-Authoritative Replikation (`WormsCore` & `AWormGameState`)
-- [ ] **Server-Authoritative Turn- & Match-Logik:** `AWormGameMode` und `UWormTurnStateMachine` laufen ausschließlich autoritativ auf dem Host/Server; `AWormGameState` und `AWormPlayerState` replizieren Team-Queues, Windvektor, Runden-/Retreat-Timer, Active-Scheme und Match-Status an alle Clients
+- [x] **Server-Authoritative Turn- & Match-Logik:** `AWormGameMode` und `UWormTurnStateMachine` laufen ausschließlich autoritativ auf dem Host/Server; `AWormGameState` und `AWormPlayerState` replizieren Team-Queues, Windvektor, Runden-/Retreat-Timer, Active-Scheme und Match-Status an alle Clients
 - [ ] **Deterministische Voxel-Synchronisation (inkl. Late-Join):** Übertragung des Insel-Seeds beim Beitritt sowie eines geordneten, kompakten Krater- & Material-Logs (`Multicast_ApplySphericalCrater` / `Client_SyncCraterHistory`) — keine teuren Mesh-Übertragungen über das Netzwerk
 - [ ] **Flüssige Movement-, Seil- & Ziel-Replikation:** Client-Side Prediction & geglättete Interpolation für Wurm-Bewegung, Ninja-Seil (`WrapPoints`, `CurrentRopeLength`), Jetpack, Fallschirm und Live-Zielausrichtung (Pitch/Yaw) ohne Rubberbanding
 - [ ] **Deterministische Ballistik- & Payload-Replikation:** Synchronisierter Projektil-Spawn mit identischem Start-Transform, Abschuss-Impuls, Windvektor und `FInstancedStruct`-Payloads (`Crater`, `Knockback`, `Cluster`, `Status`)

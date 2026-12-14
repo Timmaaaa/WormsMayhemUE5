@@ -20,6 +20,8 @@ class AWormCratePickup;
 class AWormCombatFeedback;
 class AWormDestructibleProp;
 class AWormVoxelWorld;
+class AWormGameState;
+class AWormPlayerState;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnWormPossessed, AWormCharacter*, NewWorm);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTurnEnded);
@@ -68,6 +70,28 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Turn")
 	FOnTurnEnded OnTurnEnded;
+
+	// --- P5.1A: Server-Authoritative Replikation ---
+
+public:
+	/** Replizierter GameState (Turn-State, Wind, Match-Status). */
+	UPROPERTY(BlueprintReadOnly, Category = "Network")
+	TObjectPtr<AWormGameState> WormGameState;
+
+	/** P5.1A: Sync Turn-State an GameState (server-only). */
+	void SyncGameStateTurnState();
+
+	/** P5.1A: Sync Wind an GameState (server-only). */
+	void SyncGameStateWind();
+
+	/** P5.1A: Sync Team-Counts an GameState (server-only). */
+	void SyncGameStateTeamCounts();
+
+	/** P5.1A: Sync Match-Ende an GameState (server-only). */
+	void SyncGameStateMatchResult(int32 WinningTeamIndex);
+
+	/** P5.1A: Get PlayerState for a Controller (casts to AWormPlayerState). */
+	AWormPlayerState* GetWormPlayerState(AController* C) const;
 
 	/** Registriert ein aktives Projektil für Projektil-Kamera-Verfolgung (Paket E). */
 	void RegisterActiveProjectile(AWormProjectileBase* Projectile);

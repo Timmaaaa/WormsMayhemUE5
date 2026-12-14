@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P1.2 Verification + P5.1A Test-Fix** · Build Exit 0 · 75/75 Tests (inkl. `Worms.UI.MainMenuNavigationComplete` + alle 5 `Worms.P5_1A.*`) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
+2026-12-14 · **P5.1A: Server-Authoritative Turn- & Match-Logik** · Build Exit 0 · 75/75 Tests (inkl. alle 5 `Worms.P5_1A.*`) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
 
 ## Current State
 
@@ -52,6 +52,7 @@
 - [x] **P4.2c – Proximity-Triggered Battle-Missions**: `AWormFortTriggerZone` (AVolume + UBoxComponent 500x500x200, Overlap-Event, Missions-Overlay-Stub, Belagerungs-Start-Stub), 1 Test `Worms.OpenWorld.FortTriggerZone` · 61/61 Tests grün
 - [x] **P4.2d – Overworld-Progression & Weltzustand**: `MarkFortCaptured()`/`IsFortCaptured()`/`AreAllFortsCaptured()` + Boss-Blueprint-Unlock, `FastTravelToFort()`, `CheckWorldState()`, `SpawnUnlockableBridges()`, `UpdateFlagVisual()`, 2 Tests · 9/9 OpenWorld-Tests grün
 - [x] **P4.2e – SaveGame-Integration für Overworld-Progression**: `UWormSaveGame` Progressions-Felder (XP, Currency, Perks, Cosmetics, Weapons, Forts, BossBlueprints), `UWormProgressionSubsystem` Save/Load via `UGameplayStatics`, `SaveProgressionWithWorld()`/`LoadProgressionWithWorld()` für Headless-Tests, 1 Test `Worms.OpenWorld.SaveGamePersistence` · 10/10 OpenWorld-Tests grün
+- [x] **P5.1A – Server-Authoritative Turn- & Match-Logik**: `AWormGameState` (12+ replicated UPROPERTY fields: ActiveTeamIndex, ActiveWormIndex, TurnTimeRemaining, CurrentPhaseTag, CompletedTurnCount, ServerWindVelocity, bMatchOver, WinningTeamIndex, ServerWaterZ, Team0WormCount, Team1WormCount + 3 Multicast RPCs: SyncCraterHistory, UpdateTurnState, MatchOver), `AWormPlayerState` (TeamIndex, PossessedWorm, PlayerScore, TeamWormCount + SetPossessedWorm/AddScore), `AWormGameMode` wired to use GameState/PlayerState via `GameStateClass`/`PlayerStateClass` in constructor, `InitGame()` caches `WormGameState`, `StartTurnCycle()` calls `SyncGameStateTurnState()` + `SyncGameStateTeamCounts()`, 5 sync methods (`SyncGameStateTurnState`, `SyncGameStateWind`, `SyncGameStateTeamCounts`, `SyncGameStateMatchResult`, `GetWormPlayerState`), 5 Automation Tests `Worms.P5_1A.*` (GameStateCreation, PlayerStateCreation, WindReplication, TurnStateUpdate, MatchResult) · Build Exit 0, 75/75 Tests grün
 
 ## Bugfix-Sprint 2026-12-10 (RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race)
 
