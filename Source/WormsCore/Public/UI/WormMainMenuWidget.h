@@ -11,6 +11,8 @@ class UVerticalBox;
 class UTextBlock;
 class UEditableTextBox;
 class UCheckBox;
+class UComboBoxString;
+class USlider;
 
 /**
  * P1.2: Hauptmenü-Widget.
@@ -135,6 +137,28 @@ public:
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
 	TObjectPtr<UCheckBox> CppChk2DMode;
 
+	// --- P1.2: Settings-Panel Widgets (public für Test) ---
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<UComboBoxString> CppCmbGraphicsPreset;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<USlider> CppSldMasterVolume;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<USlider> CppSldSfxVolume;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<USlider> CppSldMusicVolume;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<USlider> CppSldVoicebankVolume;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<USlider> CppSldSensitivity;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<UCheckBox> CppChkInvertY;
+
 private:
 	UFUNCTION()
 	void HandleButtonClicked();
@@ -174,6 +198,29 @@ private:
 
 	UFUNCTION()
 	void HandleWormsPerTeamCommitted(const FText& Text, ETextCommit::Type CommitMethod);
+
+	// --- P1.2: Settings-Panel Handler ---
+
+	UFUNCTION()
+	void HandleGraphicsPresetChanged(FString SelectedItem, ESelectInfo::Type SelectInfo);
+
+	UFUNCTION()
+	void HandleMasterVolumeChanged(float Value);
+
+	UFUNCTION()
+	void HandleSfxVolumeChanged(float Value);
+
+	UFUNCTION()
+	void HandleMusicVolumeChanged(float Value);
+
+	UFUNCTION()
+	void HandleVoicebankVolumeChanged(float Value);
+
+	UFUNCTION()
+	void HandleSensitivityChanged(float Value);
+
+	UFUNCTION()
+	void HandleInvertYChanged(bool bChecked);
 
 protected:
 	// --- BP-Widgets (optional, via BindWidget) ---

@@ -5,6 +5,8 @@
 #include "Components/WidgetSwitcher.h"
 #include "Components/CheckBox.h"
 #include "Components/EditableTextBox.h"
+#include "Components/ComboBoxString.h"
+#include "Components/Slider.h"
 #include "Blueprint/WidgetTree.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
@@ -167,14 +169,102 @@ void UWormMainMenuWidget::NativeOnInitialized()
 		BackButtons.Add(ModManagerBack);
 		ModManagerBack->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleButtonClicked);
 
-		// Panel 6: Settings (Standalone für Test)
+		// Panel 6: Settings (P1.2: Funktionsfähige Controls)
 		UVerticalBox* SettingsVBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 		Switcher->AddChild(SettingsVBox);
 		SettingsPanel = SettingsVBox;
 
-		MakeButton(SettingsVBox, TEXT("Grafik"));
-		MakeButton(SettingsVBox, TEXT("Audio"));
-		MakeButton(SettingsVBox, TEXT("Steuerung"));
+		// Graphics-Preset ComboBox
+		UTextBlock* TxtGraphicsLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtGraphicsLabel->SetText(FText::FromString(TEXT("Grafik-Preset:")));
+		SettingsVBox->AddChildToVerticalBox(TxtGraphicsLabel);
+
+		CppCmbGraphicsPreset = WidgetTree->ConstructWidget<UComboBoxString>(UComboBoxString::StaticClass());
+		CppCmbGraphicsPreset->AddOption(TEXT("Low"));
+		CppCmbGraphicsPreset->AddOption(TEXT("Medium"));
+		CppCmbGraphicsPreset->AddOption(TEXT("High"));
+		CppCmbGraphicsPreset->AddOption(TEXT("8GB VRAM Safe"));
+		CppCmbGraphicsPreset->SetSelectedIndex(1);
+		CppCmbGraphicsPreset->OnSelectionChanged.AddDynamic(this, &UWormMainMenuWidget::HandleGraphicsPresetChanged);
+		SettingsVBox->AddChildToVerticalBox(CppCmbGraphicsPreset);
+
+		// Audio-Mixer
+		UTextBlock* TxtAudioLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtAudioLabel->SetText(FText::FromString(TEXT("Audio:")));
+		SettingsVBox->AddChildToVerticalBox(TxtAudioLabel);
+
+		// Master Volume
+		UTextBlock* TxtMasterLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtMasterLabel->SetText(FText::FromString(TEXT("Master:")));
+		SettingsVBox->AddChildToVerticalBox(TxtMasterLabel);
+
+		CppSldMasterVolume = WidgetTree->ConstructWidget<USlider>(USlider::StaticClass());
+		CppSldMasterVolume->SetMinValue(0.0f);
+		CppSldMasterVolume->SetMaxValue(1.0f);
+		CppSldMasterVolume->SetValue(1.0f);
+		CppSldMasterVolume->OnValueChanged.AddDynamic(this, &UWormMainMenuWidget::HandleMasterVolumeChanged);
+		SettingsVBox->AddChildToVerticalBox(CppSldMasterVolume);
+
+		// SFX Volume
+		UTextBlock* TxtSfxLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtSfxLabel->SetText(FText::FromString(TEXT("SFX:")));
+		SettingsVBox->AddChildToVerticalBox(TxtSfxLabel);
+
+		CppSldSfxVolume = WidgetTree->ConstructWidget<USlider>(USlider::StaticClass());
+		CppSldSfxVolume->SetMinValue(0.0f);
+		CppSldSfxVolume->SetMaxValue(1.0f);
+		CppSldSfxVolume->SetValue(1.0f);
+		CppSldSfxVolume->OnValueChanged.AddDynamic(this, &UWormMainMenuWidget::HandleSfxVolumeChanged);
+		SettingsVBox->AddChildToVerticalBox(CppSldSfxVolume);
+
+		// Music Volume
+		UTextBlock* TxtMusicLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtMusicLabel->SetText(FText::FromString(TEXT("Musik:")));
+		SettingsVBox->AddChildToVerticalBox(TxtMusicLabel);
+
+		CppSldMusicVolume = WidgetTree->ConstructWidget<USlider>(USlider::StaticClass());
+		CppSldMusicVolume->SetMinValue(0.0f);
+		CppSldMusicVolume->SetMaxValue(1.0f);
+		CppSldMusicVolume->SetValue(1.0f);
+		CppSldMusicVolume->OnValueChanged.AddDynamic(this, &UWormMainMenuWidget::HandleMusicVolumeChanged);
+		SettingsVBox->AddChildToVerticalBox(CppSldMusicVolume);
+
+		// Voicebank Volume
+		UTextBlock* TxtVoicebankLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtVoicebankLabel->SetText(FText::FromString(TEXT("Voicebank:")));
+		SettingsVBox->AddChildToVerticalBox(TxtVoicebankLabel);
+
+		CppSldVoicebankVolume = WidgetTree->ConstructWidget<USlider>(USlider::StaticClass());
+		CppSldVoicebankVolume->SetMinValue(0.0f);
+		CppSldVoicebankVolume->SetMaxValue(1.0f);
+		CppSldVoicebankVolume->SetValue(1.0f);
+		CppSldVoicebankVolume->OnValueChanged.AddDynamic(this, &UWormMainMenuWidget::HandleVoicebankVolumeChanged);
+		SettingsVBox->AddChildToVerticalBox(CppSldVoicebankVolume);
+
+		// Gameplay-Einstellungen
+		UTextBlock* TxtGameplayLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtGameplayLabel->SetText(FText::FromString(TEXT("Steuerung:")));
+		SettingsVBox->AddChildToVerticalBox(TxtGameplayLabel);
+
+		// Sensitivity
+		UTextBlock* TxtSensLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtSensLabel->SetText(FText::FromString(TEXT("Maus-Empfindlichkeit:")));
+		SettingsVBox->AddChildToVerticalBox(TxtSensLabel);
+
+		CppSldSensitivity = WidgetTree->ConstructWidget<USlider>(USlider::StaticClass());
+		CppSldSensitivity->SetMinValue(0.1f);
+		CppSldSensitivity->SetMaxValue(5.0f);
+		CppSldSensitivity->SetValue(1.0f);
+		CppSldSensitivity->OnValueChanged.AddDynamic(this, &UWormMainMenuWidget::HandleSensitivityChanged);
+		SettingsVBox->AddChildToVerticalBox(CppSldSensitivity);
+
+		// Invert Y
+		CppChkInvertY = WidgetTree->ConstructWidget<UCheckBox>(UCheckBox::StaticClass());
+		UTextBlock* ChkInvertLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		ChkInvertLabel->SetText(FText::FromString(TEXT("Y-Achse invertieren")));
+		CppChkInvertY->AddChild(ChkInvertLabel);
+		CppChkInvertY->OnCheckStateChanged.AddDynamic(this, &UWormMainMenuWidget::HandleInvertYChanged);
+		SettingsVBox->AddChildToVerticalBox(CppChkInvertY);
 
 		UButton* SettingsBack = MakeButton(SettingsVBox, TEXT("Zurück"));
 		BackButtons.Add(SettingsBack);
@@ -273,6 +363,109 @@ void UWormMainMenuWidget::HandleWormsPerTeamCommitted(const FText& Text, ETextCo
 		SelectedWormsPerTeam = NewValue;
 		CppEditWormsPerTeam->SetText(FText::FromString(FString::FromInt(NewValue)));
 		UE_LOG(LogTemp, Log, TEXT("MainMenu: WormsPerTeam = %d"), SelectedWormsPerTeam);
+	}
+}
+
+// --- P1.2: Settings-Panel Handler ---
+
+void UWormMainMenuWidget::HandleGraphicsPresetChanged(FString SelectedItem, ESelectInfo::Type SelectInfo)
+{
+	int32 SelectedIndex = CppCmbGraphicsPreset->GetSelectedIndex();
+	UWormSettingsSubsystem* SettingsSys = GetGameInstance()->GetSubsystem<UWormSettingsSubsystem>();
+	if (SettingsSys)
+	{
+		SettingsSys->ApplyGraphicsPreset(SelectedIndex);
+		UE_LOG(LogTemp, Log, TEXT("MainMenu: Grafik-Preset '%s' (Index %d) angewendet"), *SelectedItem, SelectedIndex);
+	}
+}
+
+void UWormMainMenuWidget::HandleMasterVolumeChanged(float Value)
+{
+	UWormSettingsSubsystem* SettingsSys = GetGameInstance()->GetSubsystem<UWormSettingsSubsystem>();
+	if (SettingsSys)
+	{
+		UWormSaveGame* Save = SettingsSys->GetSaveGame();
+		if (Save)
+		{
+			Save->MasterVolume = Value;
+			SettingsSys->SaveSettings();
+			SettingsSys->SetAudioVolumes(Value, Save->SfxVolume, Save->MusicVolume, Save->VoicebankVolume);
+		}
+	}
+}
+
+void UWormMainMenuWidget::HandleSfxVolumeChanged(float Value)
+{
+	UWormSettingsSubsystem* SettingsSys = GetGameInstance()->GetSubsystem<UWormSettingsSubsystem>();
+	if (SettingsSys)
+	{
+		UWormSaveGame* Save = SettingsSys->GetSaveGame();
+		if (Save)
+		{
+			Save->SfxVolume = Value;
+			SettingsSys->SaveSettings();
+			SettingsSys->SetAudioVolumes(Save->MasterVolume, Value, Save->MusicVolume, Save->VoicebankVolume);
+		}
+	}
+}
+
+void UWormMainMenuWidget::HandleMusicVolumeChanged(float Value)
+{
+	UWormSettingsSubsystem* SettingsSys = GetGameInstance()->GetSubsystem<UWormSettingsSubsystem>();
+	if (SettingsSys)
+	{
+		UWormSaveGame* Save = SettingsSys->GetSaveGame();
+		if (Save)
+		{
+			Save->MusicVolume = Value;
+			SettingsSys->SaveSettings();
+			SettingsSys->SetAudioVolumes(Save->MasterVolume, Save->SfxVolume, Value, Save->VoicebankVolume);
+		}
+	}
+}
+
+void UWormMainMenuWidget::HandleVoicebankVolumeChanged(float Value)
+{
+	UWormSettingsSubsystem* SettingsSys = GetGameInstance()->GetSubsystem<UWormSettingsSubsystem>();
+	if (SettingsSys)
+	{
+		UWormSaveGame* Save = SettingsSys->GetSaveGame();
+		if (Save)
+		{
+			Save->VoicebankVolume = Value;
+			SettingsSys->SaveSettings();
+			SettingsSys->SetAudioVolumes(Save->MasterVolume, Save->SfxVolume, Save->MusicVolume, Value);
+		}
+	}
+}
+
+void UWormMainMenuWidget::HandleSensitivityChanged(float Value)
+{
+	UWormSettingsSubsystem* SettingsSys = GetGameInstance()->GetSubsystem<UWormSettingsSubsystem>();
+	if (SettingsSys)
+	{
+		UWormSaveGame* Save = SettingsSys->GetSaveGame();
+		if (Save)
+		{
+			Save->CameraSensitivity = Value;
+			SettingsSys->SaveSettings();
+			SettingsSys->SetGameplayInput(Value, Save->bInvertYAxis);
+		}
+	}
+}
+
+void UWormMainMenuWidget::HandleInvertYChanged(bool bChecked)
+{
+	UWormSettingsSubsystem* SettingsSys = GetGameInstance()->GetSubsystem<UWormSettingsSubsystem>();
+	if (SettingsSys)
+	{
+		UWormSaveGame* Save = SettingsSys->GetSaveGame();
+		if (Save)
+		{
+			Save->bInvertYAxis = bChecked;
+			SettingsSys->SaveSettings();
+			SettingsSys->SetGameplayInput(Save->CameraSensitivity, bChecked);
+		}
 	}
 }
 
