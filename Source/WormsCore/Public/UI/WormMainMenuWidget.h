@@ -137,6 +137,13 @@ public:
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
 	TObjectPtr<UCheckBox> CppChk2DMode;
 
+	// --- P1.5: Level- & Scheme-Dropdown (public für Test) ---
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<UComboBoxString> CppCmbLevelMap;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<UComboBoxString> CppCmbScheme;
+
 	// --- P1.2: Settings-Panel Widgets (public für Test) ---
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
 	TObjectPtr<UComboBoxString> CppCmbGraphicsPreset;
@@ -221,6 +228,17 @@ private:
 
 	UFUNCTION()
 	void HandleInvertYChanged(bool bChecked);
+
+	// --- P1.5: Level/Scheme Handler ---
+
+	UFUNCTION()
+	void HandleLevelMapChanged(FString SelectedItem, ESelectInfo::Type SelectInfo);
+
+	UFUNCTION()
+	void HandleSchemeChanged(FString SelectedItem, ESelectInfo::Type SelectInfo);
+
+	void PopulateLevelMapDropdown();
+	void PopulateSchemeDropdown();
 
 protected:
 	// --- BP-Widgets (optional, via BindWidget) ---

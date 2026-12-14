@@ -12,6 +12,9 @@
 #include "GameFramework/PlayerController.h"
 #include "Turn/WormSchemeAsset.h"
 #include "Settings/WormSettingsSubsystem.h"
+#include "GameMode/WormGameInstance.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "AssetRegistry/IAssetRegistry.h"
 
 UWormMainMenuWidget::UWormMainMenuWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -114,6 +117,26 @@ void UWormMainMenuWidget::NativeOnInitialized()
 		CppChkRealtimeMode->AddChild(ChkLabel);
 		CppChkRealtimeMode->OnCheckStateChanged.AddDynamic(this, &UWormMainMenuWidget::HandleRealtimeToggleChanged);
 		SkirmishVBox->AddChildToVerticalBox(CppChkRealtimeMode);
+
+		// Level Map Dropdown (P1.5)
+		UTextBlock* TxtLevelLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtLevelLabel->SetText(FText::FromString(TEXT("Level / Karte:")));
+		SkirmishVBox->AddChildToVerticalBox(TxtLevelLabel);
+
+		CppCmbLevelMap = WidgetTree->ConstructWidget<UComboBoxString>(UComboBoxString::StaticClass());
+		PopulateLevelMapDropdown();
+		CppCmbLevelMap->OnSelectionChanged.AddDynamic(this, &UWormMainMenuWidget::HandleLevelMapChanged);
+		SkirmishVBox->AddChildToVerticalBox(CppCmbLevelMap);
+
+		// Scheme Dropdown (P1.5)
+		UTextBlock* TxtSchemeLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtSchemeLabel->SetText(FText::FromString(TEXT("Spiel-Scheme:")));
+		SkirmishVBox->AddChildToVerticalBox(TxtSchemeLabel);
+
+		CppCmbScheme = WidgetTree->ConstructWidget<UComboBoxString>(UComboBoxString::StaticClass());
+		PopulateSchemeDropdown();
+		CppCmbScheme->OnSelectionChanged.AddDynamic(this, &UWormMainMenuWidget::HandleSchemeChanged);
+		SkirmishVBox->AddChildToVerticalBox(CppCmbScheme);
 
 		CppBtnStartMatch = MakeButton(SkirmishVBox, TEXT("Match starten"));
 		CppBtnStartMatch->OnClicked.AddDynamic(this, &UWormMainMenuWidget::HandleStartMatchClicked);
@@ -292,11 +315,17 @@ void UWormMainMenuWidget::HandleStartMatchClicked()
 	UE_LOG(LogTemp, Log, TEXT("MainMenu: Match starten mit TeamCount=%d, WormsPerTeam=%d, Realtime=%d, 2D=%d"),
 		SelectedTeamCount, SelectedWormsPerTeam, bRealtimeMode ? 1 : 0, b2DMode ? 1 : 0);
 
-	// Skirmish-Parameter speichern (für AWormGameMode::InitGame)
-	if (UGameInstance* GI = GetGameInstance())
+	// Skirmish-Parameter in GameInstance speichern (für AWormGameMode::InitGame)
+	if (UWormGameInstance* WormGI = Cast<UWormGameInstance>(GetGameInstance()))
 	{
-		// Parameter in GameInstance speichern (Future: GameMode liest sie in InitGame)
-		// Für jetzt: direkt ins Match mit Standard-Map
+		WormGI->SkirmishTeamCount = SelectedTeamCount;
+		WormGI->SkirmishWormsPerTeam = SelectedWormsPerTeam;
+		WormGI->SkirmishLevelMap = SelectedLevelMap;
+		WormGI->SkirmishScheme = SelectedScheme;
+		WormGI->Skirmish2DMode = b2DMode;
+		WormGI->SkirmishRealtimeMode = bRealtimeMode;
+
+		UE_LOG(LogTemp, Log, TEXT("MainMenu: Parameter in GameInstance gespeichert"));
 	}
 
 	// Ins Match wechseln
@@ -527,4 +556,98 @@ void UWormMainMenuWidget::QuitGame_Implementation()
 {
 	UE_LOG(LogTemp, Log, TEXT("MainMenu: QuitGame aufgerufen"));
 	UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+}
+
+// --- P1.5: Level- & Scheme-Dropdown ---
+
+void UWormMainMenuWidget::PopulateLevelMapDropdown()
+{
+	if (!CppCmbLevelMap) return;
+
+	CppCmbLevelMap->ClearOptions();
+	CppCmbLevelMap->AddOption(TEXT("Zufall (Zufaellig)"));
+
+	// Scan for Level-Maps under /Game/Maps/
+	IAssetRegistry& AssetRegistry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+	TArray<FAssetData> Assets;
+	AssetRegistry.GetAssetsByPath(FName(TEXT("/Game/Maps")), Assets, /*bSubtree=*/true);
+
+	for (const FAssetData& Asset : Assets)
+	{
+		if (Asset.AssetClassPath == UWorld::StaticClass()->GetClassPathName())
+		{
+			FString MapName = Asset.AssetName.ToString();
+			if (!MapName.StartsWith(TEXT("MM_")) && !MapName.StartsWith(TEXT("L_")) && !MapName.StartsWith(TEXT("Test")))
+			{
+				CppCmbLevelMap->AddOption(MapName);
+			}
+		}
+	}
+
+	if (CppCmbLevelMap->GetOptionCount() > 0)
+	{
+		CppCmbLevelMap->SetSelectedIndex(0);
+		SelectedLevelMap = TEXT("Random");
+	}
+}
+
+void UWormMainMenuWidget::PopulateSchemeDropdown()
+{
+	if (!CppCmbScheme) return;
+
+	CppCmbScheme->ClearOptions();
+	CppCmbScheme->AddOption(TEXT("Standard (Kein Scheme)"));
+
+	// Scan for Scheme-Assets under /Game/Schemes/
+	IAssetRegistry& AssetRegistry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+	TArray<FAssetData> Assets;
+	AssetRegistry.GetAssetsByPath(FName(TEXT("/Game/Schemes")), Assets, /*bSubtree=*/true);
+
+	for (const FAssetData& Asset : Assets)
+	{
+		if (Asset.AssetClassPath == UWormSchemeAsset::StaticClass()->GetClassPathName())
+		{
+			CppCmbScheme->AddOption(Asset.AssetName.ToString());
+		}
+	}
+
+	if (CppCmbScheme->GetOptionCount() > 0)
+	{
+		CppCmbScheme->SetSelectedIndex(0);
+		SelectedScheme = nullptr;
+	}
+}
+
+void UWormMainMenuWidget::HandleLevelMapChanged(FString SelectedItem, ESelectInfo::Type SelectInfo)
+{
+	if (SelectedItem == TEXT("Zufall (Zufaellig)"))
+	{
+		SelectedLevelMap = TEXT("Random");
+	}
+	else
+	{
+		SelectedLevelMap = TEXT("/Game/Maps/") + SelectedItem;
+	}
+	UE_LOG(LogTemp, Log, TEXT("MainMenu: LevelMap gewaehlt — %s"), *SelectedLevelMap);
+}
+
+void UWormMainMenuWidget::HandleSchemeChanged(FString SelectedItem, ESelectInfo::Type SelectInfo)
+{
+	if (SelectedItem == TEXT("Standard (Kein Scheme)"))
+	{
+		SelectedScheme = nullptr;
+	}
+	else
+	{
+		// Resolve asset path from name.
+		FString AssetPath = FString::Printf(TEXT("/Game/Schemes/%s.%s"), *SelectedItem, *SelectedItem);
+		UWormSchemeAsset* Found = FindObject<UWormSchemeAsset>(nullptr, *AssetPath);
+		if (!Found)
+		{
+			// Try loading.
+			Found = LoadObject<UWormSchemeAsset>(nullptr, *AssetPath);
+		}
+		SelectedScheme = Found;
+	}
+	UE_LOG(LogTemp, Log, TEXT("MainMenu: Scheme gewaehlt — %s"), SelectedScheme ? *SelectedScheme->GetName() : TEXT("nullptr"));
 }

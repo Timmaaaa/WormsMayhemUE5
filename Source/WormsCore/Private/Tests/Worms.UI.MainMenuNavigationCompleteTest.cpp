@@ -6,6 +6,7 @@
 #include "Components/CheckBox.h"
 #include "Components/TextBlock.h"
 #include "Components/EditableTextBox.h"
+#include "Components/ComboBoxString.h"
 #include "Blueprint/WidgetTree.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -121,6 +122,16 @@ bool FWormsMainMenuNavigationCompleteTest::RunTest(const FString& Parameters)
 
 	// Test: Back-Buttons vorhanden (7 Panels = 6 Back-Buttons, Hauptmenü hat keinen)
 	TestEqual(TEXT("Back-Buttons vorhanden"), MainMenu->BackButtons.Num(), 6);
+
+	// Test: Level-Map Dropdown vorhanden (P1.5)
+	UComboBoxString* CmbLevel = MainMenu->CppCmbLevelMap.Get();
+	TestNotNull(TEXT("CppCmbLevelMap vorhanden"), CmbLevel);
+	TestTrue(TEXT("LevelMap Dropdown hat Optionen"), CmbLevel->GetOptionCount() > 0);
+
+	// Test: Scheme Dropdown vorhanden (P1.5)
+	UComboBoxString* CmbScheme = MainMenu->CppCmbScheme.Get();
+	TestNotNull(TEXT("CppCmbScheme vorhanden"), CmbScheme);
+	TestTrue(TEXT("Scheme Dropdown hat Optionen"), CmbScheme->GetOptionCount() > 0);
 
 	UE_LOG(LogTemp, Log, TEXT("Worms.UI.MainMenuNavigationComplete: Alle Tests bestanden"));
 	return true;
