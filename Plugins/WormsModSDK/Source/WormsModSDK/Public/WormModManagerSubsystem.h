@@ -72,6 +72,18 @@ public:
 	/** Lädt eine WAV-Datei als USoundWave (PCM, 8/16/24/32-bit). nullptr bei Fehler. */
 	static USoundWave* LoadSoundWaveFromWavFile(const FString& FilePath, const FString& SoundName);
 
+	// --- P5.1B: Mod-Checksum-Abgleich & Auto-Sync ---
+
+	/** Berechnet SHA256-Hash aller Dateien in einem Mod-Verzeichnis (rekursiv, sortiert). */
+	static FString ComputeModContentHash(const FString& ModDir);
+
+	/** Vergleicht lokale Mod-Checksummen mit einer Server-Liste.
+	 *  Returns array of mismatched ModIds (empty = all match). */
+	TArray<FString> CheckModChecksums(const TMap<FString, FString>& ServerModHashes) const;
+
+	/** Gibt lokale Checksummen zurück (ModId → SHA256-Hash). */
+	TMap<FString, FString> GetLocalModChecksums() const { return LocalModChecksums; }
+
 private:
 	void ScanAndLoadMods();
 	void MountPakFiles();
@@ -106,4 +118,8 @@ private:
 
 	/** Gemountete Pak-Dateien; muessen vor Shutdown wieder entfernt werden. */
 	TArray<FPakPlatformFile*> MountedPakFiles;
+
+	/** P5.1B: Lokale Mod-Checksummen (ModId → SHA256-Hash) fuer Lobby-Sync. */
+	UPROPERTY()
+	TMap<FString, FString> LocalModChecksums;
 };

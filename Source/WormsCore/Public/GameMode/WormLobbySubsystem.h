@@ -10,6 +10,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnLobbyCreated, bool, bSuccess);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnSessionSearchComplete, bool, bSuccess);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPlayerJoined, const FString&, PlayerName);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPlayerLeft, const FString&, PlayerName);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnModChecksumMismatch, const TArray<FString>&, MismatchedModIds);
 
 /**
  * P5.1B: Lobby-Browser & Verbindungsarten (Online Subsystem).
@@ -83,6 +84,24 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Lobby")
 	FOnPlayerLeft OnPlayerLeft;
 
+	UPROPERTY(BlueprintAssignable, Category = "Lobby")
+	FOnModChecksumMismatch OnModChecksumMismatch;
+
+	// --- Mod-Checksum-Abgleich (P5.1B) ---
+
+	/** Validiert lokale Mod-Checksummen gegen Server-Liste. Broadcastet OnModChecksumMismatch bei Konflikten.
+	 *  Caller must pass both local and server checksum maps (avoids cross-module dependency on WormsModSDK). */
+	UFUNCTION(BlueprintCallable, Category = "Lobby")
+	void ValidateModChecksums(const TMap<FString, FString>& LocalModHashes, const TMap<FString, FString>& ServerModHashes);
+
+	/** True, wenn beim letzten ValidateModChecksums Konflikte erkannt wurden. */
+	UFUNCTION(BlueprintPure, Category = "Lobby")
+	bool HasChecksumWarnings() const { return bChecksumWarningsActive; }
+
+	/** Gibt gemismte Mod-IDs zurueck. */
+	UFUNCTION(BlueprintPure, Category = "Lobby")
+	TArray<FString> GetMismatchedModIds() const { return MismatchedModIds; }
+
 	// --- Test Helpers ---
 
 	void SetSessionActiveForTest(bool bInActive) { bSessionActive = bInActive; }
@@ -122,4 +141,10 @@ private:
 
 	/** Search-Results (Session-IDs). */
 	TArray<FString> SearchResults;
+
+	/** P5.1B: Checksummen-Warnungen aktiv. */
+	bool bChecksumWarningsActive = false;
+
+	/** P5.1B: Gemismte Mod-IDs. */
+	TArray<FString> MismatchedModIds;
 };

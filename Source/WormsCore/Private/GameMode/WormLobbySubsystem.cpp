@@ -212,3 +212,34 @@ void AWormLobbySubsystem::OnJoinSessionComplete(FName SessionName, EOnJoinSessio
 		UE_LOG(LogTemp, Error, TEXT("[LobbySubsystem] Join session failed: %s (Result=%d)"), *SessionName.ToString(), static_cast<int32>(Result));
 	}
 }
+
+void AWormLobbySubsystem::ValidateModChecksums(const TMap<FString, FString>& LocalModHashes, const TMap<FString, FString>& ServerModHashes)
+{
+	MismatchedModIds.Empty();
+	bChecksumWarningsActive = false;
+
+	if (ServerModHashes.IsEmpty())
+	{
+		return;
+	}
+
+	for (const auto& Pair : ServerModHashes)
+	{
+		const FString* LocalHash = LocalModHashes.Find(Pair.Key);
+		if (!LocalHash || *LocalHash != Pair.Value)
+		{
+			MismatchedModIds.Add(Pair.Key);
+		}
+	}
+
+	if (MismatchedModIds.Num() > 0)
+	{
+		bChecksumWarningsActive = true;
+		UE_LOG(LogTemp, Warning, TEXT("[LobbySubsystem] Mod checksum mismatch: %d mods differ from server"), MismatchedModIds.Num());
+		OnModChecksumMismatch.Broadcast(MismatchedModIds);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LobbySubsystem] All mod checksums match server"));
+	}
+}

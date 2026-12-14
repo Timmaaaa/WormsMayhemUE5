@@ -4,6 +4,8 @@
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/SecureHash.h"
+#include "Internationalization/Text.h"
 #include "HAL/PlatformFileManager.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -560,6 +562,9 @@ void UWormModManagerSubsystem::ScanAndLoadMods()
 			// Store manifest for Mod-Manager panel (P1.2)
 			if (!Manifest.ModId.IsEmpty())
 			{
+				Manifest.NetworkVersion = Manifest.Version;
+				Manifest.ContentHash = ComputeModContentHash(ModDir);
+				LocalModChecksums.Add(Manifest.ModId, Manifest.ContentHash);
 				ModManifests.Add(Manifest.ModId, Manifest);
 				// Initialize enabled state (default: true)
 				if (!ModEnabledState.Contains(Manifest.ModId))
@@ -707,4 +712,63 @@ void UWormModManagerSubsystem::UnmountPakFiles()
 
 	MountedPakFiles.Empty();
 	UE_LOG(LogTemp, Log, TEXT("UnmountPakFiles: %d Mod-Paks entfernt"), RemovedCount);
+}
+
+FString UWormModManagerSubsystem::ComputeModContentHash(const FString& ModDir)
+{
+	IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
+
+	TArray<FString> AllFiles;
+	PlatformFile.IterateDirectoryRecursively(*ModDir,
+		[&AllFiles, &ModDir](const TCHAR* FilenameOrDirectory, bool bIsDirectory)
+		{
+			if (!bIsDirectory)
+			{
+				FString FullPath(FilenameOrDirectory);
+				// Store relative path for deterministic ordering
+				FullPath.RightChopInline(ModDir.Len() + 1, EAllowShrinking::No);
+				AllFiles.Add(FullPath);
+			}
+			return true;
+		});
+
+	AllFiles.Sort();
+
+	// Concatenate all file contents with relative path prefixes for deterministic hashing.
+	FString HashInput;
+	for (const FString& RelPath : AllFiles)
+	{
+		const FString FullPath = FPaths::Combine(ModDir, RelPath);
+		FString FileContent;
+		if (FFileHelper::LoadFileToString(FileContent, *FullPath))
+		{
+			HashInput += RelPath + TEXT(":") + FileContent;
+		}
+	}
+
+	if (HashInput.IsEmpty())
+	{
+		return FString();
+	}
+
+	// Use FSHA1 to hash the concatenated content.
+	const FTCHARToUTF8 Utf8Converter(*HashInput);
+	FSHAHash Result = FSHA1::HashBuffer(Utf8Converter.Get(), Utf8Converter.Length());
+	return Result.ToString();
+}
+
+TArray<FString> UWormModManagerSubsystem::CheckModChecksums(const TMap<FString, FString>& ServerModHashes) const
+{
+	TArray<FString> Mismatches;
+
+	for (const auto& Pair : ServerModHashes)
+	{
+		const FString* LocalHash = LocalModChecksums.Find(Pair.Key);
+		if (!LocalHash || *LocalHash != Pair.Value)
+		{
+			Mismatches.Add(Pair.Key);
+		}
+	}
+
+	return Mismatches;
 }
