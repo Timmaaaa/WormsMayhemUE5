@@ -27,6 +27,7 @@
 #include "InputModifiers.h"
 #include "InputActionValue.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Net/UnrealNetwork.h"
 
 AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWormMovementComponent>(ACharacter::CharacterMovementComponentName))
@@ -1018,6 +1019,11 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 	// WASD-Bypass: Input-Vektor speichern, damit Tick ihn direkt auf Velocity anwenden kann.
 	CachedMoveInput = (ForwardDir * MoveAxis.Y + RightDir * MoveAxis.X).GetClampedToMaxSize(1.0f);
 	LastMoveInputTime = GetWorld()->GetTimeSeconds();
+
+	// P5.1A: Sync movement input to clients
+	ReplicatedMoveInputX = MoveAxis.X;
+	ReplicatedMoveInputY = MoveAxis.Y;
+	SyncMovementStateToClients();
 }
 
 void AWormCharacter::HandleLook(const FInputActionValue& Value)
@@ -1045,6 +1051,10 @@ void AWormCharacter::HandleLook(const FInputActionValue& Value)
 	{
 		AddActorLocalRotation(FRotator(0.0f, YawDelta, 0.0f));
 	}
+
+	// P5.1A: Sync aim pitch to clients
+	ReplicatedAimPitch = AimPitch;
+	SyncMovementStateToClients();
 }
 
 void AWormCharacter::HandleJump()
@@ -1290,6 +1300,10 @@ void AWormCharacter::ActivateParachute()
 		MoveComp->ResetParachuteDrag();
 		// PeakFallSpeed-Reset: Fallschirm-Nutzung bricht die aktuelle Fall-Session.
 		PeakFallSpeed = 0.0f;
+
+		// P5.1A: Sync parachute state to clients
+		ReplicatedParachuteActive = MoveComp->IsParachuteActive();
+		SyncMovementStateToClients();
 	}
 }
 
@@ -1298,6 +1312,10 @@ void AWormCharacter::DeactivateParachute()
 	if (UWormMovementComponent* MoveComp = Cast<UWormMovementComponent>(GetCharacterMovement()))
 	{
 		MoveComp->DeactivateParachute();
+
+		// P5.1A: Sync parachute state to clients
+		ReplicatedParachuteActive = MoveComp->IsParachuteActive();
+		SyncMovementStateToClients();
 	}
 }
 
@@ -1312,6 +1330,11 @@ void AWormCharacter::FireRopeForTest(const FVector& TargetLocation)
 		{
 			OnRopeAttachedNative(RopeComponent->GetAnchorPoint());
 		}
+
+		// P5.1A: Sync rope state to clients
+		ReplicatedRopeAnchor = RopeComponent->GetAnchorPoint();
+		ReplicatedRopeLength = RopeComponent->GetRopeLength();
+		SyncMovementStateToClients();
 	}
 }
 
@@ -1320,6 +1343,11 @@ void AWormCharacter::DetachRopeForTest()
 	if (RopeComponent)
 	{
 		RopeComponent->DetachRope();
+
+		// P5.1A: Sync rope detach to clients
+		ReplicatedRopeAnchor = FVector::ZeroVector;
+		ReplicatedRopeLength = 0.0f;
+		SyncMovementStateToClients();
 	}
 }
 
@@ -1328,6 +1356,10 @@ void AWormCharacter::AdjustRopeLengthForTest(float NewLength)
 	if (RopeComponent)
 	{
 		RopeComponent->AdjustLength(NewLength);
+
+		// P5.1A: Sync rope length to clients
+		ReplicatedRopeLength = RopeComponent->GetRopeLength();
+		SyncMovementStateToClients();
 	}
 }
 
@@ -1347,6 +1379,10 @@ void AWormCharacter::ToggleJetpackForTest()
 	{
 		MoveComp->ActivateJetpack();
 	}
+
+	// P5.1A: Sync jetpack state to clients
+	ReplicatedJetpackActive = MoveComp->IsJetpackActive();
+	SyncMovementStateToClients();
 }
 
 void AWormCharacter::ToggleAimMode()
@@ -1672,4 +1708,140 @@ void AWormCharacter::ApplyPerkEffects(UWormPerkAsset* Perk)
 
 	UE_LOG(LogTemp, Log, TEXT("AWormCharacter: Perk '%s' angewendet (MaxHP: %.0f, FallDmg: %.2f)"),
 		*Perk->DisplayName, MaxHealth, FallDamageMultiplier);
+}
+
+// --- P5.1A: Replicated Movement/Aim State ---
+
+void AWormCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(AWormCharacter, ReplicatedAimPitch);
+	DOREPLIFETIME(AWormCharacter, ReplicatedJetpackActive);
+	DOREPLIFETIME(AWormCharacter, ReplicatedParachuteActive);
+	DOREPLIFETIME(AWormCharacter, ReplicatedRopeAnchor);
+	DOREPLIFETIME(AWormCharacter, ReplicatedRopeLength);
+	DOREPLIFETIME(AWormCharacter, ReplicatedMoveInputX);
+	DOREPLIFETIME(AWormCharacter, ReplicatedMoveInputY);
+	DOREPLIFETIME(AWormCharacter, ReplicatedActorLocation);
+	DOREPLIFETIME(AWormCharacter, ReplicatedActorYaw);
+	DOREPLIFETIME(AWormCharacter, ReplicatedActorPitch);
+}
+
+void AWormCharacter::SyncMovementStateToClients()
+{
+	if (GetLocalRole() != ROLE_Authority)
+	{
+		return;
+	}
+
+	// Sync movement input
+	ReplicatedMoveInputX = CachedMoveInput.X;
+	ReplicatedMoveInputY = CachedMoveInput.Y;
+
+	// Sync aim pitch
+	ReplicatedAimPitch = AimPitch;
+
+	// Sync actor state
+	ReplicatedActorLocation = GetActorLocation();
+	ReplicatedActorYaw = GetActorRotation().Yaw;
+	ReplicatedActorPitch = GetActorRotation().Pitch;
+
+	// Sync rope state
+	if (RopeComponent)
+	{
+		ReplicatedRopeAnchor = RopeComponent->GetAnchorPoint();
+		ReplicatedRopeLength = RopeComponent->GetRopeLength();
+	}
+
+	// Sync jetpack/parachute state
+	UWormMovementComponent* MoveComp = Cast<UWormMovementComponent>(GetCharacterMovement());
+	if (MoveComp)
+	{
+		ReplicatedJetpackActive = MoveComp->IsJetpackActive();
+		ReplicatedParachuteActive = MoveComp->IsParachuteActive();
+	}
+}
+
+void AWormCharacter::OnRep_AimPitch()
+{
+	AimPitch = ReplicatedAimPitch;
+}
+
+void AWormCharacter::OnRep_JetpackActive()
+{
+	UWormMovementComponent* MoveComp = Cast<UWormMovementComponent>(GetCharacterMovement());
+	if (MoveComp)
+	{
+		if (ReplicatedJetpackActive)
+		{
+			MoveComp->ActivateJetpack();
+		}
+		else
+		{
+			MoveComp->DeactivateJetpack();
+		}
+	}
+}
+
+void AWormCharacter::OnRep_ParachuteActive()
+{
+	UWormMovementComponent* MoveComp = Cast<UWormMovementComponent>(GetCharacterMovement());
+	if (MoveComp)
+	{
+		if (ReplicatedParachuteActive)
+		{
+			MoveComp->ActivateParachute();
+		}
+		else
+		{
+			MoveComp->DeactivateParachute();
+		}
+	}
+}
+
+void AWormCharacter::OnRep_RopeAnchor()
+{
+	if (RopeComponent)
+	{
+		RopeComponent->SetAnchorPoint(ReplicatedRopeAnchor);
+		RopeComponent->UpdateRopeVisuals();
+	}
+}
+
+void AWormCharacter::OnRep_RopeLength()
+{
+	if (RopeComponent)
+	{
+		RopeComponent->AdjustLength(ReplicatedRopeLength);
+	}
+}
+
+void AWormCharacter::OnRep_MoveInputX()
+{
+	CachedMoveInput.X = ReplicatedMoveInputX;
+}
+
+void AWormCharacter::OnRep_MoveInputY()
+{
+	CachedMoveInput.Y = ReplicatedMoveInputY;
+}
+
+void AWormCharacter::OnRep_ReplicatedLocation()
+{
+	SetActorLocation(ReplicatedActorLocation, false, nullptr, ETeleportType::TeleportPhysics);
+}
+
+void AWormCharacter::OnRep_ReplicatedYaw()
+{
+	FRotator NewRot = GetActorRotation();
+	NewRot.Yaw = ReplicatedActorYaw;
+	SetActorRotation(NewRot);
+}
+
+void AWormCharacter::OnRep_ReplicatedPitch()
+{
+	FRotator NewRot = GetActorRotation();
+	NewRot.Pitch = ReplicatedActorPitch;
+	SetActorRotation(NewRot);
 }

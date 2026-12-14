@@ -26,6 +26,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Worms|Rope")
 	FVector GetAnchorPoint() const { return AnchorPoint; }
 
+	/** P5.1A: Replication accessors. */
+	void SetAnchorPoint(const FVector& NewAnchor) { AnchorPoint = NewAnchor; }
+	void SetCurrentRopeLength(float NewLength) { CurrentRopeLength = NewLength; }
+	void UpdateRopeVisuals();
+
 protected:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
@@ -46,5 +51,4 @@ private:
 
 	void TraceAndWrapRope(const FVector& TargetLocation);
 	void SolvePendulumConstraint(float DeltaTime);
-	void UpdateRopeVisuals();
 };

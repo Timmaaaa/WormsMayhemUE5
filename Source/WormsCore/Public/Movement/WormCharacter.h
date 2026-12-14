@@ -398,6 +398,89 @@ private:
 
 	/** P1.3: Y-Achse invertieren (vom Settings-Subsystem gepflegt). */
 	bool bInvertLookY = false;
+
+	// --- P5.1A: Replicated Movement/Aim State ---
+
+	/** Replicierter AimPitch (Pitch-Winkel fuer Zielen; -85..85). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_AimPitch)
+	float ReplicatedAimPitch = 0.0f;
+
+	/** Replicierter Jetpack-Status. */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_JetpackActive)
+	bool ReplicatedJetpackActive = false;
+
+	/** Replicierter Parachute-Status. */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_ParachuteActive)
+	bool ReplicatedParachuteActive = false;
+
+	/** Replicierter Rope-Anchor (FVector). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_RopeAnchor)
+	FVector ReplicatedRopeAnchor = FVector::ZeroVector;
+
+	/** Replicierter Rope-Length. */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_RopeLength)
+	float ReplicatedRopeLength = 0.0f;
+
+	/** Replicated Move-Input-X (vorwaerts/rueckwaerts; -1..1). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_MoveInputX)
+	float ReplicatedMoveInputX = 0.0f;
+
+	/** Replicated Move-Input-Y (links/rechts; -1..1). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_MoveInputY)
+	float ReplicatedMoveInputY = 0.0f;
+
+	/** Replicated Actor-Location (fuer Client-Side-Prediction-Base). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_ReplicatedLocation)
+	FVector ReplicatedActorLocation = FVector::ZeroVector;
+
+	/** Replicated Actor-Rotation-Yaw (fuer Client-Side-Prediction-Base). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_ReplicatedYaw)
+	float ReplicatedActorYaw = 0.0f;
+
+	/** Replicated Actor-Rotation-Pitch. */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_ReplicatedPitch)
+	float ReplicatedActorPitch = 0.0f;
+
+	// --- P5.1A: Public accessors for test/automation ---
+public:
+	float GetReplicatedAimPitch() const { return ReplicatedAimPitch; }
+	bool GetReplicatedJetpackActive() const { return ReplicatedJetpackActive; }
+	bool GetReplicatedParachuteActive() const { return ReplicatedParachuteActive; }
+	FVector GetReplicatedRopeAnchor() const { return ReplicatedRopeAnchor; }
+	float GetReplicatedRopeLength() const { return ReplicatedRopeLength; }
+	float GetReplicatedMoveInputX() const { return ReplicatedMoveInputX; }
+	float GetReplicatedMoveInputY() const { return ReplicatedMoveInputY; }
+	void SetReplicatedAimPitchForTest(float Pitch) { ReplicatedAimPitch = Pitch; }
+	void SetReplicatedMoveInputXForTest(float X) { ReplicatedMoveInputX = X; }
+	void SetReplicatedMoveInputYForTest(float Y) { ReplicatedMoveInputY = Y; }
+	void SyncMovementStateForTest() { SyncMovementStateToClients(); }
+
+private:
+
+	UFUNCTION()
+	void OnRep_AimPitch();
+	UFUNCTION()
+	void OnRep_JetpackActive();
+	UFUNCTION()
+	void OnRep_ParachuteActive();
+	UFUNCTION()
+	void OnRep_RopeAnchor();
+	UFUNCTION()
+	void OnRep_RopeLength();
+	UFUNCTION()
+	void OnRep_MoveInputX();
+	UFUNCTION()
+	void OnRep_MoveInputY();
+	UFUNCTION()
+	void OnRep_ReplicatedLocation();
+	UFUNCTION()
+	void OnRep_ReplicatedYaw();
+	UFUNCTION()
+	void OnRep_ReplicatedPitch();
+
+	/** Server-seitig: Sync Movement-Status an alle Clients. */
+	void SyncMovementStateToClients();
+
 	bool bFalling = false;
 
 	/** Maximum downward speed observed during the current fall (cm/s). */
