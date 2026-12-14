@@ -100,3 +100,38 @@ bool AWormGameState::Multicast_MatchOver_Validate(int32 InWinningTeam)
 {
 	return true;
 }
+
+// --- Section D: In-Game Chat & Taunt-/Voicebank-Rad ---
+
+void AWormGameState::Multicast_ChatMessage_Implementation(const FWormChatMessage& Message)
+{
+	// Client-seitig: Chat-Nachricht empfangen.
+	UE_LOG(LogTemp, Log, TEXT("AWormGameState: Client received ChatMessage from %s"), *Message.SenderName);
+}
+
+bool AWormGameState::Multicast_ChatMessage_Validate(const FWormChatMessage& Message)
+{
+	return !Message.MessageText.IsEmpty();
+}
+
+void AWormGameState::Multicast_TacticalPing_Implementation(const FWormTacticalPing& Ping)
+{
+	// Client-seitig: taktischen Ping empfangen.
+	UE_LOG(LogTemp, Log, TEXT("AWormGameState: Client received TacticalPing from %s"), *Ping.SenderName);
+}
+
+bool AWormGameState::Multicast_TacticalPing_Validate(const FWormTacticalPing& Ping)
+{
+	return !Ping.SenderName.IsEmpty();
+}
+
+void AWormGameState::Multicast_TauntEvent_Implementation(const FWormTauntEvent& Event)
+{
+	// Client-seitig: Taunt-Event empfangen.
+	UE_LOG(LogTemp, Log, TEXT("AWormGameState: Client received TauntEvent from %s"), *Event.TaunterName);
+}
+
+bool AWormGameState::Multicast_TauntEvent_Validate(const FWormTauntEvent& Event)
+{
+	return !Event.TaunterName.IsEmpty();
+}

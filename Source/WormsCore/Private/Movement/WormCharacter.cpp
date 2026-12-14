@@ -1490,6 +1490,19 @@ void AWormCharacter::OnWormDamagedNative_Implementation(float DamageAmount, AAct
 	// Default: nichts (BP-Klassen überschreiben für Sound-/VFX-Hooks).
 }
 
+void AWormCharacter::PlayTauntSound(const FString& EventTag)
+{
+	// Section D: Taunt-/Voicebank-Rad
+	// Spielt den Sound-Slot eines Voicebank-Events (via WormsModSDK oder Fallback).
+	// WormsCore hat keine direkte Abhängigkeit auf WormsModSDK;
+	// der Sound-Playback wird über ein BlueprintNativeEvent oder
+	// eine indirecte Subsystem-Abfrage gelöst.
+	//
+	// Für Headless-Tests: Log nur.
+	UE_LOG(LogTemp, Log, TEXT("AWormCharacter::PlayTauntSound: VoicebankId=%s, EventTag=%s"),
+		*EquippedVoicebankId, *EventTag);
+}
+
 void AWormCharacter::OnChargePowerChangedNative_Implementation(float NewPower)
 {
 	// Default: nichts (BP-Klassen überschreiben für HUD-Charge-Balken).

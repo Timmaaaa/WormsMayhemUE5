@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameState.h"
 #include "GameplayTagContainer.h"
+#include "Communication/WormChatTypes.h"
 #include "WormGameState.generated.h"
 
 class AWormCharacter;
@@ -89,6 +90,20 @@ public:
 	UFUNCTION(NetMulticast, Reliable, WithValidation)
 	void Multicast_MatchOver(int32 InWinningTeam);
 
+	// --- Section D: In-Game Chat & Taunt-/Voicebank-Rad ---
+
+	/** Multicast: Chat-Nachricht an alle Clients. */
+	UFUNCTION(NetMulticast, Reliable, WithValidation)
+	void Multicast_ChatMessage(const FWormChatMessage& Message);
+
+	/** Multicast: Taktischer Ping an alle Clients. */
+	UFUNCTION(NetMulticast, Reliable, WithValidation)
+	void Multicast_TacticalPing(const FWormTacticalPing& Ping);
+
+	/** Multicast: Taunt-Event an alle Clients. */
+	UFUNCTION(NetMulticast, Reliable, WithValidation)
+	void Multicast_TauntEvent(const FWormTauntEvent& Event);
+
 	// --- Server-side helpers ---
 
 	/** Setzt den Server-Wind (vom GameMode aufgerufen). */
@@ -106,6 +121,12 @@ public:
 	/** Setzt Match-Ergebnis. */
 	void SetMatchResult(int32 InWinningTeam);
 
+	// --- Section D: Validation helpers (public for tests) ---
+
+	bool Validate_ChatMessage(const FWormChatMessage& Message) const { return !Message.MessageText.IsEmpty(); }
+	bool Validate_TacticalPing(const FWormTacticalPing& Ping) const { return !Ping.SenderName.IsEmpty(); }
+	bool Validate_TauntEvent(const FWormTauntEvent& Event) const { return !Event.TaunterName.IsEmpty(); }
+
 	/** P5.1A: Sync Insel-Seed an alle Clients (vom GameMode aufgerufen). */
 	void SyncIslandSeed(int32 InSeed);
 
@@ -118,4 +139,7 @@ private:
 	bool Multicast_SyncCraterLog_Validate(const TArray<FVector>& CraterCenters, const TArray<float>& CraterRadii, const TArray<float>& FalloffSharpness);
 	bool Multicast_UpdateTurnState_Validate(int32 InActiveTeam, int32 InActiveWorm, float InTurnTimeRemaining, FGameplayTag InPhaseTag);
 	bool Multicast_MatchOver_Validate(int32 InWinningTeam);
+	bool Multicast_ChatMessage_Validate(const FWormChatMessage& Message);
+	bool Multicast_TacticalPing_Validate(const FWormTacticalPing& Ping);
+	bool Multicast_TauntEvent_Validate(const FWormTauntEvent& Event);
 };

@@ -135,6 +135,16 @@ public:
 	void OnWormDamagedNative(float DamageAmount, AActor* DamageCauser);
 	virtual void OnWormDamagedNative_Implementation(float DamageAmount, AActor* DamageCauser);
 
+	// --- Section D: Taunt-/Voicebank-Rad ---
+
+	/** Voicebank-ID des Wurms (aus ausgerüstetem Cosmetic; wird von GameMode gesetzt). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Worms|Voice")
+	FString EquippedVoicebankId;
+
+	/** Spielt einen Taunt-Sound ab (via Voicebank oder Fallback). */
+	UFUNCTION(BlueprintCallable, Category = "Worms|Voice")
+	void PlayTauntSound(const FString& EventTag);
+
 	/** Reset des Aim-Modus (z. B. bei Zugwechsel/UnPossessed; Kamera-Reset). */
 	UFUNCTION(BlueprintCallable, Category = "Worms|Camera")
 	void ResetAimMode();

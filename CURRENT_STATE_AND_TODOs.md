@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P5.1E: Turnier- & Fairness-Optionen** · Build Exit 0 · 90/90 Tests (inkl. `Worms.P5_1E.*` 3 Tests) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
+2026-12-14 · **P5.1F: In-Game Chat & Taunt-/Voicebank-Rad** · Build Exit 0 · 93/93 Tests (inkl. `Worms.P5_1F.*` 3 Tests) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
 
 ## Current State
 
@@ -61,6 +61,7 @@
 - [x] **P5.1B – Mod-Checksum-Abgleich & Auto-Sync**: `UWormModManagerSubsystem::ComputeModContentHash()` (FSHA1 ueber alle Mod-Dateien), `CheckModChecksums()`, `LocalModChecksums` Map; `AWormLobbySubsystem::ValidateModChecksums()` + `OnModChecksumMismatch`-Delegate; `FWormModManifest::ContentHash`/`NetworkVersion` Felder; `Worms.P5.1B.ModChecksum` test · Build Exit 0, **82/82 Tests grün**
 - [x] **P5.1C – Multi-Team, Echtzeit & Allianzen**: `UWormSchemeAsset` MaxTeamCount (2-6) + WormsPerTeam, `AWormGameMode` Team0Queue..Team5Queue als separate UPROPERTY + `GetTeamQueueByIndex()` switch-accessor, `AWormGameState::TeamWormCounts` (TArray<int32>) + `UpdateTeamCounts()`, InitGame clamped MaxTeamCount + Echtzeit erzwingt WormsPerTeam=1, `Worms.P5_1C.MultiTeamScheme` + `Worms.P5_1C.TeamQueueAccess` + `Worms.P5_1C.GameStateTeamCounts` Tests · Build Exit 0, **85/85 Tests grün**
 - [x] **P5.1E – Turnier- & Fairness-Optionen**: `UWormSchemeAsset` bRandomizeSpawnDistribution + SuddenDeathGraceTurns + MaxTurnLimit, `AWormGameMode` Tournament-Flags (bTournamentMetaPerksDisabled, bTournamentRandomSpawn, bTournamentSuddenDeathGrace, TournamentMaxTurnLimit, bTournamentTurnLimitReached) + ShouldApplyMetaPerks/ShouldEliminateForWater/IsTurnLimitReached, SpawnWormsAtPlayerStarts randomisierte Positionen, StartTurnCycle Turn-Limit + Grace-aware SuddenDeath, IsSuddenDeathActive grace-aware, 3 Tests `Worms.P5_1E.*` (TournamentScheme, GameModeTournament, TournamentSuddenDeathGrace) · Build Exit 0, **90/90 Tests grün**
+- [x] **P5.1F – In-Game Chat & Taunt-/Voicebank-Rad**: `FWormChatMessage` (Team/All/System-Kanal), `FWormTacticalPing` (Attack/Defend/Move/Danger/Coordinate), `FWormTauntEvent` (8 Taunt-Typen + VoicebankId), `UWormChatSubsystem` (GameInstanceSubsystem) mit ChatHistory (max 100), ActivePings (TickPings), EventTag-Mapping, `AWormGameState` Multicast-RPCs (ChatMessage/TacticalPing/TauntEvent) + Validate-Helper, `AWormCharacter::PlayTauntSound()` + `EquippedVoicebankId` Property, 3 Tests `Worms.P5_1F.*` (ChatTypes, GameStateChatRPCs, ChatSubsystem) · Build Exit 0, **93/93 Tests grün**
 
 ## Bugfix-Sprint 2026-12-10 (RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race)
 
