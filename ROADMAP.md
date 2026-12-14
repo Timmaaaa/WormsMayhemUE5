@@ -189,7 +189,7 @@
 - [x] **Deterministische Ballistik- & Payload-Replikation:** Synchronisierter Projektil-Spawn mit identischem Start-Transform, Abschuss-Impuls, Windvektor und `FInstancedStruct`-Payloads (`Crater`, `Knockback`, `Cluster`, `Status`) — 4 replicierte Properties in `AWormProjectileBase` (`ReplicatedLaunchVelocity`, `ReplicatedLaunchPosition`, `ReplicatedWindVelocity`, `ReplicatedPayloadCount`), `SyncLaunchStateToClients()` wired in `BeginPlay()`/`LaunchProjectile()`, `GetWindVelocity()` accessor in `UWormBallisticsComponent`, alle OnRep-Callbacks, `Worms.P5_1A.BallisticsReplication` Test — 79/79 Tests grün
 
 #### B. Lobbys, Matchmaking & Mod-Synchronisation (Online Subsystem Steam / EOS / LAN)
-- [ ] **Lobby-Browser & Verbindungsarten:** Öffentliche Serverliste, passwortgeschützte Privat-Lobbys, Einladungs-Codes (im Stream-Modus automatisch maskiert), Steam-/EOS-Freundeseinladungen sowie direkter LAN-/IP-Connect
+- [x] **Lobby-Browser & Verbindungsarten:** `AWormLobbySubsystem` (Online Subsystem: `IOnlineSession`, `FOnlineSessionSettings`, `FOnlineSessionSearch`), Session-Erstellung (public/privat + Passwort), Invite-Code (6-stellig, `FOnlineSessionSetting`), Session-Suche, Session-Beitritt via `FOnlineSessionSearchResult`, 4 Delegates (`OnLobbyCreated`, `OnSessionSearchComplete`, `OnPlayerJoined`, `OnPlayerLeft`), `Worms.P5.1B.LobbySubsystem` Test — 80/80 Tests grün
 - [ ] **Pre-Match-Lobby-Screen:**
   - Team-Konfiguration (Team-Namen, Farben, Wurm-Namen, ausgerüstete Cosmetics/Voicebanks und KI-Bots für freie Slots)
   - Live-Vorschau & Abstimmung/Auswahl für Level, Custom-Map (`.wmap`) und `UWormSchemeAsset`

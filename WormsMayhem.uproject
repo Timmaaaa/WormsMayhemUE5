@@ -59,6 +59,14 @@
     {
       "Name": "Metasound",
       "Enabled": true
+    },
+    {
+      "Name": "OnlineSubsystem",
+      "Enabled": true
+    },
+    {
+      "Name": "OnlineSubsystemUtils",
+      "Enabled": true
     }
   ]
 }

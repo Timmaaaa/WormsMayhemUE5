@@ -32,7 +32,9 @@ public class WormsCore : ModuleRules
 			"Niagara",
 			"AIModule",
 			"NavigationSystem",
-			"ScreenShotComparisonTools"
+			"ScreenShotComparisonTools",
+			"OnlineSubsystem",
+			"OnlineSubsystemUtils"
 		});
 	}
 }
