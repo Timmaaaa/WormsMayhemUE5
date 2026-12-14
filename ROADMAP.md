@@ -166,8 +166,9 @@
   - Nähert sich der Spieler-Trupp einem gegnerischen Fort (`AWormFortTriggerZone`), erscheint ein Missions-Overlay (Fraktion, Gefahrenstufe, Belohnungen: XP, neue Hats/Waffen/Perks)
   - Bei Bestätigung (oder direktem Angriff) wechselt das Spiel nahtlos in das zugehörige taktische Kampf-Level / die Fort-Belagerung (`AWormGameMode`) und übernimmt Squad-Status, ausgerüstete Perks und Inventar
   - **P4.2c Fortschritt:** `AWormFortTriggerZone` (Box-Trigger 500x500x200, Overlap-Event), Missions-Overlay + Belagerungs-Start vorbereitet, `Worms.OpenWorld.FortTriggerZone` Test (61/61 Tests grün)
-- [ ] **Overworld-Progression & Weltzustand:**
+- [x] **Overworld-Progression & Weltzustand:**
   - Eroberte Forts wechseln die Flagge, schalten Schnellreise-Punkte frei, schalten neue Gebiete/Brücken auf der Overworld frei und schalten einzigartige Boss-Blueprints für die Armory frei
+  - **P4.2d Fortschritt:** `MarkFortCaptured()` / `IsFortCaptured()` / `AreAllFortsCaptured()` + Boss-Blueprint-Unlock pro Fraktion, `FastTravelToFort()` Teleport + Velocity-Reset, `CheckWorldState()` lädt eroberte Forts aus SaveGame, `SpawnUnlockableBridges()` bei 3/3 Forts, `UpdateFlagVisual()` Placeholder, `Worms.OpenWorld.FortCaptureProgression` + `Worms.OpenWorld.AreaUnlocking` Tests (9/9 Tests grün)
 
 ---
 

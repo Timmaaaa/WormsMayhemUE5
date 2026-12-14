@@ -80,6 +80,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Fort")
 	bool IsCaptured() const { return bIsCaptured; }
 
+	/** P4.2d: Flaggen-Visual aktualisieren (Spieler-Farbe bei Eroberung). */
+	void UpdateFlagVisual();
+
+	/** P4.2d: Schnellreise-Punkt (Position für Fast-Travel nach Eroberung). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fort|FastTravel")
+	FVector FastTravelPoint = FVector::ZeroVector;
+
+	/** P4.2d: Ist dieser Fort Schnellreise-Punkt? */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Fort|FastTravel")
+	bool bIsFastTravelPoint = false;
+
 protected:
 	virtual void BeginPlay() override;
 

@@ -70,6 +70,14 @@ public:
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Forts")
 	TArray<TObjectPtr<AWormFort>> SpawnedForts;
 
+	/** P4.2d: Schnellreise-Punkte (eroberte Forts). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "FastTravel")
+	TArray<TObjectPtr<AWormFort>> UnlockedFastTravelPoints;
+
+	/** P4.2d: Gebiete/Brücken freigeschaltet (alle Forts erobert). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "WorldState")
+	bool bAreasUnlocked = false;
+
 	/** Wechselt zum nächsten Wurm im Squad. */
 	UFUNCTION(BlueprintCallable, Category = "OpenWorld|Squad")
 	void CycleToNextWorm();
@@ -83,11 +91,25 @@ public:
 	/** Generiert die OpenWorld-Voxel-Welt. */
 	void GenerateOpenWorld();
 
+	/** P4.2d: Schnellreise zu einem eroberten Fort. */
+	UFUNCTION(BlueprintCallable, Category = "OpenWorld|FastTravel")
+	bool FastTravelToFort(AWormFort* TargetFort);
+
+	/** P4.2d: Prüft ob Fort Schnellreise-Punkt ist. */
+	UFUNCTION(BlueprintPure, Category = "OpenWorld|FastTravel")
+	bool IsFortFastTravelPoint(AWormFort* Fort) const;
+
+	/** P4.2d: Spawned Brücken wenn alle Forts erobert wurden. */
+	void SpawnUnlockableBridges();
+
+	/** P4.2d: Prüft Weltzustand (eroberte Forts, Schnellreise-Punkte, Gebiete). */
+	void CheckWorldState();
+
 protected:
 	/** Initialisiert die Lighting-Fallbacks (DirectionalLight, SkyLight, SkyAtmosphere). */
 	void SpawnLightingFallback();
 
-private:
+public:
 	/** Spawned die Overworld-Voxel-Welt. */
 	void SpawnVoxelWorld();
 

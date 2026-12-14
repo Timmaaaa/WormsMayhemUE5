@@ -265,6 +265,73 @@ TArray<UWormWeaponDefinition*> UWormProgressionSubsystem::GetUnlockedWeapons() c
 	return Result;
 }
 
+// --- P4.2d: OpenWorld Progression & World State ---
+
+void UWormProgressionSubsystem::MarkFortCaptured(const FString& FortName, EWormFortFaction Faction)
+{
+	if (CapturedFortNames.Contains(FortName))
+	{
+		return; // Bereits erobert.
+	}
+
+	CapturedFortNames.Add(FortName);
+
+	// Boss-Blueprint pro Fraktion freischalten.
+	FString BlueprintId;
+	switch (Faction)
+	{
+	case EWormFortFaction::RostBrigade:
+		BlueprintId = TEXT("BossBlueprint_RustBrigade");
+		break;
+	case EWormFortFaction::TiefseeKorsaren:
+		BlueprintId = TEXT("BossBlueprint_AbyssCorsairs");
+		break;
+	case EWormFortFaction::ObsidianGarde:
+		BlueprintId = TEXT("BossBlueprint_ObsidianGuard");
+		break;
+	}
+
+	if (!BlueprintId.IsEmpty() && !UnlockedBossBlueprintIds.Contains(BlueprintId))
+	{
+		UnlockedBossBlueprintIds.Add(BlueprintId);
+		UE_LOG(LogTemp, Log, TEXT("Progression: Boss-Blueprint '%s' freigeschaltet (Fort '%s')"), *BlueprintId, *FortName);
+	}
+
+	SaveProgression();
+	UE_LOG(LogTemp, Log, TEXT("Progression: Fort '%s' als erobert markiert (%d/%d)"),
+		*FortName, CapturedFortNames.Num(), 3);
+}
+
+bool UWormProgressionSubsystem::IsFortCaptured(const FString& FortName) const
+{
+	return CapturedFortNames.Contains(FortName);
+}
+
+TArray<FString> UWormProgressionSubsystem::GetCapturedFortNames() const
+{
+	return CapturedFortNames;
+}
+
+bool UWormProgressionSubsystem::AreAllFortsCaptured() const
+{
+	return CapturedFortNames.Num() >= 3;
+}
+
+void UWormProgressionSubsystem::UnlockBossBlueprint(const FString& BlueprintId)
+{
+	if (!UnlockedBossBlueprintIds.Contains(BlueprintId))
+	{
+		UnlockedBossBlueprintIds.Add(BlueprintId);
+		SaveProgression();
+		UE_LOG(LogTemp, Log, TEXT("Progression: Boss-Blueprint '%s' freigeschaltet"), *BlueprintId);
+	}
+}
+
+bool UWormProgressionSubsystem::IsBossBlueprintUnlocked(const FString& BlueprintId) const
+{
+	return UnlockedBossBlueprintIds.Contains(BlueprintId);
+}
+
 void UWormProgressionSubsystem::SaveProgression()
 {
 	// Speichere in UWormSaveGame (persistent).

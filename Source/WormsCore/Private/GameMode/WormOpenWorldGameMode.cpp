@@ -11,6 +11,8 @@
 #include "Components/SkyAtmosphereComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Engine/StaticMeshActor.h"
 
 AWormOpenWorldGameMode::AWormOpenWorldGameMode()
 {
@@ -40,6 +42,9 @@ void AWormOpenWorldGameMode::InitGame(const FString& MapName, const FString& Opt
 
 	// Gegnerische Forts spawnen (P4.2b).
 	SpawnForts();
+
+	// P4.2d: Prüfe ob alle Forts bereits erobert wurden (Load aus SaveGame).
+	CheckWorldState();
 }
 
 void AWormOpenWorldGameMode::StartPlay()
@@ -244,4 +249,94 @@ void AWormOpenWorldGameMode::SpawnForts()
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: %d Forts gespawned"), SpawnedForts.Num());
+}
+
+void AWormOpenWorldGameMode::CheckWorldState()
+{
+	if (!ProgressionSubsystem)
+	{
+		return;
+	}
+
+	// Prüfe ob alle Forts erobert wurden.
+	if (ProgressionSubsystem->AreAllFortsCaptured())
+	{
+		bAreasUnlocked = true;
+		SpawnUnlockableBridges();
+		UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Alle Forts erobert — Gebiete & Brücken freigeschaltet"));
+	}
+
+	// Initialisiere Schnellreise-Punkte.
+	for (AWormFort* Fort : SpawnedForts)
+	{
+		if (Fort && ProgressionSubsystem->IsFortCaptured(Fort->FortName))
+		{
+			Fort->bIsCaptured = true;
+			Fort->bIsFastTravelPoint = true;
+			Fort->FastTravelPoint = Fort->GetActorLocation() + FVector(0.0f, 0.0f, 150.0f);
+			UnlockedFastTravelPoints.Add(Fort);
+			Fort->UpdateFlagVisual();
+			UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Fort '%s' bereits erobert — Schnellreise-Punkt aktiviert"), *Fort->FortName);
+		}
+	}
+}
+
+bool AWormOpenWorldGameMode::FastTravelToFort(AWormFort* TargetFort)
+{
+	if (!TargetFort || !TargetFort->bIsFastTravelPoint)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("OpenWorldGameMode: Fast-Travel zu '%s' nicht verfügbar"), TargetFort ? *TargetFort->FortName : TEXT("null"));
+		return false;
+	}
+
+	// Teleportiere aktiven Wurm zum Schnellreise-Punkt.
+	if (SquadWorms.IsValidIndex(ActiveWormIndex))
+	{
+		AWormCharacter* ActiveWorm = SquadWorms[ActiveWormIndex].Get();
+		if (ActiveWorm)
+		{
+			ActiveWorm->SetActorLocation(TargetFort->FastTravelPoint);
+			if (UCharacterMovementComponent* MoveComp = ActiveWorm->GetCharacterMovement())
+			{
+				MoveComp->Velocity = FVector::ZeroVector;
+			}
+			UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Fast-Travel zu '%s' abgeschlossen"), *TargetFort->FortName);
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool AWormOpenWorldGameMode::IsFortFastTravelPoint(AWormFort* Fort) const
+{
+	return Fort && Fort->bIsFastTravelPoint;
+}
+
+void AWormOpenWorldGameMode::SpawnUnlockableBridges()
+{
+	// Spawned Brücken zwischen Inseln wenn alle Forts erobert.
+	// Placeholder: 2 Brücken (Nord-Süd, Ost-West).
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	// Brücke 1: Nord-Süd.
+	FVector Bridge1Location(0.0f, 2000.0f, 400.0f);
+	AActor* Bridge1 = GetWorld()->SpawnActor<AStaticMeshActor>(
+		AStaticMeshActor::StaticClass(), Bridge1Location, FRotator::ZeroRotator, SpawnParams);
+	if (Bridge1)
+	{
+		Bridge1->SetActorScale3D(FVector(20.0f, 2.0f, 0.5f));
+		UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Brücke 1 (Nord-Süd) gespawned"));
+	}
+
+	// Brücke 2: Ost-West.
+	FVector Bridge2Location(2000.0f, 0.0f, 400.0f);
+	AActor* Bridge2 = GetWorld()->SpawnActor<AStaticMeshActor>(
+		AStaticMeshActor::StaticClass(), Bridge2Location, FRotator(0.0f, 90.0f, 0.0f), SpawnParams);
+	if (Bridge2)
+	{
+		Bridge2->SetActorScale3D(FVector(20.0f, 2.0f, 0.5f));
+		UE_LOG(LogTemp, Log, TEXT("OpenWorldGameMode: Brücke 2 (Ost-West) gespawned"));
+	}
 }

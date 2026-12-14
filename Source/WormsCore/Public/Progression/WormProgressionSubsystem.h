@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Templates/SubclassOf.h"
+#include "World/WormFort.h"
 #include "WormProgressionSubsystem.generated.h"
 
 class UWormPerkAsset;
@@ -112,6 +113,32 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Progression|Weapons")
 	TArray<UWormWeaponDefinition*> GetUnlockedWeapons() const;
 
+	// --- P4.2d: OpenWorld Progression & World State ---
+
+	/** Fort als erobert markieren (World-State, Schnellreise, Boss-Blueprints). */
+	UFUNCTION(BlueprintCallable, Category = "Progression|OpenWorld")
+	void MarkFortCaptured(const FString& FortName, EWormFortFaction Faction);
+
+	/** Prüft ob Fort erobert wurde. */
+	UFUNCTION(BlueprintPure, Category = "Progression|OpenWorld")
+	bool IsFortCaptured(const FString& FortName) const;
+
+	/** Alle eroberten Forts (für Schnellreise-Menü). */
+	UFUNCTION(BlueprintPure, Category = "Progression|OpenWorld")
+	TArray<FString> GetCapturedFortNames() const;
+
+	/** Prüft ob alle Forts erobert wurden (schaltet Gebiete/Brücken frei). */
+	UFUNCTION(BlueprintPure, Category = "Progression|OpenWorld")
+	bool AreAllFortsCaptured() const;
+
+	/** Boss-Blueprint freischalten (Armory). */
+	UFUNCTION(BlueprintCallable, Category = "Progression|OpenWorld")
+	void UnlockBossBlueprint(const FString& BlueprintId);
+
+	/** Prüft ob Boss-Blueprint freigeschaltet. */
+	UFUNCTION(BlueprintPure, Category = "Progression|OpenWorld")
+	bool IsBossBlueprintUnlocked(const FString& BlueprintId) const;
+
 private:
 	/** Aktueller XP. */
 	int32 XP = 0;
@@ -127,6 +154,12 @@ private:
 
 	/** Freigeschaltete Waffen (IDs; P3.1). */
 	TArray<FString> UnlockedWeaponIds;
+
+	/** Eroberte Forts (P4.2d: World-State). */
+	TArray<FString> CapturedFortNames;
+
+	/** Freigeschaltete Boss-Blueprints (P4.2d: Armory). */
+	TArray<FString> UnlockedBossBlueprintIds;
 
 	/** Ausgerüsteter Perk. */
 	TObjectPtr<UWormPerkAsset> EquippedPerk = nullptr;

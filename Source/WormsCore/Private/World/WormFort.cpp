@@ -61,6 +61,11 @@ bool AWormFort::IsPlayerSquadInTriggerRange() const
 
 void AWormFort::CaptureFort()
 {
+	if (bIsCaptured)
+	{
+		return;
+	}
+
 	bIsCaptured = true;
 
 	// XP & Währung vergeben.
@@ -70,11 +75,25 @@ void AWormFort::CaptureFort()
 		{
 			Progression->AddXP(CaptureXPReward);
 			Progression->AddCurrency(CaptureCurrencyReward);
+
+			// P4.2d: World-State — Fort als erobert markieren (Schnellreise, Boss-Blueprints, Gebiete).
+			Progression->MarkFortCaptured(FortName, Faction);
+
 			UE_LOG(LogTemp, Log, TEXT("AWormFort: Belohnung vergeben — %d XP, %d Währung"), CaptureXPReward, CaptureCurrencyReward);
 		}
 	}
 
+	// P4.2d: Flaggen-Visual aktualisieren (Spieler-Farbe).
+	UpdateFlagVisual();
+
 	UE_LOG(LogTemp, Log, TEXT("AWormFort: '%s' erobert (Fraktion %d)"), *FortName, static_cast<int32>(Faction));
+}
+
+void AWormFort::UpdateFlagVisual()
+{
+	// Placeholder: In einer echten Implementierung würde hier die Flagge visuell aktualisiert.
+	// Für jetzt: nur Log (Material-Parameter-Änderung folgt mit Flaggen-Mesh-Asset).
+	UE_LOG(LogTemp, Log, TEXT("AWormFort: Flagge '%s' aktualisiert (erobert)"), *FortName);
 }
 
 void AWormFort::SpawnBossWorm()

@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P4.2b Gegnerische Forts & Fraktionen + P4.2c Proximity-Triggered Battle-Missions** · Build grün (Exit 0) · 61/61 Fort-Tests · Branch `main`
+2026-12-14 · **P4.2d Overworld-Progression & Weltzustand** · Build grün (Exit 0) · 9/9 OpenWorld-Tests · Branch `main`
 
 ## Current State
 
