@@ -54,4 +54,36 @@ public:
 	/** HUD-Elemente aus Webcam-Ecken (unten links/rechts) verschieben. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings|Streaming")
 	bool bCleanHUD = false;
+
+	// --- P4.2e: Meta-Progression Persistence ---
+
+	/** XP (Meta-Progression). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+	int32 SavedXP = 0;
+
+	/** Währung (Scrap / Gold-Nuts). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+	int32 SavedCurrency = 0;
+
+	/** Freigeschaltete Perks (IDs). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+	TArray<FString> SavedUnlockedPerkIds;
+
+	/** Freigeschaltete Cosmetics (IDs). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+	TArray<FString> SavedUnlockedCosmeticIds;
+
+	/** Freigeschaltete Waffen (IDs; P3.1). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
+	TArray<FString> SavedUnlockedWeaponIds;
+
+	// --- P4.2e: OpenWorld World State ---
+
+	/** Eroberte Forts (World-State, Fast-Travel). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression|OpenWorld")
+	TArray<FString> SavedCapturedFortNames;
+
+	/** Freigeschaltete Boss-Blueprints (Armory). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression|OpenWorld")
+	TArray<FString> SavedUnlockedBossBlueprintIds;
 };

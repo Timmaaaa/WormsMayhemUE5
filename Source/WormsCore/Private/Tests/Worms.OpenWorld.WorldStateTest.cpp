@@ -3,7 +3,9 @@
 #include "GameMode/WormOpenWorldGameMode.h"
 #include "World/WormFort.h"
 #include "Progression/WormProgressionSubsystem.h"
+#include "Settings/WormSaveGame.h"
 #include "Movement/WormCharacter.h"
+#include "Kismet/GameplayStatics.h"
 
 #if !UE_BUILD_SHIPPING
 
@@ -153,6 +155,71 @@ bool FWormsOpenWorldAreaUnlocking::RunTest(const FString& Parameters)
 	// Cleanup.
 	Progression->RemoveFromRoot();
 	World->DestroyWorld(false);
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormsOpenWorldSaveGamePersistence,
+	"Worms.OpenWorld.SaveGamePersistence",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FWormsOpenWorldSaveGamePersistence::RunTest(const FString& Parameters)
+{
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	if (!TestTrue(TEXT("World created"), World != nullptr))
+	{
+		return false;
+	}
+
+	// Spawn progression subsystem.
+	UGameInstance* GameInstance = NewObject<UGameInstance>();
+	World->SetGameInstance(GameInstance);
+
+	UWormProgressionSubsystem* Progression = NewObject<UWormProgressionSubsystem>(GameInstance);
+	Progression->AddToRoot();
+	if (!TestTrue(TEXT("Progression subsystem exists"), Progression != nullptr))
+	{
+		World->DestroyWorld(false);
+		return false;
+	}
+
+	// --- Write progression state and save with explicit world. ---
+	Progression->AddXP(500);
+	Progression->AddCurrency(200);
+	Progression->MarkFortCaptured(TEXT("FortA"), EWormFortFaction::RostBrigade);
+	Progression->MarkFortCaptured(TEXT("FortB"), EWormFortFaction::TiefseeKorsaren);
+	Progression->SaveProgressionWithWorld(World);
+
+	// --- Create fresh subsystem to simulate reload. ---
+	UWormProgressionSubsystem* FreshProgression = NewObject<UWormProgressionSubsystem>(GameInstance);
+	FreshProgression->AddToRoot();
+	if (!TestTrue(TEXT("Fresh subsystem created"), FreshProgression != nullptr))
+	{
+		World->DestroyWorld(false);
+		return false;
+	}
+
+	FreshProgression->LoadProgressionWithWorld(World);
+
+	// Verify XP survived.
+	TestTrue(TEXT("XP should be > 0 after reload"), FreshProgression->GetXP() > 0);
+	// Verify currency survived.
+	TestTrue(TEXT("Currency should be > 0 after reload"), FreshProgression->GetCurrency() > 0);
+	// Verify captured forts survived.
+	TestTrue(TEXT("FortA should be captured after reload"), FreshProgression->IsFortCaptured(TEXT("FortA")));
+	TestTrue(TEXT("FortB should be captured after reload"), FreshProgression->IsFortCaptured(TEXT("FortB")));
+	TestFalse(TEXT("FortC should NOT be captured after reload"), FreshProgression->IsFortCaptured(TEXT("FortC")));
+	// Verify boss blueprints survived.
+	TestTrue(TEXT("BossBlueprint_RustBrigade should be unlocked after reload"), FreshProgression->IsBossBlueprintUnlocked(TEXT("BossBlueprint_RustBrigade")));
+	TestTrue(TEXT("BossBlueprint_AbyssCorsairs should be unlocked after reload"), FreshProgression->IsBossBlueprintUnlocked(TEXT("BossBlueprint_AbyssCorsairs")));
+
+	// Cleanup.
+	FreshProgression->RemoveFromRoot();
+	Progression->RemoveFromRoot();
+	World->DestroyWorld(false);
+
+	// Delete test save slot to avoid polluting future tests.
+	UGameplayStatics::DeleteGameInSlot(TEXT("WormsMayhemProgression"), 0);
 
 	return true;
 }

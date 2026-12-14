@@ -2,6 +2,7 @@
 #include "Progression/WormPerkAsset.h"
 #include "Progression/WormCosmeticAsset.h"
 #include "Weapons/WormWeaponDefinition.h"
+#include "Settings/WormSaveGame.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -334,16 +335,82 @@ bool UWormProgressionSubsystem::IsBossBlueprintUnlocked(const FString& Blueprint
 
 void UWormProgressionSubsystem::SaveProgression()
 {
-	// Speichere in UWormSaveGame (persistent).
-	// Für jetzt: nur Log (Implementierung folgt mit SaveGame-Integration).
-	UE_LOG(LogTemp, Log, TEXT("Progression: Fortschritt gespeichert (XP: %d, Währung: %d, Perks: %d, Cosmetics: %d)"),
-		XP, Currency, UnlockedPerkIds.Num(), UnlockedCosmeticIds.Num());
+	SaveProgressionWithWorld(GetWorld());
 }
 
 void UWormProgressionSubsystem::LoadProgression()
 {
-	// Lade aus UWormSaveGame (persistent).
-	// Für jetzt: nur Log (Implementierung folgt mit SaveGame-Integration).
-	UE_LOG(LogTemp, Log, TEXT("Progression: Fortschritt geladen (XP: %d, Währung: %d, Perks: %d, Cosmetics: %d)"),
-		XP, Currency, UnlockedPerkIds.Num(), UnlockedCosmeticIds.Num());
+	LoadProgressionWithWorld(GetWorld());
+}
+
+void UWormProgressionSubsystem::SaveProgressionWithWorld(UWorld* InWorld)
+{
+	// P4.2e: Persistiere Meta-Progression + OpenWorld-World-State in UWormSaveGame.
+	if (!InWorld)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Progression: SaveProgressionWithWorld() — keine Welt, überspringe SaveGame"));
+		return;
+	}
+
+	const FString SlotName = TEXT("WormsMayhemProgression");
+	const int32 UserIndex = 0;
+
+	UWormSaveGame* SaveGame = Cast<UWormSaveGame>(
+		UGameplayStatics::LoadGameFromSlot(SlotName, UserIndex));
+
+	if (!SaveGame)
+	{
+		SaveGame = NewObject<UWormSaveGame>();
+	}
+
+	// Meta-Progression (P3.1).
+	SaveGame->SavedXP = XP;
+	SaveGame->SavedCurrency = Currency;
+	SaveGame->SavedUnlockedPerkIds = UnlockedPerkIds;
+	SaveGame->SavedUnlockedCosmeticIds = UnlockedCosmeticIds;
+	SaveGame->SavedUnlockedWeaponIds = UnlockedWeaponIds;
+
+	// OpenWorld World-State (P4.2d).
+	SaveGame->SavedCapturedFortNames = CapturedFortNames;
+	SaveGame->SavedUnlockedBossBlueprintIds = UnlockedBossBlueprintIds;
+
+	const bool bSaved = UGameplayStatics::SaveGameToSlot(SaveGame, SlotName, UserIndex);
+	UE_LOG(LogTemp, Log, TEXT("Progression: %s — XP: %d, Währung: %d, Perks: %d, Cosmetics: %d, Forts: %d, Blueprints: %d"),
+		bSaved ? TEXT("gespeichert") : TEXT("FEHLGESCHLAGEN"),
+		XP, Currency, UnlockedPerkIds.Num(), UnlockedCosmeticIds.Num(),
+		CapturedFortNames.Num(), UnlockedBossBlueprintIds.Num());
+}
+
+void UWormProgressionSubsystem::LoadProgressionWithWorld(UWorld* InWorld)
+{
+	// P4.2e: Lade Meta-Progression + OpenWorld-World-State aus UWormSaveGame.
+	if (!InWorld)
+	{
+		return; // Keine Welt — Defaults beibehalten.
+	}
+
+	const FString SlotName = TEXT("WormsMayhemProgression");
+	const int32 UserIndex = 0;
+
+	UWormSaveGame* SaveGame = Cast<UWormSaveGame>(
+		UGameplayStatics::LoadGameFromSlot(SlotName, UserIndex));
+
+	if (!SaveGame)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Progression: Kein SaveGame-Slot '%s' gefunden — frischer Spielstand"), *SlotName);
+		return;
+	}
+
+	XP = SaveGame->SavedXP;
+	Currency = SaveGame->SavedCurrency;
+	UnlockedPerkIds = SaveGame->SavedUnlockedPerkIds;
+	UnlockedCosmeticIds = SaveGame->SavedUnlockedCosmeticIds;
+	UnlockedWeaponIds = SaveGame->SavedUnlockedWeaponIds;
+
+	CapturedFortNames = SaveGame->SavedCapturedFortNames;
+	UnlockedBossBlueprintIds = SaveGame->SavedUnlockedBossBlueprintIds;
+
+	UE_LOG(LogTemp, Log, TEXT("Progression: geladen — XP: %d, Währung: %d, Perks: %d, Cosmetics: %d, Forts: %d, Blueprints: %d"),
+		XP, Currency, UnlockedPerkIds.Num(), UnlockedCosmeticIds.Num(),
+		CapturedFortNames.Num(), UnlockedBossBlueprintIds.Num());
 }

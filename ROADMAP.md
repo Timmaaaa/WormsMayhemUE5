@@ -169,6 +169,11 @@
 - [x] **Overworld-Progression & Weltzustand:**
   - Eroberte Forts wechseln die Flagge, schalten Schnellreise-Punkte frei, schalten neue Gebiete/Brücken auf der Overworld frei und schalten einzigartige Boss-Blueprints für die Armory frei
   - **P4.2d Fortschritt:** `MarkFortCaptured()` / `IsFortCaptured()` / `AreAllFortsCaptured()` + Boss-Blueprint-Unlock pro Fraktion, `FastTravelToFort()` Teleport + Velocity-Reset, `CheckWorldState()` lädt eroberte Forts aus SaveGame, `SpawnUnlockableBridges()` bei 3/3 Forts, `UpdateFlagVisual()` Placeholder, `Worms.OpenWorld.FortCaptureProgression` + `Worms.OpenWorld.AreaUnlocking` Tests (9/9 Tests grün)
+- [x] **SaveGame-Integration für Overworld-Progression:**
+  - `UWormSaveGame` um Meta-Progression-Felder (XP, Currency, Perks, Cosmetics, Weapons) + OpenWorld-World-State (CapturedForts, BossBlueprints) erweitert
+  - `UWormProgressionSubsystem::SaveProgression()` / `LoadProgression()` persistiert via `UGameplayStatics` Slot `WormsMayhemProgression`
+  - `SaveProgressionWithWorld()` / `LoadProgressionWithWorld()` für Headless-Tests mit expliziter Welt
+  - **P4.2e Fortschritt:** `UWormSaveGame` Progressions-Felder, `UWormProgressionSubsystem` Save/Load-Integration, `Worms.OpenWorld.SaveGamePersistence` Test (10/10 OpenWorld-Tests grün)
 
 ---
 

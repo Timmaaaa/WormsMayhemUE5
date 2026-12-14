@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P4.2d Overworld-Progression & Weltzustand** · Build grün (Exit 0) · 9/9 OpenWorld-Tests · Branch `main`
+2026-12-14 · **P4.2e SaveGame-Integration für Overworld-Progression** · Build grün (Exit 0) · 10/10 OpenWorld-Tests · Branch `main`
 
 ## Current State
 
@@ -50,6 +50,8 @@
 - [x] **P4.2a – OpenWorld GameMode + Overworld Voxel-Streaming**: `AWormOpenWorldGameMode` (Squad-Verwaltung `CycleToNextWorm()`/`PossessActiveWorm()`, prozedurale Archipel-Generierung via `FWormIslandParams`, Lighting-Fallback, deterministische Wind-Berechnung), 3 Tests `Worms.OpenWorld.GameModeInitialization` + `Worms.OpenWorld.VoxelGeneration` + `Worms.OpenWorld.SquadManagement` · 58/58 Tests grün
 - [x] **P4.2b – Gegnerische Forts & Fraktionen**: `AWormFort` (3 Fraktionen: RostBrigade, TiefseeKorsaren, ObsidianGarde), Boss-Wurm-Spawn (200 HP, 1.5x Scale), Verteidigungs-Lights (PointLight 5000 intensity), XP/Währungs-Belohnung bei Eroberung (`UWormProgressionSubsystem`), `CaptureFort()` + `IsCaptured()`, 2 Tests `Worms.OpenWorld.FortSpawning` + `Worms.OpenWorld.FortCapture` · 61/61 Tests grün
 - [x] **P4.2c – Proximity-Triggered Battle-Missions**: `AWormFortTriggerZone` (AVolume + UBoxComponent 500x500x200, Overlap-Event, Missions-Overlay-Stub, Belagerungs-Start-Stub), 1 Test `Worms.OpenWorld.FortTriggerZone` · 61/61 Tests grün
+- [x] **P4.2d – Overworld-Progression & Weltzustand**: `MarkFortCaptured()`/`IsFortCaptured()`/`AreAllFortsCaptured()` + Boss-Blueprint-Unlock, `FastTravelToFort()`, `CheckWorldState()`, `SpawnUnlockableBridges()`, `UpdateFlagVisual()`, 2 Tests · 9/9 OpenWorld-Tests grün
+- [x] **P4.2e – SaveGame-Integration für Overworld-Progression**: `UWormSaveGame` Progressions-Felder (XP, Currency, Perks, Cosmetics, Weapons, Forts, BossBlueprints), `UWormProgressionSubsystem` Save/Load via `UGameplayStatics`, `SaveProgressionWithWorld()`/`LoadProgressionWithWorld()` für Headless-Tests, 1 Test `Worms.OpenWorld.SaveGamePersistence` · 10/10 OpenWorld-Tests grün
 
 ## Bugfix-Sprint 2026-12-10 (RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race)
 

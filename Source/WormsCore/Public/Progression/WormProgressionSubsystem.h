@@ -99,6 +99,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Progression")
 	void LoadProgression();
 
+	/** Fortschritt speichern (explizite Welt für Headless-Tests). */
+	void SaveProgressionWithWorld(UWorld* InWorld);
+
+	/** Fortschritt laden (explizite Welt für Headless-Tests). */
+	void LoadProgressionWithWorld(UWorld* InWorld);
+
 	// --- P3.1: Weapon Unlocks ---
 
 	/** Waffe freischalten (kostet Währung). */
