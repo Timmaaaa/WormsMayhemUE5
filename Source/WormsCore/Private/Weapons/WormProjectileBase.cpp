@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Net/UnrealNetwork.h"
 
 AWormProjectileBase::AWormProjectileBase()
 {
@@ -45,6 +46,12 @@ void AWormProjectileBase::BeginPlay()
 			}
 		}
 	}
+
+	// P5.1A: Server syncs initial state to clients.
+	if (GetLocalRole() == ROLE_Authority && BallisticsComponent)
+	{
+		SyncLaunchStateToClients(BallisticsComponent->GetCurrentVelocity(), GetActorLocation(), BallisticsComponent->GetWindVelocity());
+	}
 }
 
 void AWormProjectileBase::Tick(float DeltaTime)
@@ -62,6 +69,12 @@ void AWormProjectileBase::LaunchProjectile(const FVector& InitialVelocity)
 	if (BallisticsComponent)
 	{
 		BallisticsComponent->Launch(InitialVelocity);
+
+		// P5.1A: Server syncs launch state to clients after launch.
+		if (GetLocalRole() == ROLE_Authority)
+		{
+			SyncLaunchStateToClients(InitialVelocity, GetActorLocation(), BallisticsComponent->GetWindVelocity());
+		}
 	}
 }
 
@@ -122,4 +135,45 @@ void AWormProjectileBase::SetShooterForTrajectory(APawn* InShooter)
 void AWormProjectileBase::OnProjectileDetonated_Implementation(const FVector& ImpactPoint)
 {
 	// Default: nichts (BP-Klassen überschreiben für Sound-/VFX-Hooks).
+}
+
+void AWormProjectileBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(AWormProjectileBase, ReplicatedLaunchVelocity);
+	DOREPLIFETIME(AWormProjectileBase, ReplicatedLaunchPosition);
+	DOREPLIFETIME(AWormProjectileBase, ReplicatedWindVelocity);
+	DOREPLIFETIME(AWormProjectileBase, ReplicatedPayloadCount);
+}
+
+void AWormProjectileBase::SyncLaunchStateToClients(const FVector& LaunchVelocity, const FVector& LaunchPosition, const FVector& WindVelocity)
+{
+	ReplicatedLaunchVelocity = LaunchVelocity;
+	ReplicatedLaunchPosition = LaunchPosition;
+	ReplicatedWindVelocity = WindVelocity;
+
+	const int32 PayloadCount = (WeaponDefinition && !WeaponDefinition->OnDetonatePayloads.IsEmpty())
+		? WeaponDefinition->OnDetonatePayloads.Num() : ExtraPayloads.Num();
+	ReplicatedPayloadCount = PayloadCount;
+}
+
+void AWormProjectileBase::OnRep_LaunchVelocity()
+{
+	// Clients: launch velocity synced (for client-side prediction/debug).
+}
+
+void AWormProjectileBase::OnRep_LaunchPosition()
+{
+	// Clients: launch position synced.
+}
+
+void AWormProjectileBase::OnRep_WindVelocity()
+{
+	// Clients: wind velocity synced (for deterministic trajectory prediction).
+}
+
+void AWormProjectileBase::OnRep_PayloadCount()
+{
+	// Clients: payload count synced (indicates which weapon/payload type).
 }

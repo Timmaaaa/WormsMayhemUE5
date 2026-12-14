@@ -53,10 +53,56 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Greybox")
 	TObjectPtr<UStaticMeshComponent> GreyboxMesh;
 
+	// --- P5.1A: Replicated Ballistics State ---
+
+	/** Replicated launch velocity (server->clients). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_LaunchVelocity)
+	FVector ReplicatedLaunchVelocity = FVector::ZeroVector;
+
+	/** Replicated launch position (server->clients). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_LaunchPosition)
+	FVector ReplicatedLaunchPosition = FVector::ZeroVector;
+
+	/** Replicated wind velocity used for this projectile (server->clients). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_WindVelocity)
+	FVector ReplicatedWindVelocity = FVector::ZeroVector;
+
+	/** Replicated payload count (server->clients). */
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_PayloadCount)
+	int32 ReplicatedPayloadCount = 0;
+
+	/** Server-side: sync launch state to clients. */
+	void SyncLaunchStateToClients(const FVector& LaunchVelocity, const FVector& LaunchPosition, const FVector& WindVelocity);
+
+	UFUNCTION()
+	void OnRep_LaunchVelocity();
+
+	UFUNCTION()
+	void OnRep_LaunchPosition();
+
+	UFUNCTION()
+	void OnRep_WindVelocity();
+
+	UFUNCTION()
+	void OnRep_PayloadCount();
+
 	virtual void BeginPlay() override;
 
 public:
 	virtual void Tick(float DeltaTime) override;
+
+	// --- P5.1A: Public test accessors for replicated properties ---
+
+	FVector GetReplicatedLaunchVelocity() const { return ReplicatedLaunchVelocity; }
+	FVector GetReplicatedLaunchPosition() const { return ReplicatedLaunchPosition; }
+	FVector GetReplicatedWindVelocity() const { return ReplicatedWindVelocity; }
+	int32 GetReplicatedPayloadCount() const { return ReplicatedPayloadCount; }
+
+	/** Test-only: force sync call without role check. */
+	void SyncLaunchStateForTest(const FVector& LaunchVelocity, const FVector& LaunchPosition, const FVector& WindVelocity)
+	{
+		SyncLaunchStateToClients(LaunchVelocity, LaunchPosition, WindVelocity);
+	}
 
 private:
 	UFUNCTION()

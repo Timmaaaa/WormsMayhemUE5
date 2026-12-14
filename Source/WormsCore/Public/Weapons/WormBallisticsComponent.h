@@ -85,6 +85,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Ballistics")
 	FVector GetCurrentPosition() const { return CurrentPosition; }
 
+	FVector GetWindVelocity() const { return WindVelocity; }
+
 protected:
 	/** Instanzierte Spheres fuer die Zielparabel-Darstellung. */
 	UPROPERTY(VisibleAnywhere, Category = "Ballistics|Preview")

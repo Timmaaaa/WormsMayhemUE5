@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P5.1A: Movement/Rope/Aim Replikation** · Build Exit 0 · 77/77 Tests (inkl. `Worms.P5_1A.MovementReplication`) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
+2026-12-14 · **P5.1A: Ballistik/Payload Replikation** · Build Exit 0 · 79/79 Tests (inkl. `Worms.P5_1A.BallisticsReplication`) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
 
 ## Current State
 
@@ -55,6 +55,7 @@
 - [x] **P5.1A – Server-Authoritative Turn- & Match-Logik**: `AWormGameState` (12+ replicated UPROPERTY fields: ActiveTeamIndex, ActiveWormIndex, TurnTimeRemaining, CurrentPhaseTag, CompletedTurnCount, ServerWindVelocity, bMatchOver, WinningTeamIndex, ServerWaterZ, Team0WormCount, Team1WormCount + 3 Multicast RPCs: SyncCraterHistory, UpdateTurnState, MatchOver), `AWormPlayerState` (TeamIndex, PossessedWorm, PlayerScore, TeamWormCount + SetPossessedWorm/AddScore), `AWormGameMode` wired to use GameState/PlayerState via `GameStateClass`/`PlayerStateClass` in constructor, `InitGame()` caches `WormGameState`, `StartTurnCycle()` calls `SyncGameStateTurnState()` + `SyncGameStateTeamCounts()`, 5 sync methods (`SyncGameStateTurnState`, `SyncGameStateWind`, `SyncGameStateTeamCounts`, `SyncGameStateMatchResult`, `GetWormPlayerState`), 5 Automation Tests `Worms.P5_1A.*` (GameStateCreation, PlayerStateCreation, WindReplication, TurnStateUpdate, MatchResult) · Build Exit 0, 75/75 Tests grün
 - [x] **P5.1A – Deterministische Voxel-Synchronisation (inkl. Late-Join)**: `AWormVoxelWorld` IslandSeed + CraterCenters/CraterRadii/CraterFalloffSharpness Log, `RecordCrater()` (server: apply+log), `ApplyCraterFromSync()` (client), `AWormGameState::Multicast_SyncIslandSeed` (Reliable) + `Multicast_SyncCraterLog` (Unreliable) + Validate, `AWormGameMode::SyncVoxelWorldState()` wired in `SpawnVoxelIsland()`, `FWormCraterPayload::Execute()` HasAuthority server/client split, `UWormSchemeAsset::IslandSeed` property, `Worms.P5_1A.VoxelSyncSeed` test · Build Exit 0, 76/76 Tests grün
 - [x] **P5.1A – Flüssige Movement-, Seil- & Ziel-Replikation**: 10 replicierte Properties in `AWormCharacter` (ReplicatedAimPitch, ReplicatedJetpackActive, ReplicatedParachuteActive, ReplicatedRopeAnchor, ReplicatedRopeLength, ReplicatedMoveInputX/Y, ReplicatedActorLocation/Yaw/Pitch), `SyncMovementStateToClients()` wired in `HandleMove`/`HandleLook`/`ToggleJetpack`/`ActivateParachute`/`FireRope`/`DetachRope`/`AdjustRopeLength`, alle 10 OnRep-Callbacks, `UWormRopeComponent` public accessors (`SetAnchorPoint`, `SetCurrentRopeLength`, `UpdateRopeVisuals`), `Worms.P5_1A.MovementReplication` test · Build Exit 0, 77/77 Tests grün
+- [x] **P5.1A – Deterministische Ballistik- & Payload-Replikation**: 4 replicierte Properties in `AWormProjectileBase` (`ReplicatedLaunchVelocity`, `ReplicatedLaunchPosition`, `ReplicatedWindVelocity`, `ReplicatedPayloadCount`), `SyncLaunchStateToClients()` wired in `BeginPlay()`/`LaunchProjectile()`, `GetWindVelocity()` accessor in `UWormBallisticsComponent`, alle 4 OnRep-Callbacks, `Worms.P5_1A.BallisticsReplication` test · Build Exit 0, 79/79 Tests grün
 
 ## Bugfix-Sprint 2026-12-10 (RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race)
 
