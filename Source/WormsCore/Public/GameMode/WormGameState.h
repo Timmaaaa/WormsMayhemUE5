@@ -63,12 +63,9 @@ public:
 
 	// --- Team Queue Summary ---
 
-	/** Anzahl verbleibender Würmer pro Team. */
+	/** Anzahl verbleibender Würmer pro Team (bis zu 6 Teams). */
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Match|Server")
-	int32 Team0WormCount = 0;
-
-	UPROPERTY(Transient, BlueprintReadOnly, Category = "Match|Server")
-	int32 Team1WormCount = 0;
+	TArray<int32> TeamWormCounts;
 
 	// --- Server RPCs ---
 
@@ -100,8 +97,8 @@ public:
 	/** Update Turn-State (vom GameMode aufgerufen). */
 	void UpdateTurnState(int32 InActiveTeam, int32 InActiveWorm, float InTurnTimeRemaining, const FGameplayTag& InPhaseTag);
 
-	/** Update Team-Queue-Counts. */
-	void UpdateTeamCounts(int32 InTeam0Count, int32 InTeam1Count);
+	/** Update Team-Queue-Counts (bis zu 6 Teams). */
+	void UpdateTeamCounts(const TArray<int32>& InTeamCounts);
 
 	/** Update Wasserpegel. */
 	void UpdateServerWaterZ(float InWaterZ);

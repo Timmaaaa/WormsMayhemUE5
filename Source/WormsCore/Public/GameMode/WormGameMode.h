@@ -125,7 +125,7 @@ public:
 	TArray<AWormCharacter*> GetTeamQueue(int32 TeamIndex) const
 	{
 		TArray<AWormCharacter*> Result;
-		const TArray<TObjectPtr<AWormCharacter>>& Queue = TeamIndex == 0 ? Team0Queue : Team1Queue;
+		const TArray<TObjectPtr<AWormCharacter>>& Queue = GetTeamQueueByIndex(TeamIndex);
 		for (const TObjectPtr<AWormCharacter>& Worm : Queue)
 		{
 			if (Worm)
@@ -139,7 +139,7 @@ public:
 	/** Removes an eliminated worm from the team queues. */
 	void RemoveWormFromQueue(AWormCharacter* Worm);
 
-	/** True while both team queues are empty (all worms eliminated). */
+	/** True while all team queues are empty (all worms eliminated). */
 	bool AreAllWormsEliminated() const;
 
 	/** Aborts the active player's turn immediately (e.g. fall damage during own turn). */
@@ -208,10 +208,7 @@ public:
 
 	/** Paket E: Team-Queue-Größe (HUD-Match-Ende/Sieger-Bestimmung). */
 	UFUNCTION(BlueprintPure, Category = "HUD")
-	int32 GetTeamQueueSize(int32 TeamIndex) const
-	{
-		return TeamIndex == 0 ? Team0Queue.Num() : Team1Queue.Num();
-	}
+	int32 GetTeamQueueSize(int32 TeamIndex) const { return GetTeamQueueByIndex(TeamIndex).Num(); }
 
 	/** P2/P2.2: Registry-Zugriff (Headless-Tests). */
 	UWormPayloadRegistry* GetPayloadRegistry() const { return PayloadRegistry; }
@@ -273,6 +270,48 @@ private:
 	TArray<TObjectPtr<AWormCharacter>> Team1Queue;
 
 	UPROPERTY()
+	TArray<TObjectPtr<AWormCharacter>> Team2Queue;
+
+	UPROPERTY()
+	TArray<TObjectPtr<AWormCharacter>> Team3Queue;
+
+	UPROPERTY()
+	TArray<TObjectPtr<AWormCharacter>> Team4Queue;
+
+	UPROPERTY()
+	TArray<TObjectPtr<AWormCharacter>> Team5Queue;
+
+	/** Access the team queue by index (0-5). Returns nullptr for invalid indices. */
+	const TArray<TObjectPtr<AWormCharacter>>& GetTeamQueueByIndex(int32 TeamIndex) const
+	{
+		switch (TeamIndex)
+		{
+			case 0: return Team0Queue;
+			case 1: return Team1Queue;
+			case 2: return Team2Queue;
+			case 3: return Team3Queue;
+			case 4: return Team4Queue;
+			case 5: return Team5Queue;
+			default: return Team0Queue;
+		}
+	}
+
+	/** Access mutable team queue by index (0-5). Returns reference to Team0Queue for invalid indices. */
+	TArray<TObjectPtr<AWormCharacter>>& GetTeamQueueByIndex(int32 TeamIndex)
+	{
+		switch (TeamIndex)
+		{
+			case 0: return Team0Queue;
+			case 1: return Team1Queue;
+			case 2: return Team2Queue;
+			case 3: return Team3Queue;
+			case 4: return Team4Queue;
+			case 5: return Team5Queue;
+			default: return Team0Queue;
+		}
+	}
+
+	UPROPERTY()
 	TArray<TObjectPtr<UWormTurnStateBase>> TurnStates;
 
 	UPROPERTY()
@@ -294,6 +333,12 @@ private:
 
 	/** Zaehler begonnener Zuege (Sudden Death + Wasseranstieg). */
 	int32 CompletedTurnCount = 0;
+
+	/** Maximale Team-Anzahl (bis zu 6 Teams; Standard: 2). */
+	int32 MaxTeamCount = 2;
+
+	/** Würmer pro Team (Standard: 3; Echtzeit-Modus erzwingt 1). */
+	int32 WormsPerTeam = 3;
 
 	/** Wasserpegel-Z (Sudden Death); StartPlay: InitWaterPlane + KillZ. */
 	float CurrentWaterZ = 0.0f;

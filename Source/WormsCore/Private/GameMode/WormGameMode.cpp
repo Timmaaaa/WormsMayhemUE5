@@ -84,6 +84,10 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 		bIs2DModeActive = ActiveScheme->bIs2DMode;
 		bIsRealTimeModeActive = ActiveScheme->bIsRealTimeMode;
 
+		// P5.1C: Multi-Team-Konfiguration aus Scheme übernehmen.
+		MaxTeamCount = FMath::Clamp(ActiveScheme->MaxTeamCount, 2, 6);
+		WormsPerTeam = ActiveScheme->bIsRealTimeMode ? 1 : ActiveScheme->WormsPerTeam;
+
 		// P2.3: Level-Wind aus Scheme setzen.
 		if (ActiveScheme->WindStrength > 0.0f)
 		{
@@ -588,19 +592,15 @@ void AWormGameMode::RaiseLavaLevel()
 
 	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Lava-Anstieg (Level 3 Sudden Death) — Pegel jetzt %.0f cm"), CurrentLavaZ);
 
-	// Alle Würmer unter dem Lava-Pegel eliminieren.
-	for (const TObjectPtr<AWormCharacter>& Worm : Team0Queue)
+	// Alle Würmer unter dem Lava-Pegel eliminieren (alle Teams).
+	for (int32 TeamIdx = 0; TeamIdx < MaxTeamCount; ++TeamIdx)
 	{
-		if (Worm && Worm->GetActorLocation().Z < CurrentLavaZ)
+		for (const TObjectPtr<AWormCharacter>& Worm : GetTeamQueueByIndex(TeamIdx))
 		{
-			Worm->ApplyDamage(9999.0f, this);
-		}
-	}
-	for (const TObjectPtr<AWormCharacter>& Worm : Team1Queue)
-	{
-		if (Worm && Worm->GetActorLocation().Z < CurrentLavaZ)
-		{
-			Worm->ApplyDamage(9999.0f, this);
+			if (Worm && Worm->GetActorLocation().Z < CurrentLavaZ)
+			{
+				Worm->ApplyDamage(9999.0f, this);
+			}
 		}
 	}
 }
@@ -728,23 +728,12 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 		// (5.8: ActorLocation/ActorRotation sind gekapselt, nur Getter offen)
 		FVector StartLocation = Start->GetActorLocation();
 
-		// Team 0 und Team 1 niemals ueberlappend spawnen (z.B. wenn PlayerStarts beide bei (0,0) liegen).
-		bool bOverlapsExisting = false;
-		for (const FVector& Used : UsedSpawnLocations)
-		{
-			if (FVector::Dist2D(StartLocation, Used) < 250.0f)
-			{
-				bOverlapsExisting = true;
-				break;
-			}
-		}
-		if (bOverlapsExisting || (StartLocation.X == 0.0f && StartLocation.Y == 0.0f))
-		{
-			const float TeamSign = (NextTeamIndex == 0) ? -1.0f : 1.0f;
-			const int32 TeamSlot = UsedSpawnLocations.Num() / 2;
-			StartLocation.X = TeamSign * (600.0f + TeamSlot * 250.0f);
-			StartLocation.Y = (TeamSlot % 2 == 0) ? 0.0f : 150.0f;
-		}
+		// Team-Verteilung: runde Team-Indizes zu (0, 1, ..., MaxTeamCount-1).
+		const int32 TeamSign = (NextTeamIndex < MaxTeamCount / 2) ? -1.0f : 1.0f;
+		const int32 TeamSlot = UsedSpawnLocations.Num() / MaxTeamCount;
+		StartLocation.X = TeamSign * (600.0f + TeamSlot * 250.0f);
+		StartLocation.Y = (TeamSlot % 2 == 0) ? 0.0f : 150.0f;
+		StartLocation.Z = FMath::Max(StartLocation.Z, 200.0f);
 
 		const WormsIsland::FWormIslandParams IslandParams;
 		const float CapsuleHalfHeight = 96.0f;
@@ -772,7 +761,7 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 		if (Worm)
 		{
 			Worm->TeamIndex = NextTeamIndex;
-			NextTeamIndex = (NextTeamIndex + 1) % 2;
+			NextTeamIndex = (NextTeamIndex + 1) % MaxTeamCount;
 
 			// Manueller Ground-Snap: Wurm nach unten trace, bis Kapsel auf Boden steht.
 			// CharacterMovementComponent FindFloor() erkennt Voxel-Terrain nicht (FloorDist=47.4),
@@ -819,22 +808,18 @@ void AWormGameMode::SpawnWormsAtPlayerStarts()
 
 void AWormGameMode::SetupTeamQueues()
 {
-	Team0Queue.Reset();
-	Team1Queue.Reset();
+	for (int32 i = 0; i < MaxTeamCount; ++i)
+	{
+		GetTeamQueueByIndex(i).Reset();
+	}
 
 	for (TActorIterator<AWormCharacter> It(GetWorld()); It; ++It)
 	{
 		AWormCharacter* Worm = *It;
 		if (Worm)
 		{
-			if (Worm->TeamIndex == 0)
-			{
-				Team0Queue.Add(Worm);
-			}
-			else
-			{
-				Team1Queue.Add(Worm);
-			}
+			int32 TeamIdx = FMath::Clamp(Worm->TeamIndex, 0, MaxTeamCount - 1);
+			GetTeamQueueByIndex(TeamIdx).Add(Worm);
 		}
 	}
 }
@@ -847,14 +832,7 @@ void AWormGameMode::RegisterWorm(AWormCharacter* Worm, int32 InTeamIndex)
 	}
 
 	Worm->TeamIndex = InTeamIndex;
-	if (InTeamIndex == 0)
-	{
-		Team0Queue.Add(Worm);
-	}
-	else
-	{
-		Team1Queue.Add(Worm);
-	}
+	GetTeamQueueByIndex(InTeamIndex).Add(Worm);
 }
 
 void AWormGameMode::RemoveWormFromQueue(AWormCharacter* Worm)
@@ -864,8 +842,10 @@ void AWormGameMode::RemoveWormFromQueue(AWormCharacter* Worm)
 		return;
 	}
 
-	Team0Queue.RemoveAll([Worm](const TObjectPtr<AWormCharacter>& W) { return W.Get() == Worm; });
-	Team1Queue.RemoveAll([Worm](const TObjectPtr<AWormCharacter>& W) { return W.Get() == Worm; });
+	for (int32 TeamIdx = 0; TeamIdx < MaxTeamCount; ++TeamIdx)
+	{
+		GetTeamQueueByIndex(TeamIdx).RemoveAll([Worm](const TObjectPtr<AWormCharacter>& W) { return W.Get() == Worm; });
+	}
 
 	if (ActiveWorm.Get() == Worm)
 	{
@@ -881,7 +861,14 @@ void AWormGameMode::RemoveWormFromQueue(AWormCharacter* Worm)
 
 bool AWormGameMode::AreAllWormsEliminated() const
 {
-	return Team0Queue.IsEmpty() && Team1Queue.IsEmpty();
+	for (int32 TeamIdx = 0; TeamIdx < MaxTeamCount; ++TeamIdx)
+	{
+		if (!GetTeamQueueByIndex(TeamIdx).IsEmpty())
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 void AWormGameMode::AbortActiveTurn()
@@ -946,19 +933,15 @@ void AWormGameMode::StartTurnCycle()
 			RaiseLavaLevel();
 		}
 
-		// Alle Würmer unter dem neuen Wasserpegel eliminieren.
-		for (const TObjectPtr<AWormCharacter>& Worm : Team0Queue)
+		// Alle Würmer unter dem neuen Wasserpegel eliminieren (alle Teams).
+		for (int32 TeamIdx = 0; TeamIdx < MaxTeamCount; ++TeamIdx)
 		{
-			if (Worm && Worm->GetActorLocation().Z < CurrentWaterZ)
+			for (const TObjectPtr<AWormCharacter>& Worm : GetTeamQueueByIndex(TeamIdx))
 			{
-				Worm->ApplyDamage(9999.0f, this);
-			}
-		}
-		for (const TObjectPtr<AWormCharacter>& Worm : Team1Queue)
-		{
-			if (Worm && Worm->GetActorLocation().Z < CurrentWaterZ)
-			{
-				Worm->ApplyDamage(9999.0f, this);
+				if (Worm && Worm->GetActorLocation().Z < CurrentWaterZ)
+				{
+					Worm->ApplyDamage(9999.0f, this);
+				}
 			}
 		}
 	}
@@ -1168,8 +1151,7 @@ void AWormGameMode::Tick(float DeltaSeconds)
 
 void AWormGameMode::PossessNextWorm()
 {
-	const TArray<TObjectPtr<AWormCharacter>>& CurrentTeam =
-		(CurrentTeamIndex == 0) ? Team0Queue : Team1Queue;
+	const TArray<TObjectPtr<AWormCharacter>>& CurrentTeam = GetTeamQueueByIndex(CurrentTeamIndex);
 
 	if (CurrentTeam.IsEmpty())
 	{
@@ -1179,11 +1161,10 @@ void AWormGameMode::PossessNextWorm()
 	if (CurrentWormIndex >= CurrentTeam.Num())
 	{
 		CurrentWormIndex = 0;
-		CurrentTeamIndex = (CurrentTeamIndex + 1) % 2;
+		CurrentTeamIndex = (CurrentTeamIndex + 1) % MaxTeamCount;
 	}
 
-	const TArray<TObjectPtr<AWormCharacter>>& UpdatedTeam =
-		(CurrentTeamIndex == 0) ? Team0Queue : Team1Queue;
+	const TArray<TObjectPtr<AWormCharacter>>& UpdatedTeam = GetTeamQueueByIndex(CurrentTeamIndex);
 
 	if (UpdatedTeam.IsValidIndex(CurrentWormIndex))
 	{
@@ -1216,9 +1197,9 @@ void AWormGameMode::PossessNextWorm()
 				*GetCurrentPhaseTag().ToString());
 			OnWormPossessed.Broadcast(NextWorm);
 		}
-	}
 
-	++CurrentWormIndex;
+		++CurrentWormIndex;
+	}
 }
 
 FGameplayTag AWormGameMode::GetCurrentPhaseTag() const
@@ -1364,7 +1345,14 @@ void AWormGameMode::SpawnCrateForCurrentTurn()
 	AWormCharacter* TargetWorm = ActiveWorm;
 	if (!TargetWorm)
 	{
-		TargetWorm = Team0Queue.Num() > 0 ? Team0Queue[0].Get() : (Team1Queue.Num() > 0 ? Team1Queue[0].Get() : nullptr);
+		for (int32 TeamIdx = 0; TeamIdx < MaxTeamCount && !TargetWorm; ++TeamIdx)
+		{
+			const TArray<TObjectPtr<AWormCharacter>>& Queue = GetTeamQueueByIndex(TeamIdx);
+			if (Queue.Num() > 0)
+			{
+				TargetWorm = Queue[0].Get();
+			}
+		}
 	}
 	if (!TargetWorm)
 	{
@@ -1483,7 +1471,13 @@ void AWormGameMode::SyncGameStateTeamCounts()
 	{
 		return;
 	}
-	WormGameState->UpdateTeamCounts(Team0Queue.Num(), Team1Queue.Num());
+	TArray<int32> Counts;
+	Counts.SetNum(MaxTeamCount);
+	for (int32 i = 0; i < MaxTeamCount; ++i)
+	{
+		Counts[i] = GetTeamQueueByIndex(i).Num();
+	}
+	WormGameState->UpdateTeamCounts(Counts);
 }
 
 void AWormGameMode::SyncGameStateMatchResult(int32 WinningTeamIndex)

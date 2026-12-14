@@ -34,8 +34,7 @@ bool FWormsP51AGameStateCreation::RunTest(const FString& Parameters)
 	TestFalse(TEXT("bMatchOver defaults to false"), GameState->bMatchOver);
 	TestEqual(TEXT("WinningTeamIndex defaults to -1"), GameState->WinningTeamIndex, -1);
 	TestEqual(TEXT("ServerWaterZ defaults to 0"), GameState->ServerWaterZ, 0.0f);
-	TestEqual(TEXT("Team0WormCount defaults to 0"), GameState->Team0WormCount, 0);
-	TestEqual(TEXT("Team1WormCount defaults to 0"), GameState->Team1WormCount, 0);
+	TestEqual(TEXT("TeamWormCounts defaults to empty"), GameState->TeamWormCounts.Num(), 0);
 
 	GameState->Destroy();
 	World->DestroyWorld(false);

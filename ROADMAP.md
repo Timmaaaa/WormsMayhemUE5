@@ -194,7 +194,8 @@
 - [x] **Mod-Checksum-Abgleich & Auto-Sync:** Automatische Prüfung aktiver `Mods/*/mod.json` (IDs, Versionen, Hashes) in der Lobby mit Warnung bei Versionskonflikten und optionaler Paket-Synchronisation für Custom-Schemes/Maps — `UWormModManagerSubsystem::ComputeModContentHash()` (FSHA1 ueber alle Mod-Dateien), `CheckModChecksums()`, `AWormLobbySubsystem::ValidateModChecksums()` + `OnModChecksumMismatch`-Delegate, `FWormModManifest::ContentHash`/`NetworkVersion` Felder, `Worms.P5.1B.ModChecksum` Test — 82/82 Tests grün
 
 #### C. Multiplayer-Spielmodi & Hybrid-Regeln
-- [ ] **Multi-Team, Echtzeit & Allianzen:** Klassisches Free-for-All (bis zu 6 Teams), Team-Deathmatch (2v2 / 3v3), **Simultan-Echtzeit-Matches (3D & 2D)** sowie **Online-Koop** gemeinsam gegen KI-Teams oder OpenWorld-Forts
+- [x] **Multi-Team, Echtzeit & Allianzen:** Klassisches Free-for-All (bis zu 6 Teams), Team-Deathmatch (2v2 / 3v3), **Simultan-Echtzeit-Matches (3D & 2D)** sowie **Online-Koop** gemeinsam gegen KI-Teams oder OpenWorld-Forts
+  - **P5.1C Fortschritt:** `UWormSchemeAsset` MaxTeamCount (2-6) + WormsPerTeam, `AWormGameMode` Team0Queue..Team5Queue als separate UPROPERTY + `GetTeamQueueByIndex()` switch-accessor, `AWormGameState::TeamWormCounts` (TArray<int32>) + `UpdateTeamCounts()`, InitGame clamped MaxTeamCount + Echtzeit erzwingt WormsPerTeam=1, 3 Tests `Worms.P5_1C.*` (MultiTeamScheme, TeamQueueAccess, GameStateTeamCounts) · Build Exit 0, 85/85 Tests grün
 - [ ] **Hot-Seat + Online Hybrid-Modus:** Mehrere lokale Spieler an einem PC können gemeinsam als eigene Teams in einer Online-Lobby gegen Remote-Spieler antreten
 - [ ] **Turnier- & Fairness-Optionen:** Host-Schalter für *„Pure Classic Rules (Meta-Perks deaktiviert)“*, Rundenzeit-Limits, Sudden-Death-Regeln und Zufalls-Spawn-Verteilung
 

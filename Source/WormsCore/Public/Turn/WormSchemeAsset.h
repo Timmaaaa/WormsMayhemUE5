@@ -146,6 +146,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
 	bool bDisableMetaPerks = false;
 
+	// --- P5.1C: Multi-Team-Konfiguration ---
+
+	/** Maximale Team-Anzahl (2-6; Standard: 2). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Match|Teams")
+	int32 MaxTeamCount = 2;
+
+	/** Würmer pro Team (Standard: 3; Echtzeit-Modus erzwingt 1). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Match|Teams")
+	int32 WormsPerTeam = 3;
+
 	// --- P5.1A: Voxel-Synchronisation ---
 
 	/** Insel-Seed für deterministische Terrain-Rekonstruktion auf Clients (Multiplayer). */

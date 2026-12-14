@@ -18,10 +18,9 @@ void AWormGameState::UpdateTurnState(int32 InActiveTeam, int32 InActiveWorm, flo
 	CurrentPhaseTag = InPhaseTag;
 }
 
-void AWormGameState::UpdateTeamCounts(int32 InTeam0Count, int32 InTeam1Count)
+void AWormGameState::UpdateTeamCounts(const TArray<int32>& InTeamCounts)
 {
-	Team0WormCount = InTeam0Count;
-	Team1WormCount = InTeam1Count;
+	TeamWormCounts = InTeamCounts;
 }
 
 void AWormGameState::UpdateServerWaterZ(float InWaterZ)
