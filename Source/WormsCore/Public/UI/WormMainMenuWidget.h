@@ -125,6 +125,16 @@ public:
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
 	TArray<TObjectPtr<UButton>> BackButtons;
 
+	// --- P1.1: Skirmish-Panel Edit-Widgets (public für Test) ---
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<UEditableTextBox> CppEditTeamCount;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<UEditableTextBox> CppEditWormsPerTeam;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "MainMenu|Widgets")
+	TObjectPtr<UCheckBox> CppChk2DMode;
+
 private:
 	UFUNCTION()
 	void HandleButtonClicked();
@@ -155,6 +165,15 @@ private:
 
 	UFUNCTION()
 	void HandleRealtimeToggleChanged(bool bChecked);
+
+	UFUNCTION()
+	void Handle2DToggleChanged(bool bChecked);
+
+	UFUNCTION()
+	void HandleTeamCountCommitted(const FText& Text, ETextCommit::Type CommitMethod);
+
+	UFUNCTION()
+	void HandleWormsPerTeamCommitted(const FText& Text, ETextCommit::Type CommitMethod);
 
 protected:
 	// --- BP-Widgets (optional, via BindWidget) ---
@@ -208,10 +227,4 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UCheckBox> CppChkRealtimeMode;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UTextBlock> CppTxtTeamCount;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UTextBlock> CppTxtWormsPerTeam;
 };

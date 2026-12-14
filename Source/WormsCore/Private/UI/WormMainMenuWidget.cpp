@@ -4,6 +4,7 @@
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
 #include "Components/CheckBox.h"
+#include "Components/EditableTextBox.h"
 #include "Blueprint/WidgetTree.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
@@ -76,14 +77,35 @@ void UWormMainMenuWidget::NativeOnInitialized()
 		Switcher->AddChild(SkirmishVBox);
 		SkirmishPanel = SkirmishVBox;
 
-		CppTxtTeamCount = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
-		CppTxtTeamCount->SetText(FText::FromString(TEXT("Teams: 2")));
-		SkirmishVBox->AddChildToVerticalBox(CppTxtTeamCount);
+		// Team Count (EditableTextBox)
+		UTextBlock* TxtTeamLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtTeamLabel->SetText(FText::FromString(TEXT("Anzahl Teams:")));
+		SkirmishVBox->AddChildToVerticalBox(TxtTeamLabel);
 
-		CppTxtWormsPerTeam = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
-		CppTxtWormsPerTeam->SetText(FText::FromString(TEXT("Worms pro Team: 3")));
-		SkirmishVBox->AddChildToVerticalBox(CppTxtWormsPerTeam);
+		CppEditTeamCount = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass());
+		CppEditTeamCount->SetText(FText::FromString(FString::FromInt(SelectedTeamCount)));
+		CppEditTeamCount->OnTextCommitted.AddDynamic(this, &UWormMainMenuWidget::HandleTeamCountCommitted);
+		SkirmishVBox->AddChildToVerticalBox(CppEditTeamCount);
 
+		// Worms per Team (EditableTextBox)
+		UTextBlock* TxtWormsLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		TxtWormsLabel->SetText(FText::FromString(TEXT("Würmer pro Team:")));
+		SkirmishVBox->AddChildToVerticalBox(TxtWormsLabel);
+
+		CppEditWormsPerTeam = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass());
+		CppEditWormsPerTeam->SetText(FText::FromString(FString::FromInt(SelectedWormsPerTeam)));
+		CppEditWormsPerTeam->OnTextCommitted.AddDynamic(this, &UWormMainMenuWidget::HandleWormsPerTeamCommitted);
+		SkirmishVBox->AddChildToVerticalBox(CppEditWormsPerTeam);
+
+		// 2D-Modus Checkbox
+		CppChk2DMode = WidgetTree->ConstructWidget<UCheckBox>(UCheckBox::StaticClass());
+		UTextBlock* Chk2DLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+		Chk2DLabel->SetText(FText::FromString(TEXT("2D-Modus (Seitenansicht)")));
+		CppChk2DMode->AddChild(Chk2DLabel);
+		CppChk2DMode->OnCheckStateChanged.AddDynamic(this, &UWormMainMenuWidget::Handle2DToggleChanged);
+		SkirmishVBox->AddChildToVerticalBox(CppChk2DMode);
+
+		// Echtzeit-Modus Checkbox
 		CppChkRealtimeMode = WidgetTree->ConstructWidget<UCheckBox>(UCheckBox::StaticClass());
 		UTextBlock* ChkLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 		ChkLabel->SetText(FText::FromString(TEXT("Echtzeit-Modus")));
@@ -208,17 +230,49 @@ void UWormMainMenuWidget::HandleRealtimeToggleChanged(bool bChecked)
 	{
 		// Echtzeit-Modus: WormsPerTeam fix auf 1
 		SelectedWormsPerTeam = 1;
-		if (CppTxtWormsPerTeam)
+		if (CppEditWormsPerTeam)
 		{
-			CppTxtWormsPerTeam->SetText(FText::FromString(TEXT("Worms pro Team: 1 (gesperrt)")));
+			CppEditWormsPerTeam->SetText(FText::FromString(TEXT("1")));
+			CppEditWormsPerTeam->SetIsEnabled(false);
 		}
 	}
 	else
 	{
-		if (CppTxtWormsPerTeam)
+		if (CppEditWormsPerTeam)
 		{
-			CppTxtWormsPerTeam->SetText(FText::FromString(FString::Printf(TEXT("Worms pro Team: %d"), SelectedWormsPerTeam)));
+			CppEditWormsPerTeam->SetIsEnabled(true);
+			CppEditWormsPerTeam->SetText(FText::FromString(FString::FromInt(SelectedWormsPerTeam)));
 		}
+	}
+}
+
+void UWormMainMenuWidget::Handle2DToggleChanged(bool bChecked)
+{
+	b2DMode = bChecked;
+	UE_LOG(LogTemp, Log, TEXT("MainMenu: 2D-Modus %s"), bChecked ? TEXT("aktiviert") : TEXT("deaktiviert"));
+}
+
+void UWormMainMenuWidget::HandleTeamCountCommitted(const FText& Text, ETextCommit::Type CommitMethod)
+{
+	if (CommitMethod == ETextCommit::OnUserMovedFocus || CommitMethod == ETextCommit::OnEnter)
+	{
+		int32 NewValue = FCString::Atoi(*Text.ToString());
+		NewValue = FMath::Clamp(NewValue, 2, 8);
+		SelectedTeamCount = NewValue;
+		CppEditTeamCount->SetText(FText::FromString(FString::FromInt(NewValue)));
+		UE_LOG(LogTemp, Log, TEXT("MainMenu: TeamCount = %d"), SelectedTeamCount);
+	}
+}
+
+void UWormMainMenuWidget::HandleWormsPerTeamCommitted(const FText& Text, ETextCommit::Type CommitMethod)
+{
+	if (CommitMethod == ETextCommit::OnUserMovedFocus || CommitMethod == ETextCommit::OnEnter)
+	{
+		int32 NewValue = FCString::Atoi(*Text.ToString());
+		NewValue = FMath::Clamp(NewValue, 1, 8);
+		SelectedWormsPerTeam = NewValue;
+		CppEditWormsPerTeam->SetText(FText::FromString(FString::FromInt(NewValue)));
+		UE_LOG(LogTemp, Log, TEXT("MainMenu: WormsPerTeam = %d"), SelectedWormsPerTeam);
 	}
 }
 

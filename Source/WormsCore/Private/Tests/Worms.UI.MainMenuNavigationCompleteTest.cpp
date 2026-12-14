@@ -5,6 +5,7 @@
 #include "Components/Button.h"
 #include "Components/CheckBox.h"
 #include "Components/TextBlock.h"
+#include "Components/EditableTextBox.h"
 #include "Blueprint/WidgetTree.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -97,6 +98,22 @@ bool FWormsMainMenuNavigationCompleteTest::RunTest(const FString& Parameters)
 	MainMenu->SelectedWormsPerTeam = 5;
 	TestEqual(TEXT("TeamCount geändert"), MainMenu->SelectedTeamCount, 4);
 	TestEqual(TEXT("WormsPerTeam geändert"), MainMenu->SelectedWormsPerTeam, 5);
+
+	// Test: EditableTextBox-Widgets vorhanden (P1.1)
+	UEditableTextBox* EditTeamCount = MainMenu->CppEditTeamCount.Get();
+	TestNotNull(TEXT("CppEditTeamCount vorhanden"), EditTeamCount);
+	UEditableTextBox* EditWormsPerTeam = MainMenu->CppEditWormsPerTeam.Get();
+	TestNotNull(TEXT("CppEditWormsPerTeam vorhanden"), EditWormsPerTeam);
+
+	// Test: 2D-Checkbox vorhanden (P1.1)
+	UCheckBox* Chk2DMode = MainMenu->CppChk2DMode.Get();
+	TestNotNull(TEXT("CppChk2DMode vorhanden"), Chk2DMode);
+
+	// Test: 2D-Modus Toggle
+	MainMenu->b2DMode = true;
+	TestTrue(TEXT("2D-Modus aktiv"), MainMenu->b2DMode);
+	MainMenu->b2DMode = false;
+	TestFalse(TEXT("2D-Modus deaktiviert"), MainMenu->b2DMode);
 
 	// Test: Skirmish-Parameter-Übergabe (StartMatch-Button vorhanden)
 	UButton* StartMatchBtn = MainMenu->CppBtnStartMatch.Get();
