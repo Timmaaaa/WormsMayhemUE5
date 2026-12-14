@@ -190,10 +190,7 @@
 
 #### B. Lobbys, Matchmaking & Mod-Synchronisation (Online Subsystem Steam / EOS / LAN)
 - [x] **Lobby-Browser & Verbindungsarten:** `AWormLobbySubsystem` (Online Subsystem: `IOnlineSession`, `FOnlineSessionSettings`, `FOnlineSessionSearch`), Session-Erstellung (public/privat + Passwort), Invite-Code (6-stellig, `FOnlineSessionSetting`), Session-Suche, Session-Beitritt via `FOnlineSessionSearchResult`, 4 Delegates (`OnLobbyCreated`, `OnSessionSearchComplete`, `OnPlayerJoined`, `OnPlayerLeft`), `Worms.P5.1B.LobbySubsystem` Test — 80/80 Tests grün
-- [ ] **Pre-Match-Lobby-Screen:**
-  - Team-Konfiguration (Team-Namen, Farben, Wurm-Namen, ausgerüstete Cosmetics/Voicebanks und KI-Bots für freie Slots)
-  - Live-Vorschau & Abstimmung/Auswahl für Level, Custom-Map (`.wmap`) und `UWormSchemeAsset`
-  - Ready-Check aller verbundenen Spieler vor Match-Start
+- [x] **Pre-Match-Lobby-Screen:** `UWormPreMatchLobby` (Team-Konfiguration: Namen, Farben, Wurm-Namen, Cosmetics, KI-Bots; Level/Scheme/Custom-Map-Auswahl; Ready-Check mit `OnAllPlayersReady`-Delegate, `TryStartMatch()`), 3 Delegates (`OnLobbyReady`, `OnPlayerReadyChanged`, `OnAllPlayersReady`), `Worms.P5.1B.PreMatchLobby` Test — 81/81 Tests grün
 - [ ] **Mod-Checksum-Abgleich & Auto-Sync:** Automatische Prüfung aktiver `Mods/*/mod.json` (IDs, Versionen, Hashes) in der Lobby mit Warnung bei Versionskonflikten und optionaler Paket-Synchronisation für Custom-Schemes/Maps
 
 #### C. Multiplayer-Spielmodi & Hybrid-Regeln

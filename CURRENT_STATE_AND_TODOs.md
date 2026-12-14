@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P5.1B: Lobby-Browser & Verbindungsarten** · Build Exit 0 · 80/80 Tests (inkl. `Worms.P5.1B.LobbySubsystem`) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
+2026-12-14 · **P5.1B: Pre-Match-Lobby-Screen** · Build Exit 0 · 81/81 Tests (inkl. `Worms.P5.1B.PreMatchLobby`) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
 
 ## Current State
 
@@ -57,6 +57,7 @@
 - [x] **P5.1A – Flüssige Movement-, Seil- & Ziel-Replikation**: 10 replicierte Properties in `AWormCharacter` (ReplicatedAimPitch, ReplicatedJetpackActive, ReplicatedParachuteActive, ReplicatedRopeAnchor, ReplicatedRopeLength, ReplicatedMoveInputX/Y, ReplicatedActorLocation/Yaw/Pitch), `SyncMovementStateToClients()` wired in `HandleMove`/`HandleLook`/`ToggleJetpack`/`ActivateParachute`/`FireRope`/`DetachRope`/`AdjustRopeLength`, alle 10 OnRep-Callbacks, `UWormRopeComponent` public accessors (`SetAnchorPoint`, `SetCurrentRopeLength`, `UpdateRopeVisuals`), `Worms.P5_1A.MovementReplication` test · Build Exit 0, 77/77 Tests grün
 - [x] **P5.1A – Deterministische Ballistik- & Payload-Replikation**: 4 replicierte Properties in `AWormProjectileBase` (`ReplicatedLaunchVelocity`, `ReplicatedLaunchPosition`, `ReplicatedWindVelocity`, `ReplicatedPayloadCount`), `SyncLaunchStateToClients()` wired in `BeginPlay()`/`LaunchProjectile()`, `GetWindVelocity()` accessor in `UWormBallisticsComponent`, alle 4 OnRep-Callbacks, `Worms.P5_1A.BallisticsReplication` test · Build Exit 0, 79/79 Tests grün
 - [x] **P5.1B – Lobby-Browser & Verbindungsarten**: `AWormLobbySubsystem` (`IOnlineSession`, `FOnlineSessionSettings`, `FOnlineSessionSearch`, `FOnlineSessionSearchResult`), Session-Erstellung (public/privat + Passwort + Invite-Code via `FOnlineSessionSetting`), Session-Suche, Session-Beitritt, 4 Delegates (`OnLobbyCreated`, `OnSessionSearchComplete`, `OnPlayerJoined`, `OnPlayerLeft`), OnlineSubsystem+OnlineSubsystemUtils Plugins, `Worms.P5.1B.LobbySubsystem` test · Build Exit 0, 80/80 Tests grün
+- [x] **P5.1B – Pre-Match-Lobby-Screen**: `UWormPreMatchLobby` (Team-Konfiguration: Namen, Farben, Wurm-Namen, Cosmetics, KI-Bots; Level/Scheme/Custom-Map-Auswahl; Ready-Check mit `OnAllPlayersReady`-Delegate, `TryStartMatch()`), 3 Delegates (`OnLobbyReady`, `OnPlayerReadyChanged`, `OnAllPlayersReady`), `Worms.P5.1B.PreMatchLobby` test · Build Exit 0, 81/81 Tests grün
 
 ## Bugfix-Sprint 2026-12-10 (RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race)
 
