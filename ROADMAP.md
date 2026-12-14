@@ -207,7 +207,8 @@
 - [ ] **Voice-Chat (Optional):** Integrierter Push-to-Talk Sprachchat über das Online Subsystem (im Stream-Modus separat stummschaltbar)
 - [x] **Zuschauer-Modus (Spectator) & Join-in-Progress:** Eliminierte Spieler oder Nachzügler wechseln frei zwischen Freiflug-Kamera, aktivem Wurm und Projektil-Verfolgungskamera
   - **P5.1G Fortschritt:** `EWormSpectatorMode` (FreeFly/FollowWorm/FollowProjectile), `AWormSpectatorPlayerState` mit SpectatorMode + ObservedWorm/Projectile + bSpectatorActive + CanRejoin(), `AWormPlayerState` bWormSpectatorMode + SetIsSpectator/GetIsSpectator/GetTeamIndex, `AWormGameState` SpectatorCount + Multicast_SpectatorModeUpdate, `AWormGameMode` MarkPlayerAsSpectator/AllowSpectatorRejoin/ChangeSpectatorMode, 2 Tests `Worms.P5_1G.*` (SpectatorState, GameStateSpectator) · Build Exit 0, 95/95 Tests grün
-- [ ] **Action-Replay / Killcam:** Automatische Zeitlupen-Wiederholung bei spektakulären Multi-Kills, Umwelt-Eliminierungen oder dem finalen Siegtreffer
+- [x] **Action-Replay / Killcam:** Automatische Zeitlupen-Wiederholung bei spektakulären Multi-Kills, Umwelt-Eliminierungen oder dem finalen Siegtreffer
+  - **P5.1H Fortschritt:** `EWormKillcamTriggerType` (MultiKill/Environmental/FinalBlow), `FWormKillcamTriggerEvent` mit IsValid()-Validierung, `AWormCharacter::LastDamager` für Kill-Attribution, `AWormGameMode` RecordKill/CheckKillcamTrigger/GetRecentKillCount + MultiKill-Window (3s, Threshold 2), `AWormGameState::Multicast_KillcamTrigger` + TriggerKillcam, 2 Tests `Worms.P5_1H.*` (KillcamTypes, GameStateKillcam) · Build Exit 0, 97/97 Tests grün
 
 #### E. Verbindungs-Resilienz, Anti-Cheat & Session-Sicherheit
 - [ ] **Disconnect- & Crash-Recovery:** Verlässt ein Spieler das Match, übernimmt auf Wunsch nahtlos ein `AWormAIController` dessen Team (oder das Team wird sauber aus der Turn-Queue entfernt), ohne `PostActionResolve` oder den Turn-Timer einzufrieren

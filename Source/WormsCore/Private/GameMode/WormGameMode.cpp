@@ -2,6 +2,7 @@
 #include "GameMode/WormGameState.h"
 #include "GameMode/WormPlayerState.h"
 #include "GameMode/WormSpectatorState.h"
+#include "Replay/WormKillcamTypes.h"
 #include "Turn/WormSchemeAsset.h"
 #include "Turn/WormTurnStateMachine.h"
 #include "Turn/WormTurnStateAim.h"
@@ -1032,8 +1033,22 @@ void AWormGameMode::HandleWormEliminated(AWormCharacter* DeadWorm)
 		return;
 	}
 
+	// Determine if the death was environmental (no direct attacker).
+	AActor* Killer = DeadWorm->LastDamager;
+	AWormCharacter* KillerWorm = Killer ? Cast<AWormCharacter>(Killer) : nullptr;
+	const bool bIsEnvironmental = (Killer == nullptr || KillerWorm == nullptr);
+
+	// Record the kill for multi-kill window tracking.
+	if (KillerWorm && !bIsEnvironmental)
+	{
+		RecordKill(KillerWorm, DeadWorm);
+	}
+
 	const bool bWasActive = (ActiveWorm.Get() == DeadWorm);
 	RemoveWormFromQueue(DeadWorm);
+
+	// Check if this kill warrants a killcam trigger.
+	CheckKillcamTrigger(KillerWorm, DeadWorm, bIsEnvironmental);
 
 	if (bTurnActive && bWasActive)
 	{
@@ -1773,5 +1788,130 @@ void AWormGameMode::ChangeSpectatorMode(APlayerController* PC, int32 ModeInt)
 	if (WormGameState)
 	{
 		WormGameState->UpdateSpectatorMode(PC->PlayerState ? PC->PlayerState->GetPlayerId() : -1, ModeInt);
+	}
+}
+
+// --- Section D: Action-Replay / Killcam ---
+
+void AWormGameMode::RecordKill(AWormCharacter* Killer, AWormCharacter* Victim)
+{
+	if (!Killer || !Victim)
+	{
+		return;
+	}
+
+	// Determine killer's PlayerStateId.
+	int32 KillerPSId = -1;
+	if (Killer->Controller)
+	{
+		AWormPlayerState* KillerPS = GetWormPlayerState(Killer->Controller);
+		if (KillerPS)
+		{
+			KillerPSId = KillerPS->GetPlayerId();
+		}
+	}
+
+	// Record timestamp for multi-kill window tracking.
+	const float CurrentTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+	TArray<float>& Timestamps = RecentKillTimestamps.FindOrAdd(KillerPSId);
+	Timestamps.Add(CurrentTime);
+
+	// Prune timestamps outside the window.
+	Timestamps.RemoveAll([CurrentTime, this](float TS)
+	{
+		return (CurrentTime - TS) > MultiKillWindowSeconds;
+	});
+}
+
+int32 AWormGameMode::GetRecentKillCount(int32 PlayerStateId) const
+{
+	const TArray<float>* Timestamps = RecentKillTimestamps.Find(PlayerStateId);
+	if (!Timestamps)
+	{
+		return 0;
+	}
+
+	const float CurrentTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+	int32 Count = 0;
+	for (float TS : *Timestamps)
+	{
+		if ((CurrentTime - TS) <= MultiKillWindowSeconds)
+		{
+			++Count;
+		}
+	}
+	return Count;
+}
+
+void AWormGameMode::CheckKillcamTrigger(AWormCharacter* Killer, AWormCharacter* Victim, bool bIsEnvironmental)
+{
+	if (!WormGameState || !HasAuthority())
+	{
+		return;
+	}
+
+	// Determine victim's PlayerStateId.
+	int32 VictimPSId = -1;
+	if (Victim && Victim->Controller)
+	{
+		AWormPlayerState* VictimPS = GetWormPlayerState(Victim->Controller);
+		if (VictimPS)
+		{
+			VictimPSId = VictimPS->GetPlayerId();
+		}
+	}
+
+	FWormKillcamTriggerEvent Event;
+	Event.KillLocation = Victim ? Victim->GetActorLocation() : FVector::ZeroVector;
+	Event.VictimPlayerStateId = VictimPSId;
+
+	bool bShouldTrigger = false;
+
+	// Check for environmental kill (fall/water — no direct killer).
+	if (bIsEnvironmental || !Killer)
+	{
+		Event.TriggerType = EWormKillcamTriggerType::Environmental;
+		Event.KillerPlayerStateId = -1;
+		bShouldTrigger = true;
+	}
+	// Check for multi-kill.
+	else
+	{
+		int32 KillerPSId = -1;
+		int32 KillerTeam = -1;
+		if (Killer->Controller)
+		{
+			AWormPlayerState* KillerPS = GetWormPlayerState(Killer->Controller);
+			if (KillerPS)
+			{
+				KillerPSId = KillerPS->GetPlayerId();
+				KillerTeam = KillerPS->TeamIndex;
+			}
+		}
+
+		Event.KillerPlayerStateId = KillerPSId;
+		Event.KillerTeamIndex = KillerTeam;
+
+		const int32 RecentKills = GetRecentKillCount(KillerPSId);
+		if (RecentKills >= MultiKillThreshold)
+		{
+			Event.TriggerType = EWormKillcamTriggerType::MultiKill;
+			Event.MultiKillCount = RecentKills;
+			bShouldTrigger = true;
+		}
+		// Check for final blow (match-ending kill).
+		else if (AreAllWormsEliminated())
+		{
+			Event.TriggerType = EWormKillcamTriggerType::FinalBlow;
+			Event.bIsFinalKill = true;
+			bShouldTrigger = true;
+		}
+	}
+
+	if (bShouldTrigger)
+	{
+		UE_LOG(LogTemp, Log, TEXT("WormGameMode: Killcam trigger Type=%d KillerPS=%d VictimPS=%d"),
+			static_cast<int32>(Event.TriggerType), Event.KillerPlayerStateId, Event.VictimPlayerStateId);
+		WormGameState->TriggerKillcam(Event);
 	}
 }

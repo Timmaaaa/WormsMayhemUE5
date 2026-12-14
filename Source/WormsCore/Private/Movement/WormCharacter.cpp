@@ -1667,6 +1667,7 @@ void AWormCharacter::ApplyDamage(float Damage, AActor* DamageCauser)
 		return;
 	}
 
+	LastDamager = DamageCauser;
 	Health = FMath::Max(0.0f, Health - Damage);
 	OnDamageTaken.Broadcast(Damage, DamageCauser);
 

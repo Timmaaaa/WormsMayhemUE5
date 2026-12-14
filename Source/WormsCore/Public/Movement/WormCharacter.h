@@ -286,6 +286,10 @@ public:
 	/** P2.2: Public access for AI controller. */
 	UWormBallisticsComponent* GetBallisticsComponent() const { return BallisticsComponent; }
 
+	/** Last actor that dealt damage (for killcam attribution). */
+	UPROPERTY(BlueprintReadOnly, Category = "Worms|Combat")
+	TObjectPtr<AActor> LastDamager = nullptr;
+
 protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")

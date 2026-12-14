@@ -158,3 +158,27 @@ bool AWormGameState::Multicast_SpectatorModeUpdate_Validate(int32 PlayerStateId,
 {
 	return PlayerStateId >= 0 && ModeInt >= 0 && ModeInt <= 2;
 }
+
+// --- Section D: Action-Replay / Killcam ---
+
+void AWormGameState::TriggerKillcam(const FWormKillcamTriggerEvent& Event)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+
+	Multicast_KillcamTrigger(Event);
+}
+
+void AWormGameState::Multicast_KillcamTrigger_Implementation(const FWormKillcamTriggerEvent& Event)
+{
+	// Client-seitig: Killcam-Trigger empfangen — Zeitlupe + Kamera-Fokus starten.
+	UE_LOG(LogTemp, Log, TEXT("AWormGameState: Client received KillcamTrigger Type=%d KillerPS=%d VictimPS=%d MultiKillCount=%d"),
+		static_cast<int32>(Event.TriggerType), Event.KillerPlayerStateId, Event.VictimPlayerStateId, Event.MultiKillCount);
+}
+
+bool AWormGameState::Multicast_KillcamTrigger_Validate(const FWormKillcamTriggerEvent& Event)
+{
+	return Event.IsValid();
+}

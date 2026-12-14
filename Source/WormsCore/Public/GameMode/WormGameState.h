@@ -4,6 +4,7 @@
 #include "GameFramework/GameState.h"
 #include "GameplayTagContainer.h"
 #include "Communication/WormChatTypes.h"
+#include "Replay/WormKillcamTypes.h"
 #include "WormGameState.generated.h"
 
 class AWormCharacter;
@@ -120,6 +121,15 @@ public:
 	/** Server: Spectator-Count aktualisieren. */
 	void UpdateSpectatorCount(int32 NewCount);
 
+	// --- Section D: Action-Replay / Killcam ---
+
+	/** Multicast: Killcam-Trigger an alle Clients. */
+	UFUNCTION(NetMulticast, Reliable, WithValidation)
+	void Multicast_KillcamTrigger(const FWormKillcamTriggerEvent& Event);
+
+	/** Server: Killcam-Trigger auslösen. */
+	void TriggerKillcam(const FWormKillcamTriggerEvent& Event);
+
 	// --- Server-side helpers ---
 
 	/** Setzt den Server-Wind (vom GameMode aufgerufen). */
@@ -158,4 +168,5 @@ private:
 	bool Multicast_ChatMessage_Validate(const FWormChatMessage& Message);
 	bool Multicast_TacticalPing_Validate(const FWormTacticalPing& Ping);
 	bool Multicast_TauntEvent_Validate(const FWormTauntEvent& Event);
+	bool Multicast_KillcamTrigger_Validate(const FWormKillcamTriggerEvent& Event);
 };

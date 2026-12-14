@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameplayTagContainer.h"
 #include "Templates/SubclassOf.h"
+#include "Replay/WormKillcamTypes.h"
 #include "WormGameMode.generated.h"
 
 class UWormSchemeAsset;
@@ -467,6 +468,34 @@ public:
 
 	/** Prueft, ob ein Wurm aktuell im Cooldown ist (Echtzeit-Modus). */
 	bool IsWormOnCooldown(AWormCharacter* Worm) const;
+
+	// --- Section D: Action-Replay / Killcam ---
+
+public:
+	/** Record a kill for killcam detection. Called from HandleWormEliminated. */
+	void RecordKill(AWormCharacter* Killer, AWormCharacter* Victim);
+
+	/** Check if accumulated kills warrant a killcam trigger. */
+	void CheckKillcamTrigger(AWormCharacter* Killer, AWormCharacter* Victim, bool bIsEnvironmental);
+
+	/** Get the number of kills recorded in the current multi-kill window. */
+	int32 GetRecentKillCount(int32 PlayerStateId) const;
+
+private:
+	/** Kill timestamps for multi-kill detection (PlayerStateId -> world time). */
+	TMap<int32, TArray<float>> RecentKillTimestamps;
+
+	/** Window duration for multi-kill detection (seconds). */
+	float MultiKillWindowSeconds = 3.0f;
+
+	/** Minimum kills in window to trigger MultiKill killcam. */
+	int32 MultiKillThreshold = 2;
+
+	/** Last killer's PlayerStateId for environmental kill attribution. */
+	int32 LastActivePlayerStateId = -1;
+
+	/** Last active worm's team index. */
+	int32 LastActiveTeamIndex = -1;
 
 private:
 	// --- P2.1: Combat-Juice ---
