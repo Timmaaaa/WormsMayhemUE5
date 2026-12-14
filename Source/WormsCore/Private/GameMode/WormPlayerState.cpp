@@ -16,3 +16,8 @@ void AWormPlayerState::AddScore(int32 Delta)
 {
 	PlayerScore += Delta;
 }
+
+void AWormPlayerState::SetIsSpectator(bool bInSpectator)
+{
+	bWormSpectatorMode = bInSpectator;
+}

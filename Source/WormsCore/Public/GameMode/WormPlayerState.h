@@ -34,11 +34,24 @@ public:
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Stats")
 	int32 TeamWormCount = 0;
 
+	/** True wenn Spieler als Spectator markiert ist (eliminiert). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Spectator")
+	bool bWormSpectatorMode = false;
+
 	/** Setzt den besessenen Wurm (nur Server-seitig). */
 	void SetPossessedWorm(AWormCharacter* InWorm);
 
 	/** Update Score. */
 	void AddScore(int32 Delta);
+
+	/** Setzt Spectator-Status. */
+	void SetIsSpectator(bool bInSpectator);
+
+	/** Gibt Spectator-Status zurück. */
+	bool GetIsSpectator() const { return bWormSpectatorMode; }
+
+	/** Gibt Team-Index zurück. */
+	int32 GetTeamIndex() const { return TeamIndex; }
 
 private:
 	UPROPERTY()

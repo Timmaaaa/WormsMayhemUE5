@@ -1,6 +1,7 @@
 #include "GameMode/WormGameMode.h"
 #include "GameMode/WormGameState.h"
 #include "GameMode/WormPlayerState.h"
+#include "GameMode/WormSpectatorState.h"
 #include "Turn/WormSchemeAsset.h"
 #include "Turn/WormTurnStateMachine.h"
 #include "Turn/WormTurnStateAim.h"
@@ -1693,4 +1694,84 @@ void AWormGameMode::SyncVoxelWorldState()
 
 	// Sync kompletten Krater-Log (Late-Join: Komplette History, Delta: nur neue Krater).
 	WormGameState->SyncCraterLog(VoxelWorldActor->CraterCenters, VoxelWorldActor->CraterRadii, VoxelWorldActor->CraterFalloffSharpness);
+}
+
+// --- P5.1G: Spectator-Modus & Join-in-Progress ---
+
+void AWormGameMode::MarkPlayerAsSpectator(APlayerController* PC)
+{
+	if (!PC || !HasAuthority())
+	{
+		return;
+	}
+
+	// Markiere als Spectator in PlayerState.
+	AWormPlayerState* PS = GetWormPlayerState(PC);
+	if (PS)
+	{
+		PS->SetIsSpectator(true);
+	}
+
+	// Update Spectator-Count.
+	if (WormGameState)
+	{
+		WormGameState->UpdateSpectatorCount(WormGameState->SpectatorCount + 1);
+	}
+}
+
+bool AWormGameMode::AllowSpectatorRejoin(APlayerController* PC)
+{
+	if (!PC || !HasAuthority())
+	{
+		return false;
+	}
+
+	AWormPlayerState* PS = GetWormPlayerState(PC);
+	if (!PS || !PS->GetIsSpectator())
+	{
+		return false;
+	}
+
+	// Re-Join nur wenn Team noch Würmer hat.
+	int32 TeamIndex = PS->GetTeamIndex();
+	if (TeamIndex < 0 || TeamIndex >= MaxTeamCount)
+	{
+		return false;
+	}
+
+	// Prüfe ob Team noch Würmer in Queue hat.
+	const TArray<TObjectPtr<AWormCharacter>>& TeamQueue = GetTeamQueueByIndex(TeamIndex);
+	if (TeamQueue.Num() == 0)
+	{
+		return false;
+	}
+
+	// Re-Join erlauben: Spectator-Status entfernen.
+	PS->SetIsSpectator(false);
+	if (WormGameState)
+	{
+		WormGameState->UpdateSpectatorCount(FMath::Max(0, WormGameState->SpectatorCount - 1));
+	}
+
+	return true;
+}
+
+void AWormGameMode::ChangeSpectatorMode(APlayerController* PC, int32 ModeInt)
+{
+	if (!PC || !HasAuthority())
+	{
+		return;
+	}
+
+	// Validiere Mode (0=FreeFly, 1=FollowWorm, 2=FollowProjectile).
+	if (ModeInt < 0 || ModeInt > 2)
+	{
+		return;
+	}
+
+	// Update in GameState (repliziert an Clients).
+	if (WormGameState)
+	{
+		WormGameState->UpdateSpectatorMode(PC->PlayerState ? PC->PlayerState->GetPlayerId() : -1, ModeInt);
+	}
 }

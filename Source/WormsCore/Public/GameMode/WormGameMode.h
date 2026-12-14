@@ -305,6 +305,17 @@ public:
 	/** Prueft ob das Turn-Limit erreicht wurde (Match-Ende). */
 	bool IsTurnLimitReached() const;
 
+	// --- P5.1G: Spectator-Modus & Join-in-Progress ---
+
+	/** Markiert einen Spieler als Spectator (eliminiert). */
+	void MarkPlayerAsSpectator(APlayerController* PC);
+
+	/** Erlaubt Re-Join eines Spectators (nur wenn Team noch Wuermer hat). */
+	bool AllowSpectatorRejoin(APlayerController* PC);
+
+	/** Wechselt den Spectator-Modus eines Spielers. */
+	void ChangeSpectatorMode(APlayerController* PC, int32 ModeInt);
+
 private:
 	void SetupTeamQueues();
 	void EndCurrentTurn();

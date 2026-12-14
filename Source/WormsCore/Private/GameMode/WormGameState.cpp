@@ -135,3 +135,26 @@ bool AWormGameState::Multicast_TauntEvent_Validate(const FWormTauntEvent& Event)
 {
 	return !Event.TaunterName.IsEmpty();
 }
+
+// --- Section D: Spectator-Modus ---
+
+void AWormGameState::UpdateSpectatorMode(int32 PlayerStateId, int32 ModeInt)
+{
+	Multicast_SpectatorModeUpdate(PlayerStateId, ModeInt);
+}
+
+void AWormGameState::UpdateSpectatorCount(int32 NewCount)
+{
+	SpectatorCount = NewCount;
+}
+
+void AWormGameState::Multicast_SpectatorModeUpdate_Implementation(int32 PlayerStateId, int32 ModeInt)
+{
+	// Client-seitig: Spectator-Mode-Update empfangen.
+	UE_LOG(LogTemp, Log, TEXT("AWormGameState: Client received SpectatorModeUpdate PlayerStateId=%d Mode=%d"), PlayerStateId, ModeInt);
+}
+
+bool AWormGameState::Multicast_SpectatorModeUpdate_Validate(int32 PlayerStateId, int32 ModeInt)
+{
+	return PlayerStateId >= 0 && ModeInt >= 0 && ModeInt <= 2;
+}

@@ -104,6 +104,22 @@ public:
 	UFUNCTION(NetMulticast, Reliable, WithValidation)
 	void Multicast_TauntEvent(const FWormTauntEvent& Event);
 
+	// --- Section D: Spectator-Modus ---
+
+	/** Anzahl Spectator-Spieler (eliminierte Spieler die zuschauen). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Spectator|Server")
+	int32 SpectatorCount = 0;
+
+	/** Multicast: Spectator-Mode-Update an alle Clients. */
+	UFUNCTION(NetMulticast, Reliable, WithValidation)
+	void Multicast_SpectatorModeUpdate(int32 PlayerStateId, int32 ModeInt);
+
+	/** Server: Spectator-Mode-Update (vom GameMode aufgerufen). */
+	void UpdateSpectatorMode(int32 PlayerStateId, int32 ModeInt);
+
+	/** Server: Spectator-Count aktualisieren. */
+	void UpdateSpectatorCount(int32 NewCount);
+
 	// --- Server-side helpers ---
 
 	/** Setzt den Server-Wind (vom GameMode aufgerufen). */
