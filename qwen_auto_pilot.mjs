@@ -10,7 +10,8 @@ const LOG_FILE   = path.join(SCRIPT_DIR, 'auto_pilot.log');
 // === Auto-Pilot Timing (ms) ===
 const COMPRESS_DELAY_MS    = 500;    // Delay before typing /compress or /compress-fast
 const RESUME_DELAY_MS      = 600;    // Delay before typing /goal resume after compression
-const ENTER_DELAY_MS       = 100;    // Pause between command text and Enter (\r)
+const ENTER_DELAY_MS       = 120;    // Pause between command text and first Enter (\r)
+const SUBMIT_ENTER_MS      = 80;     // Second Enter (\r) to submit past Ink slash-autocomplete
 const ACTION_COOLDOWN_MS   = 2000;   // Minimum gap between automated commands
 const COMPRESS_MAX_WAIT_MS = 60000;  // Safety timeout if spinner hangs without a result message
 
@@ -39,22 +40,27 @@ function createTriggerEngine(onDispatch, onCancelPending = () => {}) {
   let awaitingCompression = false;
   let isCompressing = false;
   let compressStartedAt = 0;
+  let goalResumeSent = false; // Strict one-shot latch: prevents /goal resume spam
 
   function dispatchSlash(cmd, delayMs, reason) {
     lastActionSent = Date.now();
     recentBuffer = '';
+    if (cmd === '/compress' || cmd === '/compress-fast') {
+      goalResumeSent = false; // Re-arm one-shot resume for this new compression cycle
+    }
     logTrigger(`DISPATCH ${cmd}`, `${reason} (delay=${delayMs}ms)`);
     onDispatch({ type: 'slash', cmd, delayMs, reason });
   }
 
   return {
     getState() {
-      return { isCompressing, awaitingCompression, apiErrorStreak, germanFailStreak };
+      return { isCompressing, awaitingCompression, apiErrorStreak, germanFailStreak, goalResumeSent };
     },
     resetStreaks() {
       apiErrorStreak = 0;
       germanFailStreak = 0;
       isCompressing = false;
+      goalResumeSent = false;
     },
     feed(rawChunk, now = Date.now()) {
       recentBuffer = (recentBuffer + normalizeText(rawChunk)).slice(-1200);
@@ -76,6 +82,7 @@ function createTriggerEngine(onDispatch, onCancelPending = () => {}) {
         }
         isCompressing = true;
         awaitingCompression = true;
+        goalResumeSent = false; // Re-arm one-shot resume once active compression completes
         compressStartedAt = now;
         recentBuffer = '';
         return;
@@ -99,7 +106,7 @@ function createTriggerEngine(onDispatch, onCancelPending = () => {}) {
         return;
       }
 
-      // 4. Compression succeeded -> releases wait lock and sends /goal resume
+      // 4. Compression succeeded -> releases wait lock and sends /goal resume ONCE
       const matchedExplicitSuccess = RE_COMPRESS_OK_DE.test(recentBuffer) || RE_COMPRESS_OK_EN.test(recentBuffer);
       const matchedGenericSuccess =
         awaitingCompression &&
@@ -111,7 +118,12 @@ function createTriggerEngine(onDispatch, onCancelPending = () => {}) {
         apiErrorStreak = 0;
         germanFailStreak = 0;
         awaitingCompression = false;
-        dispatchSlash('/goal resume', RESUME_DELAY_MS, matchedExplicitSuccess ? 'RE_COMPRESS_OK' : 'GENERIC_COMPRESS_OK');
+        recentBuffer = '';
+
+        if (!goalResumeSent) {
+          goalResumeSent = true;
+          dispatchSlash('/goal resume', RESUME_DELAY_MS, matchedExplicitSuccess ? 'RE_COMPRESS_OK (one-shot)' : 'GENERIC_COMPRESS_OK (one-shot)');
+        }
         return;
       }
 
@@ -159,10 +171,17 @@ if (process.argv.includes('--test-triggers')) {
   engine.feed('[API Error: Context is too large to send safely after automatic compression. Estimated prompt tokens: 183009; hard limit: 161320; compression status: COMPRESSION_FAILED_API_ERROR.]', t);
   console.log('Actions sent while compressing (expected 0):', actions.length);
 
-  // Compression finishes -> must release wait lock and send /goal resume
+  // Compression finishes -> must release wait lock and send /goal resume ONCE
   t += 3000;
   engine.feed('Chatverlauf komprimiert von 181189 auf ~120025 Token.', t);
+  // Repeated redraws of the same banner must NOT dispatch /goal resume again
+  t += 200;
+  engine.feed('Chatverlauf komprimiert von 181189 auf ~120025 Token.', t);
+  t += 500;
+  engine.feed('komprimiert', t);
+
   console.log('State after compression:', engine.getState());
+  console.log('Total actions (expected 1):', actions.length);
   actions.forEach((a, i) => console.log(`${i + 1}. [${a.type}] ${a.cmd || '0x19'} -> ${a.reason}`));
   process.exit(0);
 }
@@ -204,10 +223,12 @@ const term = pty.spawn(file, args, {
 
 let pendingSlashTimer = null;
 let pendingEnterTimer = null;
+let pendingSubmitTimer = null;
 
 function cancelPendingSlash() {
   if (pendingSlashTimer) { clearTimeout(pendingSlashTimer); pendingSlashTimer = null; }
   if (pendingEnterTimer) { clearTimeout(pendingEnterTimer); pendingEnterTimer = null; }
+  if (pendingSubmitTimer) { clearTimeout(pendingSubmitTimer); pendingSubmitTimer = null; }
 }
 
 const engine = createTriggerEngine(
@@ -218,10 +239,17 @@ const engine = createTriggerEngine(
       cancelPendingSlash();
       pendingSlashTimer = setTimeout(() => {
         pendingSlashTimer = null;
+        // Clear any leftover input in the TUI prompt before writing the slash command
+        term.write('\x15');
         term.write(evt.cmd);
         pendingEnterTimer = setTimeout(() => {
           pendingEnterTimer = null;
           term.write('\r');
+          // Second Enter ensures Ink submits even if the first \r closed slash-autocomplete
+          pendingSubmitTimer = setTimeout(() => {
+            pendingSubmitTimer = null;
+            term.write('\r');
+          }, SUBMIT_ENTER_MS);
         }, ENTER_DELAY_MS);
       }, evt.delayMs);
     }

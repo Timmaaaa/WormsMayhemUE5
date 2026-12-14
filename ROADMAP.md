@@ -213,7 +213,8 @@
 #### E. Verbindungs-Resilienz, Anti-Cheat & Session-Sicherheit
 - [x] **Disconnect- & Crash-Recovery:** Verlässt ein Spieler das Match, übernimmt auf Wunsch nahtlos ein `AWormAIController` dessen Team (oder das Team wird sauber aus der Turn-Queue entfernt), ohne `PostActionResolve` oder den Turn-Timer einzufrieren
   - **P5.1I Fortschritt:** `AWormGameMode::Logout()` Override + `HandlePlayerDisconnect`, `AssignAIControllerToWorm` (SpawnActor + Possess), `bAIOntakeOnDisconnect` (default true), Fallback: `RemoveWormFromQueue` + `AbortActiveTurn`, 1 Test `Worms.P5_1I.DisconnectRecovery` · Build Exit 0, 98/98 Tests grün
-- [ ] **Server-seitige Validierung (Anti-Cheat):** Autoritative Prüfung von Zug-Berechtigung (`ActiveWorm->GetOwner()`), Munitionsverbrauch (`AmmoCount`), Feuerkraft-Grenzen (`0.1 .. 1.0`), `Retreat`-Waffensperre und Cooldowns auf dem Server
+- [x] **Server-seitige Validierung (Anti-Cheat):** Autoritative Prüfung von Zug-Berechtigung (`ActiveWorm->GetOwner()`), Munitionsverbrauch (`AmmoCount`), Feuerkraft-Grenzen (`0.1 .. 1.0`), `Retreat`-Waffensperre und Cooldowns auf dem Server
+  - **P5.1I Fortschritt:** `AWormGameMode::CanFireWeapon()` (turn owner + retreat + ammo), `ValidateAndFire()` (authority check + charge clamp [0.1,1.0] + cooldown + ammo consume), `IsWormTurnOwner()`, `IsRetreatPhase()`, 1 Test `Worms.P5_1I.AntiCheatValidation` · Build Exit 0, 99/99 Tests grün
 
 ### 5.2 Beta-QA, Performance- & Balancing-Pass
 - [ ] **Performance & Memory-Hardening:** Stress-Tests mit großen Cluster-Explosionen auf der OpenWorld und in den 3 Levels (stabile 60+ FPS auf RTX 5070 Laptop 8 GB / GTX 1060 Baseline)

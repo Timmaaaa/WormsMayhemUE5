@@ -1155,6 +1155,79 @@ void AWormGameMode::StartNextTurn()
 	StartTurnCycle();
 }
 
+// --- Section E: Server-side Anti-Cheat Validation ---
+
+bool AWormGameMode::IsWormTurnOwner(AWormCharacter* Worm) const
+{
+	return Worm && ActiveWorm && Worm == ActiveWorm;
+}
+
+bool AWormGameMode::IsRetreatPhase() const
+{
+	return GetCurrentPhaseTag().MatchesTag(Worms_Turn_Retreat);
+}
+
+bool AWormGameMode::CanFireWeapon(AWormCharacter* Worm) const
+{
+	// Server-only: validate turn ownership.
+	if (!IsWormTurnOwner(Worm))
+	{
+		return false;
+	}
+
+	// Retreat phase: weapon lockout.
+	if (IsRetreatPhase())
+	{
+		return false;
+	}
+
+	// Ammo check.
+	int32 Ammo = GetAmmoCount(Worm);
+	if (Ammo == 0)
+	{
+		return false;
+	}
+
+	return true;
+}
+
+bool AWormGameMode::ValidateAndFire(AWormCharacter* Worm, const FVector& StartLocation, const FVector& Direction, float ChargePower)
+{
+	if (!HasAuthority())
+	{
+		return false;
+	}
+
+	if (!CanFireWeapon(Worm))
+	{
+		return false;
+	}
+
+	// Cooldown check (real-time mode).
+	if (bIsRealTimeModeActive)
+	{
+		float* CooldownEnd = WeaponCooldownByWorm.Find(Worm);
+		if (CooldownEnd && GetWorld()->TimeSeconds < *CooldownEnd)
+		{
+			return false;
+		}
+	}
+
+	// Clamp charge power to valid range [0.1, 1.0].
+	ChargePower = FMath::Clamp(ChargePower, 0.1f, 1.0f);
+
+	// Consume ammo.
+	ConsumeAmmo(Worm);
+
+	// Fire through the selected weapon tool if available.
+	if (AWormWeaponToolBase* Weapon = Worm->GetSelectedWeaponPublic())
+	{
+		Weapon->Fire(StartLocation, Direction, ChargePower);
+	}
+
+	return true;
+}
+
 void AWormGameMode::NotifyShotFired()
 {
 	bShotFired = true;

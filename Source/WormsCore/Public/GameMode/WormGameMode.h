@@ -484,6 +484,23 @@ public:
 	/** Prueft, ob ein Wurm aktuell im Cooldown ist (Echtzeit-Modus). */
 	bool IsWormOnCooldown(AWormCharacter* Worm) const;
 
+	// --- Section E: Server-side Anti-Cheat Validation ---
+
+public:
+	/** Server-side validation: can this worm fire? Checks turn ownership, ammo, charge range, retreat phase, cooldown. */
+	bool CanFireWeapon(AWormCharacter* Worm) const;
+
+	/** Server-side validated fire: runs CanFireWeapon, consumes ammo, clamps charge, spawns projectile. Returns false if rejected. */
+	bool ValidateAndFire(AWormCharacter* Worm, const FVector& StartLocation, const FVector& Direction, float ChargePower);
+
+private:
+	/** Check if worm is the active turn owner (ActiveWorm == Worm). */
+	bool IsWormTurnOwner(AWormCharacter* Worm) const;
+
+	/** Check if current phase is Retreat (weapon lockout). */
+	bool IsRetreatPhase() const;
+
+private:
 	// --- Section D: Action-Replay / Killcam ---
 
 public:

@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P5.1I: Disconnect- & Crash-Recovery** · Build Exit 0 · 98/98 Tests (inkl. `Worms.P5_1I.DisconnectRecovery` 1 Test) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
+2026-12-14 · **P5.1I: Server-seitige Validierung (Anti-Cheat)** · Build Exit 0 · 99/99 Tests (inkl. `Worms.P5_1I.AntiCheatValidation` 1 Test) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
 
 ## Current State
 
@@ -65,6 +65,7 @@
 - [x] **P5.1G – Spectator-Modus & Join-in-Progress**: `EWormSpectatorMode` (FreeFly/FollowWorm/FollowProjectile), `AWormSpectatorPlayerState` mit SpectatorMode + ObservedWorm/Projectile + bSpectatorActive + CanRejoin(), `AWormPlayerState` bWormSpectatorMode + SetIsSpectator/GetIsSpectator/GetTeamIndex, `AWormGameState` SpectatorCount + Multicast_SpectatorModeUpdate, `AWormGameMode` MarkPlayerAsSpectator/AllowSpectatorRejoin/ChangeSpectatorMode, 2 Tests `Worms.P5_1G.*` (SpectatorState, GameStateSpectator) · Build Exit 0, **95/95 Tests grün**
 - [x] **P5.1H – Action-Replay / Killcam**: `EWormKillcamTriggerType` (MultiKill/Environmental/FinalBlow), `FWormKillcamTriggerEvent` mit IsValid()-Validierung, `AWormCharacter::LastDamager` für Kill-Attribution, `AWormGameMode` RecordKill/CheckKillcamTrigger/GetRecentKillCount + MultiKill-Window (3s, Threshold 2), `AWormGameState::Multicast_KillcamTrigger` + TriggerKillcam, 2 Tests `Worms.P5_1H.*` (KillcamTypes, GameStateKillcam) · Build Exit 0, **97/97 Tests grün**
 - [x] **P5.1I – Disconnect- & Crash-Recovery**: `AWormGameMode::Logout()` Override + `HandlePlayerDisconnect`, `AssignAIControllerToWorm` (SpawnActor `AWormAIController` + Possess), `bAIOntakeOnDisconnect` (default true), Fallback `RemoveWormFromQueue` + `AbortActiveTurn`, 1 Test `Worms.P5_1I.DisconnectRecovery` · Build Exit 0, **98/98 Tests grün**
+- [x] **P5.1I – Server-seitige Validierung (Anti-Cheat)**: `AWormGameMode::CanFireWeapon()` (turn owner + retreat phase + ammo check), `ValidateAndFire()` (HasAuthority + CanFireWeapon + cooldown check + ChargePower clamp [0.1,1.0] + ConsumeAmmo + Weapon->Fire()), `IsWormTurnOwner()`, `IsRetreatPhase()`, 1 Test `Worms.P5_1I.AntiCheatValidation` · Build Exit 0, **99/99 Tests grün**
 
 ## Bugfix-Sprint 2026-12-10 (RootComponent, Slate-Fokus, Voxel-Kollision, Data-Race)
 
