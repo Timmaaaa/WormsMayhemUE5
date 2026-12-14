@@ -29,9 +29,18 @@ void UWormSettingsSubsystem::LoadSettings()
 		return;
 	}
 
-	if (UGameplayStatics::DoesSaveGameExist(GetSlotName(), GetSlotVersion()))
+	// P5.2: Try to load from current version, then fall back to older versions and migrate.
+	for (int32 Version = GetSlotVersion(); Version >= 1; --Version)
 	{
-		CachedSettings = Cast<UWormSaveGame>(UGameplayStatics::LoadGameFromSlot(GetSlotName(), GetSlotVersion()));
+		if (UGameplayStatics::DoesSaveGameExist(GetSlotName(), Version))
+		{
+			CachedSettings = Cast<UWormSaveGame>(UGameplayStatics::LoadGameFromSlot(GetSlotName(), Version));
+			if (CachedSettings)
+			{
+				MigrateSaveGame(CachedSettings);
+				break;
+			}
+		}
 	}
 
 	if (!CachedSettings)
@@ -243,4 +252,21 @@ TArray<FString> UWormSettingsSubsystem::GetStreamViewerNames() const
 	}
 
 	return Names;
+}
+
+void UWormSettingsSubsystem::MigrateSaveGame(TObjectPtr<UWormSaveGame>& SaveGame)
+{
+	if (!SaveGame)
+	{
+		return;
+	}
+
+	// Version 1 → 2: SaveGameVersion field added (default 0 → current).
+	if (SaveGame->SaveGameVersion < 2)
+	{
+		SaveGame->SaveGameVersion = WORMSAVEGAME_CURRENT_VERSION;
+	}
+
+	// Future migrations:
+	// if (SaveGame->SaveGameVersion < 3) { /* migrate v2→v3 */ }
 }

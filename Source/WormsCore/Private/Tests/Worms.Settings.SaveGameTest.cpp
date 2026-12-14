@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 #include "Settings/WormSaveGame.h"
+#include "Settings/WormSettingsSubsystem.h"
 #include "Kismet/GameplayStatics.h"
 
 #if !UE_BUILD_SHIPPING
@@ -45,6 +46,44 @@ bool FWormsSettingsSaveGameTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Default-Sensitivity"), Fresh->CameraSensitivity, 1.0f);
 
 	UGameplayStatics::DeleteGameInSlot(Slot, Version);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormsSettingsSaveGameMigrationTest,
+	"Worms.Settings.SaveGameMigration",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormsSettingsSaveGameMigrationTest::RunTest(const FString& Parameters)
+{
+	// Simuliere altes SaveGame (Version 0 = vor Versionierung).
+	UWormSaveGame* OldSave = Cast<UWormSaveGame>(UGameplayStatics::CreateSaveGameObject(UWormSaveGame::StaticClass()));
+	TestNotNull(TEXT("Altes SaveGame erzeugt"), OldSave);
+	OldSave->SaveGameVersion = 0; // Pre-versioning
+	OldSave->GraphicsPresetIndex = 2;
+	OldSave->MasterVolume = 0.8f;
+
+	// Speichere in Slot Version 1 (altes Format).
+	const FString Slot = TEXT("WormsMayhemSettingsMigrationTest");
+	const int32 OldVersion = 1;
+	if (UGameplayStatics::DoesSaveGameExist(Slot, OldVersion))
+	{
+		UGameplayStatics::DeleteGameInSlot(Slot, OldVersion);
+	}
+	TestTrue(TEXT("Altes SaveGame gespeichert"), UGameplayStatics::SaveGameToSlot(OldSave, Slot, OldVersion));
+
+	// Lade und migriere.
+	UWormSaveGame* Loaded = Cast<UWormSaveGame>(UGameplayStatics::LoadGameFromSlot(Slot, OldVersion));
+	TestNotNull(TEXT("SaveGame geladen"), Loaded);
+	TestEqual(TEXT("Version vor Migration: 0"), Loaded->SaveGameVersion, 0);
+
+	TObjectPtr<UWormSaveGame> LoadedPtr = Loaded;
+	UWormSettingsSubsystem::MigrateSaveGame(LoadedPtr);
+
+	TestEqual(TEXT("Version nach Migration: current"), LoadedPtr->SaveGameVersion, WORMSAVEGAME_CURRENT_VERSION);
+	TestEqual(TEXT("Preset erhalten nach Migration"), LoadedPtr->GraphicsPresetIndex, 2);
+	TestEqual(TEXT("Volume erhalten nach Migration"), LoadedPtr->MasterVolume, 0.8f);
+
+	UGameplayStatics::DeleteGameInSlot(Slot, OldVersion);
 	return true;
 }
 

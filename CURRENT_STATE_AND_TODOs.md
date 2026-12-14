@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P5.2 Waffen-/Perk-/AI-Balancing** · Build Exit 0 · 102/102 Tests (inkl. `Worms.Balancing.WeaponStats` + `Worms.Balancing.PerkStats`) · Branch `main`
+2026-12-14 · **P5.2 SaveGame-Versionierung & Packaging** · Build Exit 0 · 103/103 Tests (inkl. `Worms.Settings.SaveGameMigration`) · Branch `main`
 
 ## Current State
 
@@ -41,6 +41,7 @@
 - [x] **P5.1 – In-Game-Verdrahtung**: EnhancedInput-Assets, Greybox-Meshes, Runtime-Spawning, GameMode-Fallback, Lighting-Fallback
 - [x] **P5.2 – Klassische Taktik**: Ammo-Limit, Sudden-Death-Wasseranstieg, Airdrop-Crates (29/29 Tests grün)
 - [x] **P5.2 – Waffen-/Perk-/AI-Balancing**: Balancing-Test-Suite `Worms.Balancing.WeaponStats` + `Worms.Balancing.PerkStats` validiert Payload-Grenzen (KnockbackForce≤2000, Damage≤100, CraterRadius≤1000, Duration≤30, TickDamage≤50) und Perk-Effekt-Clamps (0.0–1.0, MaxHPBonus≤500) · Build Exit 0, **102/102 Tests grün**
+- [x] **P5.2 – SaveGame-Versionierung & Packaging**: `WORMSAVEGAME_CURRENT_VERSION 2`, `SaveGameVersion`-Property, `MigrateSaveGame()` Downgrade-Load, `package_release.cmd` UE 5.9 + Shipping · Build Exit 0, **103/103 Tests grün**
 - [x] **P5.4 – Packaging**: Headless Cook & Package via `BuildCookRun` (IO Store, Oodle, 31/31 Tests)
 - [x] **P1.1 – Roadmap Greybox/EnhancedInput**: 15 Input-Assets, Greybox-Meshes, VertexColor-Material + **BUGFIX** `SpawnWaterPlane()` crash-fix (`StaticLoadObject`)
 - [x] **P1.2 – Hauptmenü-Navigation vervollständigen**: `UWormMainMenuWidget` (7 `BlueprintNativeEvent`-Nav-Stubs + **C++-Fallback via `NativeOnInitialized()`**: 7 Buttons: Skirmish, OpenWorld, Armory, Map-Creator, Mod-Manager, Settings, Quit), **Sub-Panel-System** (`UWidgetSwitcher`-basiert, 7 Panels: Main, Skirmish, OpenWorld, Armory, MapCreator, ModManager, Settings), **Skirmish-Parameter** (TeamCount, WormsPerTeam, RealtimeMode, 2DMode, LevelMap, Scheme), **Echtzeit-Modus** fixiert WormsPerTeam auf 1, **Match starten**-Button mit `FInputModeGameOnly` + `bShowMouseCursor=false`, **Mod-Manager-Erweiterung** (`UWormModManagerSubsystem`: `GetAllManifests()`, `GetManifest()`, `SetModEnabled()`, `IsModEnabled()`), `WBP_WormMainMenu` (headless erzeugt), `Content/Maps/MainMenu.umap`, `AWormGameMode::SpawnMainMenuWidget()`-Wiring + **BUGFIX** `AWormCratePickup::HandleCollision` UFUNCTION (ensure-fix). **Automation-Test `Worms.UI.MainMenuNavigationComplete`** (prüft 7 Panels, Panel-Navigation, Skirmish-Parameter, Echtzeit-1-Wurm-Sperre, Match starten-Button). Build & Tests (63/63) grün.

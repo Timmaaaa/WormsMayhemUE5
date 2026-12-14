@@ -1,5 +1,5 @@
 @echo off
-set ENGINE_DIR=D:\Epic Games\UE_5.8\UE_5.8
+set ENGINE_DIR=D:\Epic Games\UE_5.9
 set PROJECT_DIR=%~dp0
 set PROJECT_FILE=%PROJECT_DIR%WormsMayhem.uproject
 set UAT=%ENGINE_DIR%\Engine\Build\BatchFiles\RunUAT.bat
@@ -21,7 +21,7 @@ echo === Cooking Content ===
 call "%UAT%" BuildCookRun ^
     -project="%PROJECT_FILE%" ^
     -noP4 ^
-    -clientconfig=Development ^
+    -clientconfig=Shipping ^
     -build ^
     -cook ^
     -stage ^

@@ -4,6 +4,9 @@
 #include "GameFramework/SaveGame.h"
 #include "WormSaveGame.generated.h"
 
+/** P5.2: Aktuelle SaveGame-Version. Erhöhen bei strukturellen Änderungen. */
+#define WORMSAVEGAME_CURRENT_VERSION 2
+
 /** P1.3: Persistente Einstellungen (Grafik-Presets, Audio-Mixer, Steuerung & Gameplay). */
 UCLASS()
 class WORMSCORE_API UWormSaveGame : public USaveGame
@@ -12,6 +15,10 @@ class WORMSCORE_API UWormSaveGame : public USaveGame
 
 public:
 	UWormSaveGame();
+
+	/** SaveGame-Format-Version (für Migration alter Saves). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Versioning")
+	int32 SaveGameVersion = WORMSAVEGAME_CURRENT_VERSION;
 
 	/** Grafik-Preset-Index: 0=Low, 1=Medium, 2=High, 3=8GB-VRAM-Safe. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings|Graphics")

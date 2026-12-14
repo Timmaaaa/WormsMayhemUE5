@@ -61,7 +61,10 @@ public:
 
 	/** Save-Slot-Name. */
 	static FString GetSlotName() { return TEXT("WormsMayhemSettings"); }
-	static int32 GetSlotVersion() { return 1; }
+	static int32 GetSlotVersion() { return 2; }
+
+	/** P5.2: Migriert altes SaveGame auf aktuelle Version (abwärtskompatibel). */
+	static void MigrateSaveGame(TObjectPtr<UWormSaveGame>& SaveGame);
 
 private:
 	UPROPERTY()
