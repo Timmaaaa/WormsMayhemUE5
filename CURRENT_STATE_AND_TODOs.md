@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P4.2e SaveGame-Integration für Overworld-Progression** · Build grün (Exit 0) · 10/10 OpenWorld-Tests · Branch `main`
+2026-12-14 · **P1.2 Verification + P5.1A Test-Fix** · Build Exit 0 · 75/75 Tests (inkl. `Worms.UI.MainMenuNavigationComplete` + alle 5 `Worms.P5_1A.*`) · Smoke-Test 0 Fatal/Error/Ensure · Branch `main`
 
 ## Current State
 
