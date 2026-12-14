@@ -22,6 +22,7 @@
 #include "UI/WormMainMenuWidget.h"
 #include "UI/WormCombatFeedback.h"
 #include "Settings/WormSettingsSubsystem.h"
+#include "GameMode/WormGameInstance.h"
 #include "Engine/GameInstance.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
@@ -131,6 +132,29 @@ void AWormGameMode::InitGame(const FString& MapName, const FString& Options, FSt
 			RealTimeSuddenDeathTimeRemaining = ActiveScheme->SuddenDeathTimeSeconds;
 			UE_LOG(LogTemp, Log, TEXT("WormGameMode: Echtzeit-Modus aktiv (%.0fs Match, %.0fs Sudden-Death)"),
 				RealTimeMatchTimeRemaining, RealTimeSuddenDeathTimeRemaining);
+		}
+	}
+
+	// P1.4: Parameter aus GameInstance übernehmen (MainMenu → GameMode-Übergabe).
+	if (UWormGameInstance* WormGI = Cast<UWormGameInstance>(GetGameInstance()))
+	{
+		if (!ActiveScheme)
+		{
+			MaxTeamCount = FMath::Clamp(WormGI->SkirmishTeamCount, 2, 6);
+			WormsPerTeam = WormGI->SkirmishWormsPerTeam;
+			bIs2DModeActive = WormGI->Skirmish2DMode;
+			bIsRealTimeModeActive = WormGI->SkirmishRealtimeMode;
+			TurnTimeRemaining = 30.0f;
+			UE_LOG(LogTemp, Log, TEXT("WormGameMode: P1.4 Params aus GameInstance — Teams=%d Worms=%d 2D=%d RT=%d"),
+				MaxTeamCount, WormsPerTeam, WormGI->Skirmish2DMode ? 1 : 0, WormGI->SkirmishRealtimeMode ? 1 : 0);
+		}
+		else
+		{
+			// Scheme vorhanden: GameInstance-Werte nur als Override wenn > 0.
+			if (WormGI->SkirmishTeamCount > 0) MaxTeamCount = FMath::Clamp(WormGI->SkirmishTeamCount, 2, 6);
+			if (WormGI->SkirmishWormsPerTeam > 0) WormsPerTeam = WormGI->SkirmishWormsPerTeam;
+			if (WormGI->Skirmish2DMode) bIs2DModeActive = true;
+			if (WormGI->SkirmishRealtimeMode) bIsRealTimeModeActive = true;
 		}
 	}
 
