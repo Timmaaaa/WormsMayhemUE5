@@ -353,6 +353,12 @@ void AWormGameMode::SpawnVoxelIsland()
 		VoxelWorldActor = VoxelWorld;
 	}
 
+	// P5.1A: Insel-Seed aus Scheme übernehmen (für deterministische Replikation).
+	if (ActiveScheme)
+	{
+		VoxelWorld->IslandSeed = ActiveScheme->IslandSeed;
+	}
+
 	VoxelWorld->InitializeWorld([this](const FIntVector& /*ChunkIndex*/, UWormVoxelChunkComponent& Chunk)
 	{
 		WormsIsland::FWormIslandParams IslandParams;
@@ -420,6 +426,9 @@ void AWormGameMode::SpawnVoxelIsland()
 				&MaterialFunc);
 		}
 	});
+
+	// P5.1A: Insel-Seed + (leere) Krater-History an Clients synchronisieren.
+	SyncVoxelWorldState();
 
 	UE_LOG(LogTemp, Log, TEXT("WormGameMode: Voxel-Insel initialisiert (%dx%dx%d Chunks)"),
 		VoxelWorld->ChunkGridDimensions.X, VoxelWorld->ChunkGridDimensions.Y, VoxelWorld->ChunkGridDimensions.Z);
@@ -1493,4 +1502,18 @@ AWormPlayerState* AWormGameMode::GetWormPlayerState(AController* C) const
 		return nullptr;
 	}
 	return Cast<AWormPlayerState>(C->PlayerState);
+}
+
+void AWormGameMode::SyncVoxelWorldState()
+{
+	if (!WormGameState || !HasAuthority() || !VoxelWorldActor)
+	{
+		return;
+	}
+
+	// Sync Insel-Seed (für deterministische Terrain-Rekonstruktion auf Clients).
+	WormGameState->SyncIslandSeed(VoxelWorldActor->IslandSeed);
+
+	// Sync kompletten Krater-Log (Late-Join: Komplette History, Delta: nur neue Krater).
+	WormGameState->SyncCraterLog(VoxelWorldActor->CraterCenters, VoxelWorldActor->CraterRadii, VoxelWorldActor->CraterFalloffSharpness);
 }

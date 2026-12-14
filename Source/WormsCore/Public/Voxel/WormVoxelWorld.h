@@ -61,6 +61,29 @@ public:
 	/** Liefert bAllowRopeAttach für MaterialId (Builtin-Defaults: alle true außer 6=Steel=false, 7=Barrel=false, 9=Obsidian=false). */
 	bool GetMaterialRopeAttach(int32 MaterialId) const;
 
+	// --- P5.1A: Voxel-Synchronisation (Late-Join + Delta) ---
+
+public:
+	/** Insel-Seed (repliziert für deterministische Terrain-Rekonstruktion auf Clients). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Voxel|Network")
+	int32 IslandSeed = 1337;
+
+	/** Krater-Log: Weltpositionen aller angewendeten Krater (für Delta-Sync + Late-Join). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Voxel|Network")
+	TArray<FVector> CraterCenters;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Voxel|Network")
+	TArray<float> CraterRadii;
+
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Voxel|Network")
+	TArray<float> CraterFalloffSharpness;
+
+	/** Registriert + wendet Krater an (server-only; repliziert via GameState). */
+	void RecordCrater(const FVector& WorldCenter, float WorldRadius, float FalloffSharpness);
+
+	/** Wendet replizierten Krater auf Voxel-Welt an (Client-seitig, deterministisch). */
+	void ApplyCraterFromSync(const FVector& WorldCenter, float WorldRadius, float FalloffSharpness);
+
 protected:
 	virtual void BeginPlay() override;
 

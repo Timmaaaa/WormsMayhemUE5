@@ -76,6 +76,14 @@ public:
 	UFUNCTION(NetMulticast, Unreliable, WithValidation)
 	void Multicast_SyncCraterHistory(const TArray<FIntPoint>& CraterPositions, const TArray<float>& CraterRadii);
 
+	/** Multicast: Sync Insel-Seed an alle Clients (Late-Join: deterministische Terrain-Rekonstruktion). */
+	UFUNCTION(NetMulticast, Reliable, WithValidation)
+	void Multicast_SyncIslandSeed(int32 InSeed);
+
+	/** Multicast: Sync kompletten Krater-Log an Late-Joiner (komplette History, nicht nur Delta). */
+	UFUNCTION(NetMulticast, Unreliable, WithValidation)
+	void Multicast_SyncCraterLog(const TArray<FVector>& CraterCenters, const TArray<float>& CraterRadii, const TArray<float>& FalloffSharpness);
+
 	/** Multicast: Update Turn-State auf Clients. */
 	UFUNCTION(NetMulticast, Reliable, WithValidation)
 	void Multicast_UpdateTurnState(int32 InActiveTeam, int32 InActiveWorm, float InTurnTimeRemaining, FGameplayTag InPhaseTag);
@@ -101,8 +109,16 @@ public:
 	/** Setzt Match-Ergebnis. */
 	void SetMatchResult(int32 InWinningTeam);
 
+	/** P5.1A: Sync Insel-Seed an alle Clients (vom GameMode aufgerufen). */
+	void SyncIslandSeed(int32 InSeed);
+
+	/** P5.1A: Sync kompletten Krater-Log an Late-Joiner (vom GameMode aufgerufen). */
+	void SyncCraterLog(const TArray<FVector>& CraterCenters, const TArray<float>& CraterRadii, const TArray<float>& FalloffSharpness);
+
 private:
 	bool Multicast_SyncCraterHistory_Validate(const TArray<FIntPoint>& CraterPositions, const TArray<float>& CraterRadii);
+	bool Multicast_SyncIslandSeed_Validate(int32 InSeed);
+	bool Multicast_SyncCraterLog_Validate(const TArray<FVector>& CraterCenters, const TArray<float>& CraterRadii, const TArray<float>& FalloffSharpness);
 	bool Multicast_UpdateTurnState_Validate(int32 InActiveTeam, int32 InActiveWorm, float InTurnTimeRemaining, FGameplayTag InPhaseTag);
 	bool Multicast_MatchOver_Validate(int32 InWinningTeam);
 };

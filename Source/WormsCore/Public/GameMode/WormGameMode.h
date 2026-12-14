@@ -93,6 +93,9 @@ public:
 	/** P5.1A: Get PlayerState for a Controller (casts to AWormPlayerState). */
 	AWormPlayerState* GetWormPlayerState(AController* C) const;
 
+	/** P5.1A: Sync Insel-Seed + Krater-Log an Clients (server-only, für Late-Join). */
+	void SyncVoxelWorldState();
+
 	/** Registriert ein aktives Projektil für Projektil-Kamera-Verfolgung (Paket E). */
 	void RegisterActiveProjectile(AWormProjectileBase* Projectile);
 

@@ -36,6 +36,16 @@ void AWormGameState::SetMatchResult(int32 InWinningTeam)
 	Multicast_MatchOver(InWinningTeam);
 }
 
+void AWormGameState::SyncIslandSeed(int32 InSeed)
+{
+	Multicast_SyncIslandSeed(InSeed);
+}
+
+void AWormGameState::SyncCraterLog(const TArray<FVector>& CraterCenters, const TArray<float>& CraterRadii, const TArray<float>& FalloffSharpness)
+{
+	Multicast_SyncCraterLog(CraterCenters, CraterRadii, FalloffSharpness);
+}
+
 void AWormGameState::Multicast_SyncCraterHistory_Implementation(const TArray<FIntPoint>& CraterPositions, const TArray<float>& CraterRadii)
 {
 	// Client-side: receive crater data for terrain rebuild sync.
@@ -44,6 +54,28 @@ void AWormGameState::Multicast_SyncCraterHistory_Implementation(const TArray<FIn
 bool AWormGameState::Multicast_SyncCraterHistory_Validate(const TArray<FIntPoint>& CraterPositions, const TArray<float>& CraterRadii)
 {
 	return true;
+}
+
+void AWormGameState::Multicast_SyncIslandSeed_Implementation(int32 InSeed)
+{
+	// Client-seitig: Insel-Seed empfangen (für deterministische Terrain-Rekonstruktion).
+	UE_LOG(LogTemp, Log, TEXT("AWormGameState: Client received IslandSeed=%d"), InSeed);
+}
+
+bool AWormGameState::Multicast_SyncIslandSeed_Validate(int32 InSeed)
+{
+	return true;
+}
+
+void AWormGameState::Multicast_SyncCraterLog_Implementation(const TArray<FVector>& CraterCenters, const TArray<float>& CraterRadii, const TArray<float>& FalloffSharpness)
+{
+	// Client-seitig: kompletten Krater-Log empfangen (Late-Join).
+	UE_LOG(LogTemp, Log, TEXT("AWormGameState: Client received CraterLog (%d Krater)"), CraterCenters.Num());
+}
+
+bool AWormGameState::Multicast_SyncCraterLog_Validate(const TArray<FVector>& CraterCenters, const TArray<float>& CraterRadii, const TArray<float>& FalloffSharpness)
+{
+	return CraterCenters.Num() == CraterRadii.Num() && CraterCenters.Num() == FalloffSharpness.Num();
 }
 
 void AWormGameState::Multicast_UpdateTurnState_Implementation(int32 InActiveTeam, int32 InActiveWorm, float InTurnTimeRemaining, FGameplayTag InPhaseTag)

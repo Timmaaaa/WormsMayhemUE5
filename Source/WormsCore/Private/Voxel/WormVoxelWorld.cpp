@@ -203,3 +203,22 @@ FVector AWormVoxelWorld::GetChunkWorldOrigin(const FIntVector& ChunkIndex) const
 		ChunkIndex.Z * VoxelSize * ChunkSize
 	);
 }
+
+// --- P5.1A: Voxel-Synchronisation (Late-Join + Delta) ---
+
+void AWormVoxelWorld::RecordCrater(const FVector& WorldCenter, float WorldRadius, float FalloffSharpness)
+{
+	// Server-seitig: Krater anwenden + in Log eintragen.
+	TMap<int32, float> EmptyLookup;
+	ApplySphericalCrater(WorldCenter, WorldRadius, FalloffSharpness, EmptyLookup);
+	CraterCenters.Add(WorldCenter);
+	CraterRadii.Add(WorldRadius);
+	CraterFalloffSharpness.Add(FalloffSharpness);
+}
+
+void AWormVoxelWorld::ApplyCraterFromSync(const FVector& WorldCenter, float WorldRadius, float FalloffSharpness)
+{
+	// Client-seitig: replizierten Krater deterministisch anwenden.
+	TMap<int32, float> EmptyLookup;
+	ApplySphericalCrater(WorldCenter, WorldRadius, FalloffSharpness, EmptyLookup);
+}

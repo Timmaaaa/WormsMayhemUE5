@@ -184,7 +184,7 @@
 
 #### A. Netzwerk-Kern & Server-Authoritative Replikation (`WormsCore` & `AWormGameState`)
 - [x] **Server-Authoritative Turn- & Match-Logik:** `AWormGameMode` und `UWormTurnStateMachine` laufen ausschließlich autoritativ auf dem Host/Server; `AWormGameState` und `AWormPlayerState` replizieren Team-Queues, Windvektor, Runden-/Retreat-Timer, Active-Scheme und Match-Status an alle Clients
-- [ ] **Deterministische Voxel-Synchronisation (inkl. Late-Join):** Übertragung des Insel-Seeds beim Beitritt sowie eines geordneten, kompakten Krater- & Material-Logs (`Multicast_ApplySphericalCrater` / `Client_SyncCraterHistory`) — keine teuren Mesh-Übertragungen über das Netzwerk
+- [x] **Deterministische Voxel-Synchronisation (inkl. Late-Join):** `AWormVoxelWorld::IslandSeed` + `CraterCenters`/`CraterRadii`/`CraterFalloffSharpness` Log, `RecordCrater()` (server: apply+log), `ApplyCraterFromSync()` (client), `AWormGameState::Multicast_SyncIslandSeed` + `Multicast_SyncCraterLog` (Reliable/Unreliable), `AWormGameMode::SyncVoxelWorldState()` wired in `SpawnVoxelIsland()`, `FWormCraterPayload::Execute()` uses `HasAuthority()` for server/client split, `UWormSchemeAsset::IslandSeed` property, `Worms.P5_1A.VoxelSyncSeed` test — 76/76 tests grün
 - [ ] **Flüssige Movement-, Seil- & Ziel-Replikation:** Client-Side Prediction & geglättete Interpolation für Wurm-Bewegung, Ninja-Seil (`WrapPoints`, `CurrentRopeLength`), Jetpack, Fallschirm und Live-Zielausrichtung (Pitch/Yaw) ohne Rubberbanding
 - [ ] **Deterministische Ballistik- & Payload-Replikation:** Synchronisierter Projektil-Spawn mit identischem Start-Transform, Abschuss-Impuls, Windvektor und `FInstancedStruct`-Payloads (`Crater`, `Knockback`, `Cluster`, `Status`)
 

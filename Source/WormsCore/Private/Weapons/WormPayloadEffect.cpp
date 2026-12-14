@@ -18,7 +18,16 @@ void FWormCraterPayload::Execute(const FVector& ImpactPoint, AActor* Instigator)
 		AWormVoxelWorld* VoxelWorld = *It;
 		if (VoxelWorld)
 		{
-			VoxelWorld->ApplySphericalCrater(ImpactPoint, CraterRadius, FalloffSharpness, TMap<int32, float>());
+			// P5.1A: RecordCrater (server-only) statt ApplySphericalCrater (nur lokale Simulation).
+			if (VoxelWorld->HasAuthority())
+			{
+				VoxelWorld->RecordCrater(ImpactPoint, CraterRadius, FalloffSharpness);
+			}
+			else
+			{
+				// Client-seitig: Krater nur lokal anwenden (kein Log-Eintrag).
+				VoxelWorld->ApplySphericalCrater(ImpactPoint, CraterRadius, FalloffSharpness, TMap<int32, float>());
+			}
 			break;
 		}
 	}

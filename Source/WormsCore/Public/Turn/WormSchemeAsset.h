@@ -145,4 +145,10 @@ public:
 	/** Deaktiviert Meta-Perks (Klassik-Turnier-Regeln; Host kann erzwingen). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Progression")
 	bool bDisableMetaPerks = false;
+
+	// --- P5.1A: Voxel-Synchronisation ---
+
+	/** Insel-Seed für deterministische Terrain-Rekonstruktion auf Clients (Multiplayer). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Level|Network")
+	int32 IslandSeed = 1337;
 };
