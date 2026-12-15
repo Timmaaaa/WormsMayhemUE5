@@ -465,6 +465,39 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 			TEXT("/Game/Input/DA_WormInputConfig.DA_WormInputConfig")));
 	}
 
+	// Runtime-Fallback (2026-12-15): DA_WormInputConfig.uasset hat nur Move/Look
+	// + IMC_WormNinjaRope gefüllt (DefaultIMC/AimIMC=NULL, AimToggle/ChargeFire/...=NULL),
+	// weil die Asset-Felder im Editor nie gesetzt wurden. Damit die restlichen
+	// Actions (Zielen/Laden-Feuern/Waffe-Wechsel/...) gebunden werden, fehlen Action-
+	// Referenzen zur Laufzeit aus /Game/Input geladen — analog zum RuntimeIMC-Muster.
+	if (InputConfig)
+	{
+		auto LoadAction = [](const TCHAR* Path) -> UInputAction*
+		{
+			return LoadObject<UInputAction>(nullptr, Path);
+		};
+		if (!InputConfig->AimToggleAction)   { InputConfig->AimToggleAction   = LoadAction(TEXT("/Game/Input/IA_ToggleAim.IA_ToggleAim")); }
+		if (!InputConfig->ChargeFireAction)  { InputConfig->ChargeFireAction  = LoadAction(TEXT("/Game/Input/IA_ChargeFire.IA_ChargeFire")); }
+		if (!InputConfig->WeaponCycleAction) { InputConfig->WeaponCycleAction = LoadAction(TEXT("/Game/Input/IA_CycleWeapon.IA_CycleWeapon")); }
+		if (!InputConfig->JumpAction)        { InputConfig->JumpAction        = LoadAction(TEXT("/Game/Input/IA_Jump.IA_Jump")); }
+		if (!InputConfig->FireRopeAction)    { InputConfig->FireRopeAction    = LoadAction(TEXT("/Game/Input/IA_FireRope.IA_FireRope")); }
+		if (!InputConfig->RopeLengthAdjustAction) { InputConfig->RopeLengthAdjustAction = LoadAction(TEXT("/Game/Input/IA_RopeLength.IA_RopeLength")); }
+		if (!InputConfig->DetachRopeAction)  { InputConfig->DetachRopeAction  = LoadAction(TEXT("/Game/Input/IA_DetachRope.IA_DetachRope")); }
+		if (!InputConfig->JetpackAction)     { InputConfig->JetpackAction     = LoadAction(TEXT("/Game/Input/IA_Jetpack.IA_Jetpack")); }
+		if (!InputConfig->ParachuteAction)   { InputConfig->ParachuteAction   = LoadAction(TEXT("/Game/Input/IA_Parachute.IA_Parachute")); }
+		if (!InputConfig->SkipTurnAction)    { InputConfig->SkipTurnAction    = LoadAction(TEXT("/Game/Input/IA_SkipTurn.IA_SkipTurn")); }
+
+		// Mapping-Kontexte fehlen ebenfalls (DefaultIMC/AimIMC=NULL im Asset) — die IMCs
+		// enthalten die LMB/RMB-Mappings. Sie zur Laufzeit vernetzen, damit ApplyInputMappingContexts
+		// sie attachen kann.
+		auto LoadIMC = [](const TCHAR* Path) -> UInputMappingContext*
+		{
+			return LoadObject<UInputMappingContext>(nullptr, Path);
+		};
+		if (!InputConfig->DefaultMappingContext) { InputConfig->DefaultMappingContext = LoadIMC(TEXT("/Game/Input/IMC_WormDefault.IMC_WormDefault")); }
+		if (!InputConfig->AimMappingContext)     { InputConfig->AimMappingContext     = LoadIMC(TEXT("/Game/Input/IMC_WormAim.IMC_WormAim")); }
+	}
+
 	UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
 
 	// Diagnose: belegt, ob Config + Actions zum Bindzeitpunkt vorhanden sind.
@@ -704,7 +737,26 @@ UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
 	// Asset-IMCs verlieren Swizzle/Negate-Modifier beim Speichern ueber Python-Tools
 	// (map_key() liefert eine Kopie; set_editor_property auf Rueckgabewert verpufft),
 	// weswegen alle Keys nur die X-Achse fuellen: RawAxis=(1,0) fuer WASD.
-	if (RuntimeMoveIMC && IsMoveIMCSanitized(RuntimeMoveIMC))
+	// Cache nur nutzen, wenn der bestehende IMC schon WASD + Aim/Fire/Jump/Cycle
+	// hat — sonst (z. B. vor dem Aim/Fire-Safety-Net) fehlten die neuen Mappings.
+	auto HasMapping = [](const UInputMappingContext* IMC, const UInputAction* Action, const FKey& InKey) -> bool
+	{
+		if (!IMC || !Action)
+		{
+			return true; // Action fehlt -> nicht blockieren
+		}
+		for (const FEnhancedActionKeyMapping& Mapping : IMC->GetMappings())
+		{
+			if (Mapping.Action == Action && Mapping.Key == InKey)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	const bool bHasAimFire = HasMapping(RuntimeMoveIMC, InputConfig ? InputConfig->AimToggleAction : nullptr, EKeys::RightMouseButton)
+		&& HasMapping(RuntimeMoveIMC, InputConfig ? InputConfig->ChargeFireAction : nullptr, EKeys::LeftMouseButton);
+	if (RuntimeMoveIMC && IsMoveIMCSanitized(RuntimeMoveIMC) && bHasAimFire)
 	{
 		return RuntimeMoveIMC;
 	}
@@ -754,6 +806,26 @@ UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
 	if (LookAction)
 	{
 		RuntimeIMC->MapKey(LookAction, EKeys::Mouse2D);
+	}
+
+	// Safety-Net (2026-12-15): Zielen + Laden-/Feuern auch bei korrupten/leeren
+	// Asset-IMCs. RightMouseButton -> AimToggle, LeftMouseButton -> ChargeFire,
+	// Tab -> WeaponCycle, Space -> Jump.
+	if (InputConfig->AimToggleAction)
+	{
+		RuntimeIMC->MapKey(InputConfig->AimToggleAction, EKeys::RightMouseButton);
+	}
+	if (InputConfig->ChargeFireAction)
+	{
+		RuntimeIMC->MapKey(InputConfig->ChargeFireAction, EKeys::LeftMouseButton);
+	}
+	if (InputConfig->WeaponCycleAction)
+	{
+		RuntimeIMC->MapKey(InputConfig->WeaponCycleAction, EKeys::Tab);
+	}
+	if (InputConfig->JumpAction)
+	{
+		RuntimeIMC->MapKey(InputConfig->JumpAction, EKeys::SpaceBar);
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC erstellt: %d Mappings (Move=%s)"),
