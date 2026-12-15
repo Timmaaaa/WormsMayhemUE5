@@ -1,13 +1,14 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-15 · **WASD+Mouse-Aim-Fix: Runtime-IMC-Safety-Net von `4b1bc6c` (WORKING WASD) wiederhergestellt** · Build Exit 0 · `Worms.Input.RuntimeMoveIMC` ✅ (5 Mappings: WASD + Mouse2D→Look) · PIE-Manualtest ausstehend · Branch `main`
+2026-12-15 · **Input-Fixes komplett user-verifiziert (WASD + Maus-Aim + RMB-Zielen + LMB-Feuer)** · Commits `ae6421f`, `adc03dc`, `5fe0fef` · Build Exit 0 · Branch `main`
 
-## Fix 2026-12-15: WASD-Movement + Mouse-Aiming Regression
-- **Ursache (Diff `4b1bc6c`→HEAD):** `ApplyInputMappingContexts` attachte `RuntimeMoveIMC` nur noch bei `!bDefaultSanitized` — aber `SanitizeMoveIMC` repariert Default-IMC vorher in-memory → Check bestand immer → Runtime-IMC (einzige Quelle mit garantierten WASD-Moddifiern) wurde nie attached. Zusätzlich fehlte im Runtime-IMC das `Mouse2D→LookAction`-Mapping (in `f0aabdf` wegen "Sensitivitäts-Doppelung" entfernt, in `4b1bc6c` vorhanden + funktionsfähig).
-- **Fix:** `Source/WormsCore/Private/Movement/WormCharacter.cpp` — Runtime-IMC wieder unbedingt attachen (Priority 1, Safety-Net wie `4b1bc6c`) + `Mouse2D→LookAction`-Mapping wiederhergestellt in `EnsureRuntimeMoveIMC`.
-- **Test:** `Worms.Input.RuntimeMoveIMCTest.cpp` — `LookAction`-Erwartung + `Mouse2D`-Mapping-Check zurück. ✅ PASS (`-NullRHI`, Exit 0).
-- **Offen:** PIE-Manualtest (WASD + Maus-Aim im Spiel) durch User. Falls Look-Sensitivität verdoppelt wirkt (Runtime-IMC + Asset-IMC mappen beide `Mouse2D→IA_Look`): `Mouse2D`-Mapping aus `IMC_WormDefault`-Asset entfernen.
+## Fix 2026-12-15: WASD + Mouse-Aim + Aim/Fire-Regressionen (alle user-verifiziert ✅)
+- **Fix 1 (`ae6421f`):** `ApplyInputMappingContexts` attachte `RuntimeMoveIMC` nur bei `!bDefaultSanitized`; `SanitizeMoveIMC` repariert Default-IMC vorher in-memory → Runtime-IMC (garantierte WASD-Modifier + `Mouse2D→Look`) wurde nie attached. Runtime-IMC wieder unbedingt attachen (Priority 1).
+- **Fix 2 (`adc03dc`, Root-Cause WASD tot):** `AGameState::HandleBeginPlay()` ist No-Op (`GameState.cpp:104` — "state machine tells world when to start") → `AGameModeBase::StartPlay()` leitet KEIN `NotifyBeginPlay()` weiter → `World->SetBegunPlay(true)` nie → im StartPlay gespawnnte Würmer ohne BeginPlay/Tick (Log: `POSTINIT: TickEnabled=0 WorldBegunPlay=0`). Fix: `WorldSettings->NotifyBeginPlay()` explizit in `AWormGameMode::StartPlay()` vor dem Spawn.
+- **Fix 3 (`5fe0fef`, Aim/Fire tot):** `DA_WormInputConfig.uasset`-Felder im Editor nie gesetzt (`DefaultIMC=NULL AimIMC=NULL`, nur Move/Look) → `ChargeFireAction`/`AimToggleAction`=NULL → keine Bindings. Fix: Action- + IMC-Referenzen zur Laufzeit aus `/Game/Input/` laden + LMB/RMB/Tab/Space als Safety-Net in Runtime-IMC (+ Cache-Bust wenn Aim/Fire-Mappings fehlen).
+- **Test:** `Worms.Input.RuntimeMoveIMC` ✅ PASS (`-NullRHI`, Exit 0). PIE-Manualtest: User bestätigt WASD + Maus-Drehen + RMB-Zielen + LMB-Feuer funktionieren.
+- **Offen:** Diagnose-Logs (`MOVE_DIAG`, `KONSTRUKTOR`, `POSTINIT`, `ERSTER TICK`) in `WormCharacter.cpp` noch drin — nach Stabilitätsphase entfernen. Lifecycle-Fix (`NotifyBeginPlay`) ist permanent.
 
 ## Current State
 
