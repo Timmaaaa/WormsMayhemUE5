@@ -506,9 +506,6 @@ private:
 	/** Out-of-bounds kill plane; worms below this Z are eliminated. */
 	float KillZ = -500.0f;
 
-	/** Blocker 2 (WASD-Fix): 0.5s-Getakteter Diagnose-Timer fuer Tick(). */
-	float DiagTickTimer = 0.0f;
-
 	/** Active status effects, ticked down at TurnEnd. */
 	UPROPERTY()
 	TArray<FWormActiveStatus> ActiveStatuses;

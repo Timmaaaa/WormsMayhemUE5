@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-15 · **Splash-Damage-Automation-Test ergänzt** · `Worms.Weapons.CraterPayload.SplashDamageAndKnockback` verifiziert Flächenschaden + Knockback headless · 10/10 `Worms.Weapons.*` PASS · Build Exit 0 · Branch `main`
+2026-12-15 · **MOVE_DIAG-Diagnose-Logs entfernt** · 20× `[MOVE_DIAG]` + `DiagTickTimer`/Diag-Locals raus aus `WormCharacter.cpp`/`.h` (Stabilitätsphase abgeschlossen) · Build Exit 0 · Regression: `Worms.Input.RuntimeMoveIMC` + 10× `Worms.Weapons.*` + `Worms.Gameplay` PASS · Branch `main`
 
 ## Fix 2026-12-15: Crater/Explosion + Flächenschaden am Einschlagpunkt
 - **Lücke:** `FWormCraterPayload` verformte nur Terrain (kein Schaden); Registry-"Crater"-Builder (Bazooka/Rocket/Grenade) → Krater ohne Flächenschaden; Detonate-Fallback (keine Payloads) → nur Krater.
@@ -14,7 +14,7 @@
 - **Fix 2 (`adc03dc`, Root-Cause WASD tot):** `AGameState::HandleBeginPlay()` ist No-Op (`GameState.cpp:104` — "state machine tells world when to start") → `AGameModeBase::StartPlay()` leitet KEIN `NotifyBeginPlay()` weiter → `World->SetBegunPlay(true)` nie → im StartPlay gespawnnte Würmer ohne BeginPlay/Tick (Log: `POSTINIT: TickEnabled=0 WorldBegunPlay=0`). Fix: `WorldSettings->NotifyBeginPlay()` explizit in `AWormGameMode::StartPlay()` vor dem Spawn.
 - **Fix 3 (`5fe0fef`, Aim/Fire tot):** `DA_WormInputConfig.uasset`-Felder im Editor nie gesetzt (`DefaultIMC=NULL AimIMC=NULL`, nur Move/Look) → `ChargeFireAction`/`AimToggleAction`=NULL → keine Bindings. Fix: Action- + IMC-Referenzen zur Laufzeit aus `/Game/Input/` laden + LMB/RMB/Tab/Space als Safety-Net in Runtime-IMC (+ Cache-Bust wenn Aim/Fire-Mappings fehlen).
 - **Test:** `Worms.Input.RuntimeMoveIMC` ✅ PASS (`-NullRHI`, Exit 0). PIE-Manualtest: User bestätigt WASD + Maus-Drehen + RMB-Zielen + LMB-Feuer funktionieren.
-- **Offen:** Diagnose-Logs (`MOVE_DIAG`, `KONSTRUKTOR`, `POSTINIT`, `ERSTER TICK`) in `WormCharacter.cpp` noch drin — nach Stabilitätsphase entfernen. Lifecycle-Fix (`NotifyBeginPlay`) ist permanent.
+- **Erledigt 2026-12-15:** Diagnose-Logs (`MOVE_DIAG` ×20, `KONSTRUKTOR`, `POSTINIT`, `ERSTER TICK`) + `DiagTickTimer`-Mitglied entfernt (WASD-Stabilität user-verifiziert). Lifecycle-Fix (`NotifyBeginPlay`) ist permanent.
 
 ## Current State
 

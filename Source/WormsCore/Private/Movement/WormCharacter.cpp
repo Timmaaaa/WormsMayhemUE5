@@ -32,13 +32,6 @@
 AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWormMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
-	// Lifecycle-Diagnose 2026-12-15: belegt, dass Instanzen (nicht nur CDO) konstruiert werden.
-	if (!HasAnyFlags(RF_ClassDefaultObject))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] KONSTRUKTOR: AWormCharacter-Inferenz (TickEnabled=%d)"),
-			PrimaryActorTick.bCanEverTick ? 1 : 0);
-	}
-
 	PrimaryActorTick.bCanEverTick = true;
 
 	RopeComponent = CreateDefaultSubobject<UWormRopeComponent>(TEXT("RopeComponent"));
@@ -182,16 +175,8 @@ void AWormCharacter::BeginPlay()
 		const bool bFloorFound = FloorInfo.bBlockingHit && FloorInfo.bWalkableFloor;
 		if (!bFloorFound)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] BeginPlay FindFloor FAILED (Blocking=%d Walkable=%d) — erzwinge MOVE_Walking. Loc=%s"),
-				FloorInfo.bBlockingHit ? 1 : 0, FloorInfo.bWalkableFloor ? 1 : 0,
-				*GetActorLocation().ToString());
 			MoveComp->Velocity = FVector::ZeroVector;
 			MoveComp->SetMovementMode(MOVE_Walking);
-		}
-		else
-		{
-			UE_LOG(LogTemp, Log, TEXT("[MOVE_DIAG] BeginPlay FindFloor ok — Walkable=%d MoveMode=%d"),
-				FloorInfo.bWalkableFloor ? 1 : 0, static_cast<int32>(MoveComp->MovementMode.GetValue()));
 		}
 	}
 }
@@ -200,25 +185,9 @@ void AWormCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// Lifecycle-Diagnose 2026-12-15: erster Tick wird bedingungslos geloggt.
-	static int32 FirstTickLogs = 0;
-	if (FirstTickLogs < 4)
-	{
-		FirstTickLogs++;
-		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] ERSTER TICK #%d: %s Loc=%s"),
-			FirstTickLogs, *GetName(), *GetActorLocation().ToString());
-	}
-
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	if (!MoveComp)
 	{
-		// Einmalige Diagnose: Tick erreicht Character, aber CMC fehlt.
-		static bool bWarnedNoMoveComp = false;
-		if (!bWarnedNoMoveComp)
-		{
-			bWarnedNoMoveComp = true;
-			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Tick LAEUFT aber CharacterMovement FEHLT (%s)"), *GetName());
-		}
 		return;
 	}
 
@@ -245,25 +214,6 @@ void AWormCharacter::Tick(float DeltaTime)
 			MoveComp->Velocity = FVector::ZeroVector;
 			CachedMoveInput = FVector::ZeroVector;
 		}
-	}
-
-	// Blocker 2 (WASD-Fix): 0.5s-getakteter Diagnose-Log — belegt, ob die CMC
-	// Velocity/Acceleration waehrend MOVE_Falling blockt oder nullt.
-	// Diagnose 2026-12-15: Tick-Aktivitaet + CachedMoveInput mitloggen, weil
-	// der bisherige Tick-Log in keinem Logfile auftauchte (Tick-Verdacht).
-	DiagTickTimer += DeltaTime;
-	if (DiagTickTimer >= 0.5f)
-	{
-		DiagTickTimer = 0.0f;
-		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Tick LAEUFT: Loc=%s Vel=%s Mode=%d MaxWalk=%.0f Grounded=%d FloorDist=%.1f CachedMove=(%.2f, %.2f) TickEnabled=%d"),
-			*GetActorLocation().ToString(),
-			*MoveComp->Velocity.ToString(),
-			static_cast<int32>(MoveComp->MovementMode.GetValue()),
-			MoveComp->MaxWalkSpeed,
-			MoveComp->IsMovingOnGround() ? 1 : 0,
-			MoveComp->CurrentFloor.FloorDist,
-			CachedMoveInput.X, CachedMoveInput.Y,
-			IsActorTickEnabled() ? 1 : 0);
 	}
 
 	// Paket C: Input-Gating an die aktuelle Turn-Phase koppeln.
@@ -394,9 +344,6 @@ void AWormCharacter::Tick(float DeltaTime)
 					const FVector SnapTarget = CapBottom + FVector(0.0f, 0.0f, 5.0f);
 					const FVector NewLocation(GetActorLocation().X, GetActorLocation().Y, SnapTarget.Z + Capsule->GetScaledCapsuleHalfHeight());
 					SetActorLocation(NewLocation, false, nullptr, ETeleportType::TeleportPhysics);
-
-					UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Wurm gesnappt auf Boden — CapBottom=%.1f NewLoc=%.1f"),
-						CapBottom.Z, NewLocation.Z);
 				}
 
 				// CMC-aktualisieren: FindFloor() neu triggern, damit CurrentFloor gesetzt wird.
@@ -405,13 +352,6 @@ void AWormCharacter::Tick(float DeltaTime)
 				if (NewFloorInfo.bBlockingHit && NewFloorInfo.bWalkableFloor)
 				{
 					MoveComp->CurrentFloor = NewFloorInfo;
-				}
-
-				// Diagnose: Floor-Distance nach Snap
-				if (MoveComp->MovementMode == MOVE_Walking)
-				{
-					UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Grounded-Probe erzwang MOVE_Walking — FloorDist=%.1f Loc=%s"),
-						MoveComp->CurrentFloor.FloorDist, *GetActorLocation().ToString());
 				}
 			}
 		}
@@ -427,8 +367,6 @@ void AWormCharacter::Tick(float DeltaTime)
 			FallStartZ = GetActorLocation().Z;
 			LastFallZ = FallStartZ;
 			PeakFallSpeed = 0.0f;
-			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Fall START: Loc=%s Vel=%s FallStartZ=%.1f"),
-				*GetActorLocation().ToString(), *MoveComp->Velocity.ToString(), FallStartZ);
 		}
 		LastFallZ = GetActorLocation().Z;
 		PeakFallSpeed = FMath::Max(PeakFallSpeed, -MoveComp->Velocity.Z);
@@ -439,8 +377,6 @@ void AWormCharacter::Tick(float DeltaTime)
 	case MOVE_Swimming:
 		if (bFalling)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Fall ENDE -> MOVE_Walking: PeakFallSpeed=%.1f Vel=%s"),
-				PeakFallSpeed, *MoveComp->Velocity.ToString());
 			ProcessFallDamage();
 			bFalling = false;
 			bIsFalling = false;
@@ -583,13 +519,6 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 void AWormCharacter::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
-
-	// Lifecycle-Diagnose 2026-12-15: Actor-Registrierung erreicht?
-	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] POSTINIT: %s - CanEverTick=%d TickEnabled=%d WorldBegunPlay=%d"),
-		*GetName(),
-		PrimaryActorTick.bCanEverTick ? 1 : 0,
-		PrimaryActorTick.IsTickFunctionEnabled() ? 1 : 0,
-		(GetWorld() && GetWorld()->HasBegunPlay()) ? 1 : 0);
 
 	// P5.1: Fallback-Load von DA_WormInputConfig, falls keine Config gesetzt ist.
 	// Erlaubt Steuerung ohne Blueprint-Subclass.
@@ -828,8 +757,6 @@ UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
 		RuntimeIMC->MapKey(InputConfig->JumpAction, EKeys::SpaceBar);
 	}
 
-	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC erstellt: %d Mappings (Move=%s)"),
-		RuntimeIMC->GetMappings().Num(), *MoveAction->GetName());
 	return RuntimeIMC;
 }
 
@@ -937,8 +864,6 @@ void AWormCharacter::SanitizeMoveIMC(UInputMappingContext* IMC, bool bAddMoveKey
 	if (bModified)
 	{
 		UEnhancedInputLibrary::RequestRebuildControlMappingsUsingContext(IMC, true);
-		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] IMC %s zur Laufzeit saniert (Modifier nachgetragen, AddKeys=%d)"),
-			*IMC->GetName(), bAddMoveKeysIfMissing ? 1 : 0);
 	}
 }
 
@@ -993,7 +918,6 @@ void AWormCharacter::ApplyInputMappingContexts(bool bAttach)
 		{
 			Subsystem->AddMappingContext(RuntimeIMC, 1);
 			ActiveMappingContexts.Add(RuntimeIMC);
-			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC an Subsystem attached (Priority 1)"));
 		}
 		bMappingContextsAttached = true;
 	}
@@ -1032,23 +956,7 @@ bool AWormCharacter::IsActionAllowed(bool bRequiresFullInput) const
 
 void AWormCharacter::HandleMove(const FInputActionValue& Value)
 {
-	// [MOVE_DIAG]: Temporäre Diagnose — belegt, dass und mit welchen Werten
-	// HandleMove aufgerufen wird (WASD-Debug, siehe CURRENT_STATE_AND_TODOs.md).
 	const FVector2D RawAxis = Value.Get<FVector2D>();
-	const UWormTurnStateMachine* DiagMachine = CachedTurnStateMachine.Get();
-	const FGameplayTag DiagPhaseTag = DiagMachine ? DiagMachine->GetCurrentPhaseTag() : FGameplayTag();
-	const AWormGameMode* DiagGameMode = GetWorld() ? Cast<AWormGameMode>(GetWorld()->GetAuthGameMode()) : nullptr;
-	const UCharacterMovementComponent* DiagMoveComp = GetCharacterMovement();
-
-	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove aufgerufen: RawAxis=(%.2f, %.2f) Controller=%s Local=%d IsActiveWorm=%d Phase=%s MoveMode=%d MaxWalk=%.0f b2DMode=%d"),
-		RawAxis.X, RawAxis.Y,
-		Controller ? *Controller->GetName() : TEXT("None"),
-		(Controller && Controller->IsLocalController()) ? 1 : 0,
-		(DiagGameMode && DiagGameMode->GetActiveWorm() == this) ? 1 : 0,
-		*DiagPhaseTag.ToString(),
-		DiagMoveComp ? static_cast<int32>(DiagMoveComp->MovementMode.GetValue()) : -1,
-		DiagMoveComp ? DiagMoveComp->MaxWalkSpeed : 0.0f,
-		b2DModeEnabled ? 1 : 0);
 
 	if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
 	{
@@ -1064,8 +972,6 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 
 	if (!IsActionAllowed(false))
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove BLOCKED (Gating): Phase=%s bMove=%d bFull=%d"),
-			*DiagPhaseTag.ToString(), bMovementInputEnabled ? 1 : 0, bFullInputEnabled ? 1 : 0);
 		return;
 	}
 
@@ -1075,8 +981,6 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 	// nach Python-Asset-Korruption ohne Swizzle-Modifier) wuerde W wie D wirken.
 	// Keys mit |X|~1 und Y~0 koennen A/D oder korrektes W sein — erst wenn eine
 	// zweite Quelle (Y-Achse) gegensteuert, entscheidet sich die Achse.
-	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove RawAxis=(%.2f, %.2f)"), RawAxis.X, RawAxis.Y);
-
 	if (MoveAxis.IsNearlyZero())
 	{
 		const float Axis1D = Value.Get<float>();
@@ -1086,7 +990,6 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 		}
 		else
 		{
-			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] HandleMove ABBRUCH: Null-Vektor (1D=%.2f)"), Axis1D);
 			CachedMoveInput = FVector::ZeroVector;
 			return;
 		}
@@ -1094,7 +997,6 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 
 	if (b2DModeEnabled)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] AddMovementInput 2D: Forward * %.2f"), MoveAxis.X);
 		AddMovementInput(FVector::ForwardVector, MoveAxis.X);
 		return;
 	}
@@ -1115,10 +1017,6 @@ void AWormCharacter::HandleMove(const FInputActionValue& Value)
 		RightDir.Z = 0.0f;
 		RightDir.Normalize();
 	}
-
-	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] AddMovementInput: Forward=(%.2f, %.2f, %.2f) Scale=%.2f Right=(%.2f, %.2f, %.2f) Scale=%.2f"),
-		ForwardDir.X, ForwardDir.Y, ForwardDir.Z, MoveAxis.Y,
-		RightDir.X, RightDir.Y, RightDir.Z, MoveAxis.X);
 
 	// Achsen-Korrektur: MoveAxis.X = horizontal (A=-1, D=+1), MoveAxis.Y = vertikal (W=+1, S=-1)
 	// ForwardDir = vorwärts, RightDir = rechts
