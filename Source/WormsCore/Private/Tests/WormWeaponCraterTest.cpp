@@ -4,6 +4,7 @@
 #include "Movement/WormCharacter.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
+#include "Weapons/WormBallisticsComponent.h"
 #include "Weapons/WormPayloadEffect.h"
 #include "Weapons/WormPayloadRegistry.h"
 #include "Weapons/WormProjectileBase.h"
@@ -142,6 +143,61 @@ bool FWormProjectileDetonationTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Payload der Waffendefinition hat Krater erzeugt"), Density > 0.0f);
 
 	VoxelWorld->Destroy();
+	TestWorld->DestroyWorld(false);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormProjectileFlightStartTest,
+	"Worms.Weapons.Projectile.FlightStartsAtOwnerLocation",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormProjectileFlightStartTest::RunTest(const FString& Parameters)
+{
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false);
+	if (!TestTrue(TEXT("Test-Welt erzeugt"), TestWorld != nullptr))
+	{
+		return false;
+	}
+
+	const FVector Muzzle(120.0f, -60.0f, 500.0f);
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWormProjectileBase* Projectile = TestWorld->SpawnActor<AWormProjectileBase>(
+		AWormProjectileBase::StaticClass(),
+		FTransform(FRotator::ZeroRotator, Muzzle),
+		SpawnParams);
+	if (!TestTrue(TEXT("Projektil an Mündung gespawnt"), Projectile != nullptr))
+	{
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+
+	UWormBallisticsComponent* Ballistics = Projectile->FindComponentByClass<UWormBallisticsComponent>();
+	if (!TestTrue(TEXT("Ballistik-Komponente vorhanden"), Ballistics != nullptr))
+	{
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+
+	Projectile->LaunchProjectile(FVector(600.0f, 0.0f, 0.0f));
+
+	// Regression: Launch() initialisiert CurrentPosition vom Owner-Actor (Mündung),
+	// nicht vom Weltursprung — sonst traced die Flugbahn ab (0,0,0) und der Krater
+	// landet unter der Insel.
+	TestEqual(TEXT("Flug startet an der Mündung (nicht Weltursprung)"),
+		Ballistics->GetCurrentPosition(), Muzzle);
+
+	// ~1s Simulationszeit manuell antreiben: Der Actor muss der Bahn folgen
+	// (sichtbarer Flug), nicht an der Mündung kleben.
+	for (int32 Step = 0; Step < 60; ++Step)
+	{
+		Ballistics->TickComponent(1.0f / 60.0f, LEVELTICK_All, nullptr);
+	}
+
+	const FVector FlownLocation = Projectile->GetActorLocation();
+	TestTrue(TEXT("Actor folgt der Flugbahn (X-Displacement)"), FlownLocation.X > Muzzle.X + 100.0f);
+	TestTrue(TEXT("Projektil noch intakt (leere Welt, kein Hit)"), IsValid(Projectile));
+
 	TestWorld->DestroyWorld(false);
 	return true;
 }

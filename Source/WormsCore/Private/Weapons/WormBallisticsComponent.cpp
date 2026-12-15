@@ -20,10 +20,13 @@ UWormBallisticsComponent::UWormBallisticsComponent()
 
 void UWormBallisticsComponent::Launch(const FVector& InitialVelocity)
 {
-	APawn* OwnerPawn = Cast<APawn>(GetOwner());
-	if (OwnerPawn)
+	// Owner ist typischerweise das Projektil (AActor an der Mündung), kein APawn:
+	// Startposition muss vom Owner-Actor kommen, sonst bleibt CurrentPosition auf
+	// (0,0,0) und die gesamte Flugbahn wird vom Weltursprung aus getrace't
+	// (Krater landeten unter der Insel).
+	if (const AActor* Owner = GetOwner())
 	{
-		CurrentPosition = OwnerPawn->GetActorLocation();
+		CurrentPosition = Owner->GetActorLocation();
 	}
 
 	// P5.3: 2D-Plane-Lock nur im 2D-Modus.
@@ -172,9 +175,10 @@ void UWormBallisticsComponent::PerformSubstep(float StepTime, const FVector& Gra
 	}
 
 	CurrentPosition = NewPosition;
-	if (APawn* OwnerPawn = Cast<APawn>(GetOwner()))
+	// Sichtbares Projektil (oder Pawn-Owner) auf der Simulationsbahn halten.
+	if (AActor* Owner = GetOwner())
 	{
-		OwnerPawn->SetActorLocation(CurrentPosition, false, nullptr, ETeleportType::TeleportPhysics);
+		Owner->SetActorLocation(CurrentPosition, false, nullptr, ETeleportType::TeleportPhysics);
 	}
 }
 

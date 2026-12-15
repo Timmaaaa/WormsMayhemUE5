@@ -1,13 +1,14 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-15 · **MOVE_DIAG-Diagnose-Logs entfernt** · 20× `[MOVE_DIAG]` + `DiagTickTimer`/Diag-Locals raus aus `WormCharacter.cpp`/`.h` (Stabilitätsphase abgeschlossen) · Build Exit 0 · Regression: `Worms.Input.RuntimeMoveIMC` + 10× `Worms.Weapons.*` + `Worms.Gameplay` PASS · Branch `main`
+2026-12-15 · **Ballistik-Root-Cause Krater-unter-Insel gefixt** · `UWormBallisticsComponent::Launch()` setzte `CurrentPosition` nur bei Pawn-Owner → Projektil (AActor) simulierte ab Weltursprung (0,0,0) → Trace traf Insel-Unterseite. Fix: Owner-Actor-Location + Actor folgt Bahn in `PerformSubstep`. Neu: `Worms.Weapons.Projectile.FlightStartsAtOwnerLocation` PASS · 11× `Worms.Weapons.*` + `Worms.Gameplay` PASS · Build Exit 0 · **Offen: PIE-Sichttest User**
 
 ## Fix 2026-12-15: Crater/Explosion + Flächenschaden am Einschlagpunkt
 - **Lücke:** `FWormCraterPayload` verformte nur Terrain (kein Schaden); Registry-"Crater"-Builder (Bazooka/Rocket/Grenade) → Krater ohne Flächenschaden; Detonate-Fallback (keine Payloads) → nur Krater.
 - **Fix:** `FWormCraterPayload` bekommt `Damage=30`, `Radius=450`, `KnockbackForce=900`; `Execute()` applied nach Krater Splash-Schaden + Knockback an Würmer im Radius (Distanz-Falloff via `ApplyKnockbackExplosion`). Detonate-Fallback = Voll-Explosions-Crater.
 - **Verify:** `[EXPLOSION]`-Diagnose-Log in `Detonate`. 9× `Worms.Weapons.*` PASS + `Worms.Gameplay.MoveRotateFireAndCrater` PASS (Log: `Default-Voll-Explosion ausgefuehrt`). Voxel-Terrain blockt `ECC_Visibility` ✓.
 - **Offen:** PIE-Sichttest durch User (Krater sichtbar + Wurm im Nahbereich verliert HP / weggeschleudert). Logs: `Saved/Logs/WormsMayhem.log`, Filter `[EXPLOSION]`.
+- **Fix 2026-12-15 (User-Report: Krater unter Insel):** `Launch()` initialisierte `CurrentPosition` nur für Pawn-Owner; Projektil-Owner ist `AActor` → Flug+Trace liefen ab (0,0,0) (Weltursprung unter/innerhalb Insel) → Einschlag unter Insel, sichtbares Projektil stand still (`SetActorLocation` nur Pawn-Zweig). Aim-Vorschau (`PredictTrajectory`) war korrekt (expliziter Startpunkt) → Preview/Realitäts-Drift. Fix: `CurrentPosition = GetOwner()->GetActorLocation()` + Actor-Teleport für jeden Owner-Typ. Regressionstest `FlightStartsAtOwnerLocation` (Startpunkt=Mündung + Actor folgt Bahn).
 
 ## Fix 2026-12-15: WASD + Mouse-Aim + Aim/Fire-Regressionen (alle user-verifiziert ✅)
 - **Fix 1 (`ae6421f`):** `ApplyInputMappingContexts` attachte `RuntimeMoveIMC` nur bei `!bDefaultSanitized`; `SanitizeMoveIMC` repariert Default-IMC vorher in-memory → Runtime-IMC (garantierte WASD-Modifier + `Mouse2D→Look`) wurde nie attached. Runtime-IMC wieder unbedingt attachen (Priority 1).
