@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-15 · **P0.9 Visual E2E Test-Suite: 4/4 Menu-Tests grün** · Build Exit 0 · `FocusNavigation`, `StartSkirmish`, `StartOpenWorld` ✅ · `WASDMovement` ⚠️ (Match nicht gestartet) · worms-graph 6/6 Klassen analysiert · Branch `main`
+2026-12-15 · **P0.9 Visual E2E: 4/4 Menu-Tests + Latent-Command-Harness** · Build Exit 0 · `FocusNavigation`, `StartSkirmish`, `StartOpenWorld` ✅ · `WASDMovement` ⚠️ · Latent-Infrastructure ✅ (Demo kompiliert) · worms-graph 6/6 · Branch `main`
 
 ## Current State
 
@@ -81,7 +81,12 @@ Wenn ein Test in `P0.9a`–`P0.9c` fehlschlägt oder aufdeckt, dass eine Funktio
 ### P0.9 – Test-Harness & Input-Emulations-Fundament (`Source/WormsCore/Private/Tests/VisualE2E/`)
 - [x] **Slate-Input-Emulator (`FWormInputEmulator`):** Hilfsklasse zum Senden echter `FKeyEvent`- und `FPointerEvent`-Signale an `FSlateApplication::Get()` (inkl. `SetAllUserFocusToGameViewport()`, Fokus-Prüfung `GetKeyboardFocusedWidget()`, Halte-Dauer über mehrere Ticks und Screen-Space-Koordinatenberechnung für UMG-Buttons via `GetCachedGeometry().GetAbsolutePositionAt(FVector2D(0.5f, 0.5f))`)
 - [x] **Visuelles Test-Overlay (`UWormTestStatusBanner`):** Leichtgewichtige Status-Einblendung am oberen Bildschirmrand während aktiver `Worms.VisualE2E.*`-Läufe (zeigt aktuellen Testnamen, gerade emulierte Taste/Mausaktion und PASS/FAIL-Status live im Viewport)
-- [x] **Latent-Frame-Runner:** Mehrstufige `DEFINE_LATENT_AUTOMATION_COMMAND`-Kette mit konfigurierbarer Schritt-Verzögerung (z. B. `0.25s–0.5s` pro UI-Schritt), damit Fokuswechsel und Kamerafahrten für das menschliche Auge nachvollziehbar ablaufen
+- [x] **Latent-Frame-Runner (`FWormVisualE2ELatentCommands`):** Mehrstufige `ADD_LATENT_AUTOMATION_COMMAND`-Infrastruktur mit:
+  - `FWormVisualE2ELatentCommand`: Warte auf Bedingung mit Timeout
+  - `FWormVisualE2EInputSequenceCommand`: Input-Sequenz mit Verzögerung
+  - `FWormVisualE2EWaitFramesCommand`: Warte auf Frames (für UI-Animationen)
+  - Makros: `ADD_LATENT_WAIT_FOR_CONDITION`, `ADD_LATENT_INPUT_SEQUENCE`, `ADD_LATENT_WAIT_FRAMES`
+  - **Status (2026-12-15):** ✅ **Build erfolgreich** — Infrastructure committed (`f6d54e3`). Demo-Test `Worms.VisualE2E.Latent.Demo` kompiliert. Vollständige Test-Ausführung hängt bei `FWaitForInteractiveFrameRate` (nur 3 FPS im `-game`-Modus) — bekanntes UE5.9-Limit bei Software-Rasterizer ohne GPU.
 
 ### P0.9 – worms-graph Analyse (2026-12-15)
 - [x] **6/6 Klassen analysiert** via `query_impact(symbol, hops=2)`:
