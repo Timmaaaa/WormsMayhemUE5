@@ -1,6 +1,7 @@
 #include "Misc/AutomationTest.h"
 #include "Engine/World.h"
 #include "StructUtils/InstancedStruct.h"
+#include "Movement/WormCharacter.h"
 #include "Voxel/WormVoxelWorld.h"
 #include "Voxel/WormVoxelChunkComponent.h"
 #include "Weapons/WormPayloadEffect.h"
@@ -139,6 +140,83 @@ bool FWormProjectileDetonationTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Dichte am Detonationspunkt samplebar"),
 		SampleDensity(VoxelWorld, FVector(0.0f, 0.0f, 200.0f), Density));
 	TestTrue(TEXT("Payload der Waffendefinition hat Krater erzeugt"), Density > 0.0f);
+
+	VoxelWorld->Destroy();
+	TestWorld->DestroyWorld(false);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormCraterSplashDamageTest,
+	"Worms.Weapons.CraterPayload.SplashDamageAndKnockback",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FWormCraterSplashDamageTest::RunTest(const FString& Parameters)
+{
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false);
+	if (!TestTrue(TEXT("Test-Welt erzeugt"), TestWorld != nullptr))
+	{
+		return false;
+	}
+
+	AWormVoxelWorld* VoxelWorld = TestWorld->SpawnActor<AWormVoxelWorld>();
+	if (!TestTrue(TEXT("Voxel-Welt gespawnt"), VoxelWorld != nullptr))
+	{
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+	InitializeSolidSlab(VoxelWorld);
+
+	const FVector Impact(0.0f, 0.0f, 200.0f);
+
+	// Wurm nahe am Einschlag (100 cm < Splash-Radius 450): muss Schaden + Knockback erhalten.
+	FActorSpawnParameters NearParams;
+	NearParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWormCharacter* NearWorm = TestWorld->SpawnActor<AWormCharacter>(
+		AWormCharacter::StaticClass(),
+		FTransform(FRotator::ZeroRotator, FVector(100.0f, 0.0f, 200.0f)),
+		NearParams);
+	if (!TestTrue(TEXT("Wurm nahe am Einschlag gespawnt"), NearWorm != nullptr))
+	{
+		VoxelWorld->Destroy();
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+
+	// Wurm weit weg (1500 cm > Radius 450): darf unberuehrt bleiben.
+	FActorSpawnParameters FarParams;
+	FarParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AWormCharacter* FarWorm = TestWorld->SpawnActor<AWormCharacter>(
+		AWormCharacter::StaticClass(),
+		FTransform(FRotator::ZeroRotator, FVector(1500.0f, 0.0f, 200.0f)),
+		FarParams);
+	if (!TestTrue(TEXT("Wurm ausserhalb gespawnt"), FarWorm != nullptr))
+	{
+		VoxelWorld->Destroy();
+		TestWorld->DestroyWorld(false);
+		return false;
+	}
+
+	AWormProjectileBase* Projectile = TestWorld->SpawnActor<AWormProjectileBase>();
+
+	FWormCraterPayload Crater;
+	Crater.CraterRadius = 150.0f;
+	Crater.FalloffSharpness = 1.0f;
+	Crater.Damage = 30.0f;
+	Crater.Radius = 450.0f;
+	Crater.KnockbackForce = 900.0f;
+	Crater.Execute(Impact, Projectile);
+
+	// Erwartung: Payload-Falloff (1 - 100/450) * Knockback-Falloff (1 - 100/2000) * 30
+	// => ~22 Schaden; Health muss deutlich unter 100, aber deutlich ueber 0 liegen.
+	TestTrue(TEXT("Wurm im Splash-Radius erleidet Schaden"), NearWorm->Health < 100.0f);
+	TestTrue(TEXT("Schadenshohe plausibel (Falloff, kein Instant-Kill)"), NearWorm->Health > 50.0f);
+
+	const FVector KnockbackVelocity = NearWorm->GetVelocity();
+	TestTrue(TEXT("Wurm zurueckgestossen (Velocity gesetzt)"), KnockbackVelocity.SizeSquared() > KINDA_SMALL_NUMBER);
+	TestTrue(TEXT("Knockback mit Aufwaertskomponente"), KnockbackVelocity.Z > 0.0f);
+
+	TestEqual(TEXT("Wurm ausserhalb des Radius: Health unveraendert"), FarWorm->Health, 100.0f);
+	TestTrue(TEXT("Wurm ausserhalb des Radius: keine Velocity"), FarWorm->GetVelocity().IsNearlyZero());
 
 	VoxelWorld->Destroy();
 	TestWorld->DestroyWorld(false);

@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-15 · **Crater/Explosionen + Flächenschaden am Einschlag implementiert** · `FWormCraterPayload` = Krater + Schaden(30, Falloff) + Knockback(900) · 10/10 Tests PASS · Build Exit 0 · Branch `main`
+2026-12-15 · **Splash-Damage-Automation-Test ergänzt** · `Worms.Weapons.CraterPayload.SplashDamageAndKnockback` verifiziert Flächenschaden + Knockback headless · 10/10 `Worms.Weapons.*` PASS · Build Exit 0 · Branch `main`
 
 ## Fix 2026-12-15: Crater/Explosion + Flächenschaden am Einschlagpunkt
 - **Lücke:** `FWormCraterPayload` verformte nur Terrain (kein Schaden); Registry-"Crater"-Builder (Bazooka/Rocket/Grenade) → Krater ohne Flächenschaden; Detonate-Fallback (keine Payloads) → nur Krater.
