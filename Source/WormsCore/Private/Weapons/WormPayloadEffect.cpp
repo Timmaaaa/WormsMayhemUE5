@@ -31,6 +31,27 @@ void FWormCraterPayload::Execute(const FVector& ImpactPoint, AActor* Instigator)
 			break;
 		}
 	}
+
+	// Flächenschaden + Knockback: Wuermer im Splash-Radius erleiden Schaden mit
+	// Distanz-Falloff und werden weggeschleudert (vollstaendige Explosion am
+	// Einschlag, nicht nur Terrain-Verformung).
+	for (TActorIterator<AWormCharacter> It(World); It; ++It)
+	{
+		AWormCharacter* Worm = *It;
+		if (!Worm || Worm->Health <= 0.0f)
+		{
+			continue;
+		}
+
+		const float Distance = FVector::Dist(Worm->GetActorLocation(), ImpactPoint);
+		if (Distance > Radius)
+		{
+			continue;
+		}
+
+		const float Falloff = Radius > 0.0f ? FMath::Clamp(1.0f - Distance / Radius, 0.0f, 1.0f) : 1.0f;
+		Worm->ApplyKnockbackExplosion(ImpactPoint, KnockbackForce, Damage * Falloff);
+	}
 }
 
 void FWormKnockbackPayload::Execute(const FVector& ImpactPoint, AActor* Instigator) const

@@ -112,11 +112,20 @@ void AWormProjectileBase::Detonate(const FVector& ImpactPoint)
 	}
 	ExecutePayloads(ExtraPayloads);
 
+	UE_LOG(LogTemp, Warning, TEXT("[EXPLOSION] Detonate @ %s — WeaponPayloads=%d ExtraPayloads=%d"),
+		*ImpactPoint.ToCompactString(),
+		bHasWeaponPayloads ? WeaponDefinition->OnDetonatePayloads.Num() : 0,
+		ExtraPayloads.Num());
+
 	if (!bHasWeaponPayloads && ExtraPayloads.IsEmpty())
 	{
+		// Default: Voll-Explosion am Einschlag. FWormCraterPayload traegt jetzt
+		// Krater + Flächenschaden + Knockback in einem Payload (Siehe Execute()).
 		FWormCraterPayload DefaultCrater;
 		DefaultCrater.CraterRadius = 250.0f;
 		DefaultCrater.Execute(ImpactPoint, this);
+
+		UE_LOG(LogTemp, Warning, TEXT("[EXPLOSION] Default-Voll-Explosion ausgefuehrt (Krater 250 + Schaden 30 / Radius 450)"));
 	}
 
 	OnProjectileLanded.Broadcast(ImpactPoint);

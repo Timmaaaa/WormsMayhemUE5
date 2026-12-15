@@ -24,6 +24,18 @@ struct WORMSCORE_API FWormCraterPayload : public FWormPayloadEffect
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float FalloffSharpness = 1.0f;
 
+	/** Flächenschaden: Wuermer im Splash-Radius erleiden Schaden mit Distanz-Falloff. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float Damage = 30.0f;
+
+	/** Maximaler Radius (cm) fuer Splash-Schaden/Knockback. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float Radius = 450.0f;
+
+	/** Knockback-Staerke fuer getroffene Wuermer. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float KnockbackForce = 900.0f;
+
 	virtual void Execute(const FVector& ImpactPoint, AActor* Instigator) const override;
 };
 
