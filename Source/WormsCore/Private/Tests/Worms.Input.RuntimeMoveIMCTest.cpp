@@ -36,9 +36,9 @@ namespace
 }
 
 // Verifiziert, dass EnsureRuntimeMoveIMC() einen transienten IMC mit
-// WASD-Mapping + Swizzle YXZ / Negate-Moddifiern herstellt — die autoritative
-// WASD-Quelle (Fallback), unabhaengig von (korrupten) Asset-IMCs.
-// Runtime-IMC mappt nur WASD (kein Look) um Sensitivitaets-Doppelung zu vermeiden.
+// WASD-Mapping + Swizzle YXZ / Negate-Moddifiern + Mouse2D->Look herstellt —
+// die autoritative Input-Quelle (Safety-Net), unabhaengig von (korrupten)
+// Asset-IMCs. Stand: 4b1bc6c "WORKING WASD" wiederhergestellt.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWormRuntimeMoveIMCTest,
 	"Worms.Input.RuntimeMoveIMC",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -58,11 +58,15 @@ bool FWormRuntimeMoveIMCTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	// Test-InputConfig mit Axis2D-MoveAction (LookAction nicht noetig — Runtime-IMC mappt nur WASD).
+	// Test-InputConfig mit Axis2D-MoveAction + Axis2D-LookAction (Runtime-IMC
+	// mappt Mouse2D->LookAction wie in 4b1bc6c).
 	UWormInputConfig* TestConfig = NewObject<UWormInputConfig>(Worm);
 	UInputAction* MoveAction = NewObject<UInputAction>(Worm);
 	MoveAction->ValueType = EInputActionValueType::Axis2D;
+	UInputAction* LookAction = NewObject<UInputAction>(Worm);
+	LookAction->ValueType = EInputActionValueType::Axis2D;
 	TestConfig->MoveAction = MoveAction;
+	TestConfig->LookAction = LookAction;
 	Worm->InputConfig = TestConfig;
 
 	UInputMappingContext* RuntimeIMC = Worm->EnsureRuntimeMoveIMC();
@@ -113,6 +117,18 @@ bool FWormRuntimeMoveIMCTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("S hat Swizzle YXZ + Negate"), bSSwizzleNegate);
 	TestTrue(TEXT("A hat Negate"), bANegate);
 	TestTrue(TEXT("D ist plain (kein Modifier)"), bDPlain);
+
+	// Mouse2D -> LookAction Mapping (Maus-Aim, Stand 4b1bc6c).
+	bool bLookMapped = false;
+	for (const FEnhancedActionKeyMapping& Mapping : RuntimeIMC->GetMappings())
+	{
+		if (Mapping.Action == LookAction && Mapping.Key == EKeys::Mouse2D)
+		{
+			bLookMapped = true;
+			break;
+		}
+	}
+	TestTrue(TEXT("Mouse2D -> LookAction gemappt"), bLookMapped);
 
 	// Idempotenz: zweiter Aufruf liefert denselben IMC (kein Leak/Doppel-Mapping).
 	UInputMappingContext* SecondIMC = Worm->EnsureRuntimeMoveIMC();

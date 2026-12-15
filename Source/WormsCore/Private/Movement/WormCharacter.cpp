@@ -683,6 +683,7 @@ UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
 	}
 
 	const UInputAction* MoveAction = InputConfig->MoveAction;
+	const UInputAction* LookAction = InputConfig->LookAction;
 
 	auto MakeSwizzleYXZ = [this]()
 	{
@@ -700,7 +701,8 @@ UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
 	};
 
 	// W = Swizzle YXZ (1D X-Wert -> 2D Y-Achse), S = Swizzle + Negate,
-	// D = plain X+, A = Negate X-. Kein Look-Mapping (verhindert Sensitivitaets-Doppelung).
+	// D = plain X+, A = Negate X-. Look-Mapping wie in 4b1bc6c (WORKING WASD):
+	// Mouse2D -> LookAction, damit Maus-Aim auch bei korrupten Asset-IMCs greift.
 	{
 		FEnhancedActionKeyMapping& Mapping = RuntimeIMC->MapKey(MoveAction, EKeys::W);
 		Mapping.Modifiers.Add(MakeSwizzleYXZ());
@@ -714,6 +716,10 @@ UInputMappingContext* AWormCharacter::EnsureRuntimeMoveIMC()
 	{
 		FEnhancedActionKeyMapping& Mapping = RuntimeIMC->MapKey(MoveAction, EKeys::A);
 		Mapping.Modifiers.Add(MakeNegate());
+	}
+	if (LookAction)
+	{
+		RuntimeIMC->MapKey(LookAction, EKeys::Mouse2D);
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC erstellt: %d Mappings (Move=%s)"),
@@ -874,17 +880,14 @@ void AWormCharacter::ApplyInputMappingContexts(bool bAttach)
 			Subsystem->AddMappingContext(Context, 0);
 			ActiveMappingContexts.Add(const_cast<UInputMappingContext*>(Context));
 		}
-		// Fallback: Nur wenn Default-Kontext nicht sanitär ist, Runtime-IMC attachen.
-		// (SanitizeMoveIMC hat Default bereits in-memory repariert — RuntimeIMC nur als Notnagel.)
-		const bool bDefaultSanitized = InputConfig->DefaultMappingContext && IsMoveIMCSanitized(InputConfig->DefaultMappingContext);
-		if (!bDefaultSanitized)
+		// Safety-Net (Stand 4b1bc6c "WORKING WASD"): Transienten Runtime-IMC mit
+		// garantierten WASD-Moddifiern + Mouse2D->Look unbedingt attachen, damit
+		// Movement/Aim auch bei korrupten Asset-IMCs funktionieren.
+		if (UInputMappingContext* RuntimeIMC = EnsureRuntimeMoveIMC())
 		{
-			if (UInputMappingContext* RuntimeIMC = EnsureRuntimeMoveIMC())
-			{
-				Subsystem->AddMappingContext(RuntimeIMC, 1);
-				ActiveMappingContexts.Add(RuntimeIMC);
-				UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC an Subsystem attached (Priority 1, Default nicht sanitär)"));
-			}
+			Subsystem->AddMappingContext(RuntimeIMC, 1);
+			ActiveMappingContexts.Add(RuntimeIMC);
+			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] RuntimeMoveIMC an Subsystem attached (Priority 1)"));
 		}
 		bMappingContextsAttached = true;
 	}

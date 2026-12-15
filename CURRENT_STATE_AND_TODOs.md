@@ -1,7 +1,13 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-15 · **P0.9 Visual E2E: 4/4 Menu-Tests + Latent-Command-Harness** · Build Exit 0 · `FocusNavigation`, `StartSkirmish`, `StartOpenWorld` ✅ · `WASDMovement` ⚠️ · Latent-Infrastructure ✅ (Demo kompiliert) · worms-graph 6/6 · Branch `main`
+2026-12-15 · **WASD+Mouse-Aim-Fix: Runtime-IMC-Safety-Net von `4b1bc6c` (WORKING WASD) wiederhergestellt** · Build Exit 0 · `Worms.Input.RuntimeMoveIMC` ✅ (5 Mappings: WASD + Mouse2D→Look) · PIE-Manualtest ausstehend · Branch `main`
+
+## Fix 2026-12-15: WASD-Movement + Mouse-Aiming Regression
+- **Ursache (Diff `4b1bc6c`→HEAD):** `ApplyInputMappingContexts` attachte `RuntimeMoveIMC` nur noch bei `!bDefaultSanitized` — aber `SanitizeMoveIMC` repariert Default-IMC vorher in-memory → Check bestand immer → Runtime-IMC (einzige Quelle mit garantierten WASD-Moddifiern) wurde nie attached. Zusätzlich fehlte im Runtime-IMC das `Mouse2D→LookAction`-Mapping (in `f0aabdf` wegen "Sensitivitäts-Doppelung" entfernt, in `4b1bc6c` vorhanden + funktionsfähig).
+- **Fix:** `Source/WormsCore/Private/Movement/WormCharacter.cpp` — Runtime-IMC wieder unbedingt attachen (Priority 1, Safety-Net wie `4b1bc6c`) + `Mouse2D→LookAction`-Mapping wiederhergestellt in `EnsureRuntimeMoveIMC`.
+- **Test:** `Worms.Input.RuntimeMoveIMCTest.cpp` — `LookAction`-Erwartung + `Mouse2D`-Mapping-Check zurück. ✅ PASS (`-NullRHI`, Exit 0).
+- **Offen:** PIE-Manualtest (WASD + Maus-Aim im Spiel) durch User. Falls Look-Sensitivität verdoppelt wirkt (Runtime-IMC + Asset-IMC mappen beide `Mouse2D→IA_Look`): `Mouse2D`-Mapping aus `IMC_WormDefault`-Asset entfernen.
 
 ## Current State
 
