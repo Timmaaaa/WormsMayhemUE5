@@ -32,6 +32,13 @@
 AWormCharacter::AWormCharacter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UWormMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
+	// Lifecycle-Diagnose 2026-12-15: belegt, dass Instanzen (nicht nur CDO) konstruiert werden.
+	if (!HasAnyFlags(RF_ClassDefaultObject))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] KONSTRUKTOR: AWormCharacter-Inferenz (TickEnabled=%d)"),
+			PrimaryActorTick.bCanEverTick ? 1 : 0);
+	}
+
 	PrimaryActorTick.bCanEverTick = true;
 
 	RopeComponent = CreateDefaultSubobject<UWormRopeComponent>(TEXT("RopeComponent"));
@@ -193,9 +200,25 @@ void AWormCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	// Lifecycle-Diagnose 2026-12-15: erster Tick wird bedingungslos geloggt.
+	static int32 FirstTickLogs = 0;
+	if (FirstTickLogs < 4)
+	{
+		FirstTickLogs++;
+		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] ERSTER TICK #%d: %s Loc=%s"),
+			FirstTickLogs, *GetName(), *GetActorLocation().ToString());
+	}
+
 	UCharacterMovementComponent* MoveComp = GetCharacterMovement();
 	if (!MoveComp)
 	{
+		// Einmalige Diagnose: Tick erreicht Character, aber CMC fehlt.
+		static bool bWarnedNoMoveComp = false;
+		if (!bWarnedNoMoveComp)
+		{
+			bWarnedNoMoveComp = true;
+			UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Tick LAEUFT aber CharacterMovement FEHLT (%s)"), *GetName());
+		}
 		return;
 	}
 
@@ -226,17 +249,21 @@ void AWormCharacter::Tick(float DeltaTime)
 
 	// Blocker 2 (WASD-Fix): 0.5s-getakteter Diagnose-Log — belegt, ob die CMC
 	// Velocity/Acceleration waehrend MOVE_Falling blockt oder nullt.
+	// Diagnose 2026-12-15: Tick-Aktivitaet + CachedMoveInput mitloggen, weil
+	// der bisherige Tick-Log in keinem Logfile auftauchte (Tick-Verdacht).
 	DiagTickTimer += DeltaTime;
 	if (DiagTickTimer >= 0.5f)
 	{
 		DiagTickTimer = 0.0f;
-		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Tick Loc=%s Vel=%s Mode=%d MaxWalk=%.0f Grounded=%d FloorDist=%.1f"),
+		UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] Tick LAEUFT: Loc=%s Vel=%s Mode=%d MaxWalk=%.0f Grounded=%d FloorDist=%.1f CachedMove=(%.2f, %.2f) TickEnabled=%d"),
 			*GetActorLocation().ToString(),
 			*MoveComp->Velocity.ToString(),
 			static_cast<int32>(MoveComp->MovementMode.GetValue()),
 			MoveComp->MaxWalkSpeed,
 			MoveComp->IsMovingOnGround() ? 1 : 0,
-			MoveComp->CurrentFloor.FloorDist);
+			MoveComp->CurrentFloor.FloorDist,
+			CachedMoveInput.X, CachedMoveInput.Y,
+			IsActorTickEnabled() ? 1 : 0);
 	}
 
 	// Paket C: Input-Gating an die aktuelle Turn-Phase koppeln.
@@ -523,6 +550,13 @@ void AWormCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 void AWormCharacter::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
+
+	// Lifecycle-Diagnose 2026-12-15: Actor-Registrierung erreicht?
+	UE_LOG(LogTemp, Warning, TEXT("[MOVE_DIAG] POSTINIT: %s - CanEverTick=%d TickEnabled=%d WorldBegunPlay=%d"),
+		*GetName(),
+		PrimaryActorTick.bCanEverTick ? 1 : 0,
+		PrimaryActorTick.IsTickFunctionEnabled() ? 1 : 0,
+		(GetWorld() && GetWorld()->HasBegunPlay()) ? 1 : 0);
 
 	// P5.1: Fallback-Load von DA_WormInputConfig, falls keine Config gesetzt ist.
 	// Erlaubt Steuerung ohne Blueprint-Subclass.

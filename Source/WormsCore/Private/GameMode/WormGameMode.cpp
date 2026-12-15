@@ -31,6 +31,7 @@
 #include "World/WormDestructibleProp.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
+#include "GameFramework/WorldSettings.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Components/DirectionalLightComponent.h"
@@ -352,6 +353,21 @@ void AWormGameMode::PopulateWeaponPayloads()
 void AWormGameMode::StartPlay()
 {
 	Super::StartPlay();
+
+	// Root-Cause-Fix (WASD/Maus-Aim tot, 2026-12-15): AWormGameState erbt von AGameState,
+	// dessen HandleBeginPlay() ein No-Op ist ("state machine tells world when to start").
+	// AGameModeBase::StartPlay() (aufgerufen ueber Super) leitet daher KEIN NotifyBeginPlay()
+	// weiter -> World->SetBegunPlay(true) wurde nie gerufen -> im StartPlay gespawnte
+	// Actor (Wuermer) bekamen nie BeginPlay/Tick (POSTINIT-Log: TickEnabled=0 WorldBegunPlay=0).
+	// Wir rufen NotifyBeginPlay() explizit auf, damit bBegunPlay=true gesetzt ist, BEVOR
+	// Wuermer & Props gespawned werden (spawned-after-begunplay -> DispatchBeginPlay + Tick sofort).
+	if (UWorld* World = GetWorld())
+	{
+		if (AWorldSettings* WorldSettings = World->GetWorldSettings())
+		{
+			WorldSettings->NotifyBeginPlay();
+		}
+	}
 
 	// MainMenu-Map: nur Hintergrund-Insel, Lighting und MainMenuWidget (UIOnly + Cursor), kein Match-Loop.
 	const FString CurrentMapName = GetWorld() ? GetWorld()->GetMapName() : FString();
