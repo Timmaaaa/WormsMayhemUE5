@@ -1,7 +1,7 @@
 # CURRENT_STATE_AND_TODOs — WormsMayhemUE5
 
 ## Last Updated
-2026-12-14 · **P1.1–P1.6 Beta-UI: Hauptmenü** · Build Exit 0 · 105/105 Tests (inkl. `Worms.UI.MainMenuParameterTransfer`, `Worms.UI.IntegrationMainMenuFlow`) · Branch `main`
+2026-12-15 · **P0.9 Visual E2E Test-Suite gestartet** · Build Exit 0 · 1/1 E2E-Test grün (`Worms.VisualE2E.Menu.FocusNavigation`) · worms-graph 6/6 Klassen analysiert · Branch `main`
 
 ## Current State
 
@@ -53,6 +53,92 @@
 - [ ] Manueller Test: Hovering-Worms
 - [ ] Manueller Test: PostActionResolve ohne 10s-Timeout
 - [ ] Manueller Test: MOVE_FALLING recovery (Wurm landet nicht mehr stuck)
+
+---
+
+## P0.9 – Verbesserte automatisierte Tests (Visuelle End-to-End- & Input-Emulations-Suite)
+> **Ziel:** Echte End-to-End-Verifikation im **sichtbaren Spielfenster** (kein `-NullRHI`-Blindflug), damit der Entwickler Navigation, Bewegung, Kampf und HUD-Reaktionen live sehen und abnehmen kann.
+> **Emulations-Prinzip:** Kein direktes Aufrufen von Gameplay-/UI-Methoden (`AddMovementInput`, `OnClicked.Broadcast()`), sondern echte Input-Injektion über `FSlateApplication` (`ProcessKeyDownEvent` / `ProcessKeyUpEvent` für `Left`, `Right`, `Up`, `Down`, `Enter`, `Escape`, `Tab`, `CapsLock`, `W/A/S/D`, `1–5` sowie `SetCursorPos` / `ProcessMouseButtonDownEvent` für Mausklicks) gekoppelt mit `ADD_LATENT_AUTOMATION_COMMAND` über gerenderte Frames.
+> **Ausführungsbefehl (Visuell):**
+> `"D:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "D:\REPOSITORY\WormsMayhemUE5\WormsMayhem.uproject" -game -windowed -ResX=1280 -ResY=720 -ExecCmds="Automation RunTests Worms.VisualE2E;Quit" -log`
+
+### P0.9 – Iterative Fehlerbehebungs-, Goal- & `[~]`-Eskalations-Regel
+Wenn ein Test in `P0.9a`–`P0.9c` fehlschlägt oder aufdeckt, dass eine Funktion, Klasse, UMG-Komponente oder Delegate-Verbindung fehlt:
+
+1. **Triage: Sofort-Fix (`qwen4-fast`) vs. Architektur-Eskalation (`[~]` für `qwen4-think`):**
+   - **Fall A — Kleiner / lokaler Fix (Direkt umsetzen & iterieren):**
+     - *Kriterien:* Fehlende Delegate-Bindung, `bIsFocusable = true`, fehlendes `AddDynamic`, kleiner Getter/Setter, falsche Visibility (`Collapsed` vs. `Visible`), fehlender Fallback-Aufruf oder einfache Taste/Action-Verdrahtung (1–2 Dateien, klare Signatur).
+     - *Aktion:* Unter `### P0.9 – Aktive Fix-Goals` ein konkretes Sub-Goal anlegen → fehlende Stelle sofort einbauen/verbinden → `.\build_ue5.cmd` (Exit `0`) → betroffenen `Worms.VisualE2E.*`-Test **erneut laufen lassen, bis er grün ist** → Goal auf `[x]` setzen.
+   - **Fall B — Fehlendes System / Komplexes Verhalten (`[~]` markieren für `qwen4-think` + High-Context):**
+     - *Kriterien:* Eine komplette Klasse, ein Sub-Panel, ein eigenes UMG-Menü (z. B. interaktives `CapsLock`-Waffenmenü mit Fokus+Maus), eine State-Machine-Phase, KillCam-Logik oder mehrstufige Gameplay-Mechanik existiert noch gar nicht oder erfordert tiefes Cross-Module-Reasoning (`qwen4-think` + großer Kontext wie `Headless140K` / `highestContext`).
+     - *Aktion:* Den Testpunkt (und ein zugehöriges Bau-Goal unter `### P0.9 – Aktive Fix-Goals`) mit **`[~]`** markieren, inklusive **Begründung, betroffener Module und Akzeptanzkriterium**, damit er im nächsten Schritt gezielt mit `/model qwen4-think` umgesetzt und danach per Re-Test verifiziert wird.
+
+#### P0.9 – Aktive Fix- & Verifikations-Goals
+- *(Wird während der `Worms.VisualE2E.*`-Läufe dynamisch befüllt — Format:)*
+  - `- [ ] [Goal | fast] <Klasse/Datei>: <Fehlende Verdrahtung> → Verify: <Worms.VisualE2E.*>`
+  - `- [~] [Goal | qwen4-think + HighContext] <Neues Feature/Klasse>: <Warum Thinking/Kontext nötig> → Verify: <Worms.VisualE2E.*>`
+
+### P0.9 – Test-Harness & Input-Emulations-Fundament (`Source/WormsCore/Private/Tests/VisualE2E/`)
+- [x] **Slate-Input-Emulator (`FWormInputEmulator`):** Hilfsklasse zum Senden echter `FKeyEvent`- und `FPointerEvent`-Signale an `FSlateApplication::Get()` (inkl. `SetAllUserFocusToGameViewport()`, Fokus-Prüfung `GetKeyboardFocusedWidget()`, Halte-Dauer über mehrere Ticks und Screen-Space-Koordinatenberechnung für UMG-Buttons via `GetCachedGeometry().GetAbsolutePositionAt(FVector2D(0.5f, 0.5f))`)
+- [x] **Visuelles Test-Overlay (`UWormTestStatusBanner`):** Leichtgewichtige Status-Einblendung am oberen Bildschirmrand während aktiver `Worms.VisualE2E.*`-Läufe (zeigt aktuellen Testnamen, gerade emulierte Taste/Mausaktion und PASS/FAIL-Status live im Viewport)
+- [x] **Latent-Frame-Runner:** Mehrstufige `DEFINE_LATENT_AUTOMATION_COMMAND`-Kette mit konfigurierbarer Schritt-Verzögerung (z. B. `0.25s–0.5s` pro UI-Schritt), damit Fokuswechsel und Kamerafahrten für das menschliche Auge nachvollziehbar ablaufen
+
+### P0.9 – worms-graph Analyse (2026-12-15)
+- [x] **6/6 Klassen analysiert** via `query_impact(symbol, hops=2)`:
+  - `UWormMainMenuWidget` (bereits in früherem Schritt)
+  - `UWormHUDWidget`: `UUserWidget`, 1-Hop: `AWormGameMode`, `AWormCharacter`, `UWormTurnStateMachine`, `UWormSettingsSubsystem`
+  - `AWormCharacter`: `ACharacter, IWormSimulationBlocker`, 1-Hop: `AWormGameMode`, `AWormPlayerState`, `UWormHUDWidget`, `AWormAIController`
+  - `AWormGameMode`: `AGameModeBase`, 1-Hop: `UWormHUDWidget`, `AWormCharacter`, `AWormProjectileBase`, `UWormMainMenuWidget`
+  - `AWormProjectileBase`: `AActor, IWormSimulationBlocker`, 1-Hop: `AWormGameMode`, `AWormWeaponToolBase`, `UWormWeaponDefinition`
+  - `UWormWeaponDefinition`: `UPrimaryDataAsset`, 1-Hop: `AWormProjectileBase`, `AWormWeaponToolBase`, `AWormCratePickup`
+
+### P0.9a – Selbst-navigierender Fokus (Tasten, Fokus & Maus im Menü: `Worms.VisualE2E.Menu.*`)
+- [x] **Hauptmenü-Fokus-Navigation (`Worms.VisualE2E.Menu.FocusNavigation`):**
+  - Lädt `MainMenu.umap`, wartet auf `UWormMainMenuWidget` (`FInputModeUIOnly`, `bIsFocusable = true`)
+  - Verifiziert initialen Keyboard-Fokus auf dem ersten Menü-Button (`HasKeyboardFocus()`)
+  - Emuliert echte `EKeys::Down`- und `EKeys::Up`-Tastendrücke durch alle 7 Hauptmenü-Punkte (*Skirmish, OpenWorld, Armory, Map-Creator, Mod-Manager, Settings, Quit*), prüft Fokus-Weitergabe + visuelles Fokus-Highlight und öffnet/schließt Sub-Panels per `EKeys::Enter` sowie `Zurück`-Fokus/`Escape`
+  - **Status (2026-12-15):** ✅ **PASS** — Exit Code 0, Test läuft in `-game -windowed` Fenstermodus, `EAutomationTestFlags::ClientContext | ProductFilter | HighPriority`
+- [ ] **Spielkampf starten – Skirmish (`Worms.VisualE2E.Menu.StartSkirmish`):**
+  - Navigiert per `Up/Down/Enter` ins Skirmish-Panel, ändert Team-/Wurm-Anzahl per `Left/Right`, fokussiert `Match starten` und bestätigt mit `Enter`
+  - Verifiziert Map-Übergang (`TestIsland`), `FInputModeGameOnly`, `bShowMouseCursor == false`, aktiven `AWormGameMode` und gespawnten `AWormCharacter`
+- [ ] **Spielkampf starten – OpenWorld (`Worms.VisualE2E.Menu.StartOpenWorld`):**
+  - Navigiert per `Down/Enter` in das OpenWorld-Sub-Panel, bestätigt *Neues Abenteuer starten* mit `Enter`
+  - Verifiziert Übergang in `AWormOpenWorldGameMode`, Streaming der Archipel-Chunks und freien Bewegungsmodus ohne Runden-Timer
+- [ ] **Spielkampf starten – 2D-Modus (`Worms.VisualE2E.Menu.Start2DMode`):**
+  - Navigiert ins Skirmish-Panel, schaltet die Perspektive per Fokus + `Left/Right`/`Enter` auf `2D-Modus` (`bIs2DMode == true`) und startet das Match mit `Enter`
+  - Verifiziert die seitliche 2D-Kameraachse (`CameraDistance2D`), den strikten `Y == PlaneY`-Lock des Wurms und den 2D-Windbalken im HUD
+- [ ] **Einstellungen setzen (`Worms.VisualE2E.Menu.SettingsApply`):**
+  - Navigiert per `Down/Enter` in das Settings-Sub-Panel, wechselt Grafik-Preset (z. B. `8GB-VRAM-Safe`), Audio-Regler und Stream-Modus-Toggle ausschließlich per `Up/Down/Left/Right/Enter`
+  - Speichert/verlässt das Panel und prüft, dass die neuen Werte in `UWormSettingsSubsystem` und `UWormSaveGame` aktiv übernommen wurden
+
+### P0.9b – Selbst-Betätigung von Tasten, Fokus & Maus im Gefecht (`Worms.VisualE2E.Gameplay.*`)
+- [ ] **WASD-Bewegungstest (`Worms.VisualE2E.Gameplay.WASDMovement`):**
+  - Startet ein Match mit aktivem `AWormCharacter` auf Voxel-Terrain (`MovementMode == MOVE_Walking`)
+  - Emuliert nacheinander echte `W`-, `A`-, `S`- und `D`-Tastendrücke über mehrere gerenderte Frames (inkl. `Space`-Sprung)
+  - Verifiziert Blickrichtungs-/Controller-Yaw-Änderung sowie eine echte horizontale Positionsänderung (`FVector::Dist2D(StartPos, EndPos) > 50.0f` cm) ohne Steckenbleiben in `MOVE_Falling`
+- [ ] **Aim- & Shoot-Test (`Worms.VisualE2E.Gameplay.AimAndShoot`):**
+  1. **Verschiedene Stärken / Aufladung:** Schaltet per `RightMouseButton` in den Aim-Modus (prüft sichtbare 3D-Zielparabel), hält `LeftMouseButton` im ersten Durchlauf kurz (`~0.25s` → `CurrentChargePower` ~`0.2–0.35`) und im zweiten Durchlauf lang (`~1.1s` → `CurrentChargePower` ~`0.8–1.0`); verifiziert höhere Mündungsgeschwindigkeit, größere Einschlagdistanz und sichtbaren Voxel-Krater[cite: 5, 6, 7]
+  2. **Verschiedene FuseTimes (Tasten `1`–`5`):** Wählt eine zeitgezündete Waffe (z. B. Granate / Cluster-Bombe), emuliert `EKeys::One` (1 s) sowie im Vergleichsschuss `EKeys::Four` (4 s), feuert ab und misst die reale Zeitspanne zwischen Abschuss und Detonation (`OnProjectileDetonated` innerhalb `±0.25s` der gewählten Taste)
+- [ ] **WaitForOpponent (`Worms.VisualE2E.Gameplay.WaitForOpponent`):**
+  - Startet ein Match gegen ein KI-Team (`AWormAIController`), beendet den eigenen Spielerzug (Schuss oder `SkipTurn`)
+  - Wartet aktiv durch `PostActionResolve` → `TurnEnd` → Gegner-`TurnStart` → Gegner-`Aim`
+  - Verifiziert, dass während des KI-Zugs eigene WASD-/Feuer-Inputs blockiert sind (`IsActionAllowed == false`), der KI-Wurm sichtbar agiert/feuert und der Fokus nach Abschluss wieder auf den Spieler-Wurm zurückkehrt
+- [ ] **Waffen auswählen – alle 4 Eingabewege (`Worms.VisualE2E.Gameplay.WeaponSelection`):**
+  1. **Mit `Tab` (Cyclen):** Emuliert `EKeys::Tab` mehrfach und prüft, dass `EquippedWeaponName` und das sichtbare Wurm-Waffen-Mesh zur nächsten verfügbaren Waffe wechseln
+  2. **Mit `CapsLock` (Waffenmenü anzeigen):** Emuliert `EKeys::CapsLock` und verifiziert, dass das Waffenauswahl-Menü sichtbar aufklappt (`ESlateVisibility::Visible`) und Maus-/Tastaturfokus erhält (sowie bei erneutem `CapsLock`/`Escape` wieder schließt)
+  3. **Waffe auswählen mit Fokus:** Öffnet das Waffenmenü per `CapsLock`, navigiert mit `Up/Down/Left/Right` auf einen gezielten Waffen-Slot, drückt `Enter` und prüft, dass exakt diese Waffe ausgerüstet wird
+  4. **Waffe auswählen per Maus:** Öffnet das Waffenmenü per `CapsLock`, ermittelt die Bildschirmposition eines anderen Waffen-Slots, bewegt den Cursor dorthin (`ProcessMouseMoveEvent`), sendet `LeftMouseButton` Down/Up und verifiziert den sofortigen Waffenwechsel
+
+### P0.9c – Echtzeit-HUD-Aktualisierung & Kamera-Zustände (`Worms.VisualE2E.HUD.*`)
+- [ ] **HUD-Reaktion bei Schaden (`Worms.VisualE2E.HUD.DamageReflection`):**
+  - Fügt einem Wurm Explosions- oder Fallschaden zu und prüft im nächsten gerenderten Frame, dass HP-Text (`HP: XX/100`) und HP-Balken im `UWormHUDWidget` sofort sinken und eine schwebende Schadenszahl (`-XX HP`) eingeblendet wird
+- [ ] **HUD-Reaktion bei sinkender Munition (`Worms.VisualE2E.HUD.AmmoReflection`):**
+  - Rüstet eine Waffe mit begrenztem `AmmoCount` (z. B. `3`) aus, emuliert einen Schuss und verifiziert, dass die HUD-Munitionsanzeige sofort von `[3]` auf `[2]` (und bei Verbrauch auf `[0]`) aktualisiert
+- [ ] **HUD-Ausblendung bei KillCam & Wieder-Einblendung (`Worms.VisualE2E.HUD.KillCamVisibility`):**
+  - Triggert ein KillCam-Ereignis (`MultiKill` / `Environmental` / `FinalBlow` via `AWormGameMode::TriggerKillcam`)
+  - Verifiziert während der laufenden KillCam, dass das reguläre Gameplay-HUD ausgeblendet (`Collapsed`/`Hidden`) und nur das KillCam-Overlay sichtbar ist, und prüft nach Ende der KillCam die automatische Wieder-Einblendung (`Visible`) des regulären HUDs
+- [ ] **Weitere HUD-Live-Zustände (`Worms.VisualE2E.HUD.TurnWindChargeAndMatchEnd`):**
+  - Verifiziert Live-Countdown-Ticks (`TurnTimeRemaining`), Wind-Indikator-Änderung bei Rundenwechsel, Schusskraft-Fortschrittsbalken (`0.0 → 1.0`) während gedrückter Feuertaste, Stream-Modus-Clean-HUD-Verschiebung sowie das Winner-Banner bei Match-Ende
 
 ---
 
